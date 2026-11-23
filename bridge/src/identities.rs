@@ -15,9 +15,8 @@ use crate::engine::{MumcordEngine, Saved};
 use crate::error::BridgeError;
 use crate::types::Identity;
 
-/// The folder below the engine's folder that `.p12` data and avatar images pass through. The
-/// engine reads and writes these files by path only, so the bytes are a file here for the
-/// length of the call.
+/// The folder below the engine's folder that `.p12` data passes through. The engine reads and
+/// writes these files by path only, so the bytes are a file here for the length of the call.
 const FILES_DIR: &str = "identity-io";
 /// The file name is the label an imported certificate without a name and without a typed label
 /// gets (the engine falls back to it).
@@ -46,8 +45,7 @@ pub(crate) async fn ensure_default(
     Ok(convert::identity(created))
 }
 
-/// Removes what an import, an export or an avatar change left behind when the app was ended in
-/// the middle of it.
+/// Removes what an import or an export left behind when the app was ended in the middle of it.
 pub(crate) fn sweep(data_dir: &Path) {
     match std::fs::remove_dir_all(data_dir.join(FILES_DIR)) {
         Ok(()) => {}
@@ -57,7 +55,7 @@ pub(crate) fn sweep(data_dir: &Path) {
     }
 }
 
-/// A file for one import, export or avatar, in a folder of its own that only the app's user can
+/// A file for one import or export, in a folder of its own that only the app's user can
 /// open. Both are removed when the value is dropped, on every way out of the command.
 pub(crate) struct PrivateFile {
     dir: PathBuf,
@@ -270,7 +268,7 @@ mod tests {
         assert_eq!(mode(&file.dir), 0o700);
         assert_eq!(std::fs::read(&file.path).expect("content"), b"content");
         // A second file never shares the folder of the first.
-        let second = PrivateFile::create(&data_dir, "avatar", b"").expect("second file");
+        let second = PrivateFile::create(&data_dir, FILE_NAME, b"").expect("second file");
         assert_ne!(second.dir, file.dir);
         let (first_dir, second_dir) = (file.dir.clone(), second.dir.clone());
         drop(file);

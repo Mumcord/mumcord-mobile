@@ -4,19 +4,13 @@
 //! ones. Mumble keeps both per server, so editing needs a connection; the engine checks the
 //! server's size limits and sanitises what it receives.
 
-use std::path::PathBuf;
-
 use mumcord_engine::ProfileView;
 
 use crate::chat;
 use crate::engine::{MumcordEngine, connected_server};
 use crate::error::BridgeError;
 use crate::events::{BridgeEvent, lock};
-use crate::identities::PrivateFile;
 use crate::types::{Profile, ProfileImage};
-
-/// The file name an avatar passes through; the engine reads it by its content.
-const AVATAR_FILE: &str = "avatar";
 
 pub(crate) fn profile(view: ProfileView) -> Profile {
     let html = view.comment.unwrap_or_default();
@@ -79,22 +73,14 @@ impl MumcordEngine {
     /// Fails with `InvalidInput` for bytes that are no image. The change arrives as
     /// [`BridgeEvent::ProfileChanged`] of the user's own session.
     pub async fn set_own_avatar(&self, image: Option<Vec<u8>>) -> Result<(), BridgeError> {
-        let (engine, connection, events, data_dir) = (
+        let (engine, connection, events) = (
             self.engine.clone(),
             self.connection.clone(),
             self.saved.events.clone(),
-            self.data_dir.clone(),
         );
         self.run(async move {
             let server = connected_server(&connection)?;
-            // The engine reads avatars from a file only.
-            let file = image
-                .map(|bytes| PrivateFile::create(&data_dir, AVATAR_FILE, &bytes))
-                .transpose()?;
-            let path: Option<PathBuf> = file.as_ref().map(|file| file.path.clone());
-            let set = engine.set_own_avatar(server, path).await;
-            drop(file);
-            set?;
+            engine.set_own_avatar_bytes(server, image).await?;
             own_profile_changed(&connection, &events);
             Ok(())
         })
