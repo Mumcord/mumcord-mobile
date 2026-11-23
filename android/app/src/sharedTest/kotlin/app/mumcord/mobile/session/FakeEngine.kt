@@ -243,6 +243,8 @@ class FakeEngine(
     val pingRequests = CopyOnWriteArrayList<Long>()
     var disconnects = 0
         private set
+    var reconnectNowCalls = 0
+        private set
 
     /** What each server answers to a ping; a server without an entry does not answer. */
     val pings = ConcurrentHashMap<Long, ServerPing>()
@@ -334,6 +336,11 @@ class FakeEngine(
     override suspend fun disconnect() {
         disconnects++
         emit(BridgeEvent.ConnectionChanged(ConnectionState.Disconnected(null)))
+    }
+
+    override suspend fun reconnectNow() {
+        if (connectedServerId == null) throw BridgeException.NotConnected("not connected")
+        reconnectNowCalls++
     }
 
     override fun snapshot(): BridgeSnapshot =

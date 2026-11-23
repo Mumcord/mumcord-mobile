@@ -534,7 +534,9 @@ The engine reconnects by itself after a network change. From its third attempt o
 to half a minute between tries, so when a working network appears then, the app ends the
 connection and starts it again itself (`SessionStore.reconnectNow`): into the same channel, with
 the same mute and deafen, and with the password typed for this connection, which is kept in
-memory only and forgotten when the connection ends. The bridge has no command for this yet.
+memory only and forgotten when the connection ends. Android already asks the engine instead
+(`reconnect_now`), which ends its wait and keeps the channel, mute and deafen itself; iOS
+moves to that command when it adopts the current bridge.
 
 "Disconnect when alone for 30 minutes" (`ios/Mumcord/Session/IdleDisconnect.swift`) waits in the
 app's own process on the continuous clock, which goes on while the phone sleeps; a session only

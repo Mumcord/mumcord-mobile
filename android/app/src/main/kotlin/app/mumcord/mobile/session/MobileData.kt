@@ -39,17 +39,17 @@ fun bitrateLimitKbps(network: NetworkStatus, settings: MobileSettings?): UInt? =
     if (network.metered && settings?.mobileDataReducedVoice == true) REDUCED_VOICE_KBPS else null
 
 /**
- * Whether the app gets back into the server itself, now (FR-5.40).
+ * Whether the app asks the engine to get back into the server now (FR-5.40).
  *
  * The engine notices a lost connection and reconnects by itself, at first within seconds.
  * After the third attempt it waits up to half a minute between tries, also when a network has
  * come back meanwhile. So when a working network appears ([previous] had none, or another one)
- * while the engine is that far, the app does not wait for it. Earlier attempts are left to the
- * engine, and nothing is started while one such reconnect [running] already.
+ * while the engine is that far, the app ends that wait. Earlier attempts are left to the
+ * engine, and so is a network change while connected: the engine notices by itself if that
+ * connection is gone.
  */
-fun reconnectsNow(previous: NetworkStatus, current: NetworkStatus, phase: ConnectionPhase, running: Boolean): Boolean =
-    !running &&
-        current.usable &&
+fun reconnectsNow(previous: NetworkStatus, current: NetworkStatus, phase: ConnectionPhase): Boolean =
+    current.usable &&
         (!previous.usable || previous.id != current.id) &&
         phase is ConnectionPhase.Reconnecting &&
         phase.attempt >= RECONNECT_NOW_FROM_ATTEMPT
@@ -66,9 +66,6 @@ class NetworkSession(
     monitor: NetworkMonitor,
     scope: CoroutineScope,
 ) {
-    @Volatile
-    private var reconnecting = false
-
     init {
         scope.launch {
             // The engine forgets the limit when it starts, so it is set again with every
@@ -83,19 +80,11 @@ class NetworkSession(
         scope.launch {
             var previous = monitor.status.value
             monitor.status.collect { current ->
-                if (reconnectsNow(previous, current, repository.state.value.phase, reconnecting)) {
-                    reconnecting = true
-                    launch {
-                        try {
-                            repository.reconnectNow()
-                        } finally {
-                            reconnecting = false
-                        }
-                    }
+                if (reconnectsNow(previous, current, repository.state.value.phase)) {
+                    launch { repository.reconnectNow() }
                 }
                 previous = current
             }
         }
     }
-
 }
