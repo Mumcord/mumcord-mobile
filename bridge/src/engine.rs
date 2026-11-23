@@ -215,6 +215,8 @@ impl MumcordEngine {
             kind: StreamKind::Camera,
         }));
         engine.camera_set_decode_codecs(&[Codec::Vp9, Codec::Av1]);
+        // Tap-to-watch (AC-5.23): a camera loads only once the user watches it.
+        engine.camera_set_tiles_wanted_by_default(false);
         let camera = CameraFeed::start();
         engine.camera_set_backend(Arc::new(PhoneCamera(camera)));
         let streams = SharedStreams::default();
@@ -747,8 +749,8 @@ fn unknown_server() -> BridgeError {
     }
 }
 
-/// The phone fetches a camera only when the user watches it (AC-5.23): the engine must not open
-/// the camera room by itself when the first camera turns on, as the desktop's default does.
+/// The camera room opens when the user watches a camera (AC-5.23), not by itself when the first
+/// camera turns on, as the desktop's default does.
 async fn fetch_cameras_on_request(engine: &Engine) -> Result<(), BridgeError> {
     let mut settings = engine.settings()?;
     if settings.camera_show != CameraShow::OnOpen {

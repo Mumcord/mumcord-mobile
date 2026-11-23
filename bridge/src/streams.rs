@@ -21,10 +21,10 @@
 use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex};
 
-use mumcord_engine::camera::{CameraRoomView, TileState};
+use mumcord_engine::camera::{CameraRoomView, CameraTile, TileState};
 use mumcord_engine::p2p::ConnectionPath;
 use mumcord_engine::screen_share::wire::Codec;
-use mumcord_engine::screen_share::{ScreenShareView, WatchBlock};
+use mumcord_engine::screen_share::{ScreenShareView, ViewerPath, WatchBlock};
 use mumcord_engine::{Engine, EngineError, EngineEvent, ErrorKind, ServerId};
 use tokio::sync::Notify;
 
@@ -51,7 +51,7 @@ pub enum StreamPath {
     Direct,
     /// Through the server's relay.
     Relay,
-    /// Not known (cameras: the engine does not tell yet).
+    /// Not known (a screen share whose connection the engine has not reported).
     Unknown,
 }
 
@@ -224,7 +224,7 @@ impl StreamParts {
         streams
             .cameras
             .retain(|&sharer| room.tiles.iter().any(|tile| tile.sharer == sharer));
-        self.keep_room(server, &streams.cameras, &room);
+        self.close_unwatched_room(server, &streams.cameras, &room);
         self.video.retain(|id| streams.plays(id));
 
         let mut list: Vec<Stream> = shares
@@ -250,15 +250,13 @@ impl StreamParts {
                 room.tiles
                     .iter()
                     .filter(|tile| Some(tile.sharer) != own)
-                    .map(|tile| Stream {
-                        session: tile.sharer,
-                        kind: StreamKind::Camera,
-                        video_id: video_id(StreamKind::Camera, tile.sharer),
-                        watch: camera_watch(streams.cameras.contains(&tile.sharer), tile.state),
-                        paused: false,
-                        has_sound: false,
-                        volume: volumes.get(&tile.sharer).copied().unwrap_or(100),
-                        viewers: None,
+                    .map(|tile| {
+                        camera_stream(
+                            tile,
+                            streams.cameras.contains(&tile.sharer),
+                            volumes.get(&tile.sharer).copied().unwrap_or(100),
+                            || camera_path(engine.camera_tile_path(server, tile.sharer)),
+                        )
                     }),
             )
             .collect();
@@ -266,20 +264,16 @@ impl StreamParts {
         streams.report(list)
     }
 
-    /// Keeps the camera room closed without a watched camera and hides every camera that is not
-    /// watched while it is open, so nothing is fetched that the user did not ask for.
-    fn keep_room(&self, server: ServerId, watched: &HashSet<u32>, room: &CameraRoomView) {
-        if watched.is_empty() {
-            if room.open {
-                self.engine.camera_room_set_open(server, false);
-            }
-            return;
-        }
-        for tile in &room.tiles {
-            if !watched.contains(&tile.sharer) && !tile.hidden {
-                self.engine
-                    .camera_tile_set_hidden(server, tile.sharer, true);
-            }
+    /// Keeps the camera room closed without a watched camera. The engine loads only the cameras
+    /// asked for with `camera_tile_set_wanted`, so an open room fetches nothing else.
+    fn close_unwatched_room(
+        &self,
+        server: ServerId,
+        watched: &HashSet<u32>,
+        room: &CameraRoomView,
+    ) {
+        if watched.is_empty() && room.open {
+            self.engine.camera_room_set_open(server, false);
         }
     }
 
@@ -373,9 +367,7 @@ impl StreamParts {
         streams.on_server(Some(server));
         streams.cameras.insert(sharer);
         self.video.open(video_id(StreamKind::Camera, sharer));
-        // The others are hidden before the room opens, so opening joins only this one.
-        self.keep_room(server, &streams.cameras, &room);
-        self.engine.camera_tile_set_hidden(server, sharer, false);
+        self.engine.camera_tile_set_wanted(server, sharer, true);
         if !room.open {
             self.engine.camera_room_set_open(server, true);
         }
@@ -396,10 +388,9 @@ impl StreamParts {
             }
             StreamKind::Camera => {
                 if streams.cameras.remove(&session) {
+                    self.engine.camera_tile_set_wanted(server, session, false);
                     if streams.cameras.is_empty() {
                         self.engine.camera_room_set_open(server, false);
-                    } else {
-                        self.engine.camera_tile_set_hidden(server, session, true);
                     }
                 }
             }
@@ -426,19 +417,45 @@ fn screen_watch(
     }
 }
 
-fn camera_watch(watched: bool, state: TileState) -> StreamWatch {
+fn camera_stream(
+    tile: &CameraTile,
+    watched: bool,
+    volume: u16,
+    path: impl FnOnce() -> StreamPath,
+) -> Stream {
+    Stream {
+        session: tile.sharer,
+        kind: StreamKind::Camera,
+        video_id: video_id(StreamKind::Camera, tile.sharer),
+        watch: camera_watch(watched, tile.state, path),
+        paused: tile.paused,
+        has_sound: false,
+        volume,
+        viewers: None,
+    }
+}
+
+fn camera_watch(watched: bool, state: TileState, path: impl FnOnce() -> StreamPath) -> StreamWatch {
     if !watched {
         return StreamWatch::Idle;
     }
     let unreachable = |reason| StreamWatch::Unreachable { reason };
     match state {
-        TileState::Playing => StreamWatch::Watching {
-            path: StreamPath::Unknown,
-        },
+        TileState::Playing => StreamWatch::Watching { path: path() },
         TileState::Full => unreachable(StreamUnreachable::Full),
         TileState::Failed => unreachable(StreamUnreachable::JoinFailed),
         TileState::NeedsUpdate => unreachable(StreamUnreachable::NeedsUpdate),
         TileState::Announced | TileState::Joining | TileState::Hidden => StreamWatch::Connecting,
+    }
+}
+
+/// A playing camera's path: the relay broadcast and the sender's stream over a relayed link
+/// both go through the server's relay. `None` comes when the tile stopped playing meanwhile.
+fn camera_path(path: Option<ViewerPath>) -> StreamPath {
+    match path {
+        Some(ViewerPath::Direct) => StreamPath::Direct,
+        Some(ViewerPath::Relay | ViewerPath::Broadcast) => StreamPath::Relay,
+        None => StreamPath::Unknown,
     }
 }
 
@@ -558,6 +575,7 @@ impl MumcordEngine {
 
 #[cfg(test)]
 mod tests {
+    use mumcord_engine::camera::TileQuality;
     use mumcord_engine::peer::RelayUnavailable;
 
     use super::*;
@@ -638,28 +656,74 @@ mod tests {
 
     #[test]
     fn cameras_follow_their_tile_only_while_watched() {
-        assert_eq!(camera_watch(false, TileState::Playing), StreamWatch::Idle);
+        let path = || StreamPath::Direct;
         assert_eq!(
-            camera_watch(true, TileState::Joining),
+            camera_watch(false, TileState::Playing, path),
+            StreamWatch::Idle
+        );
+        assert_eq!(
+            camera_watch(true, TileState::Joining, path),
             StreamWatch::Connecting
         );
         assert_eq!(
-            camera_watch(true, TileState::Playing),
+            camera_watch(true, TileState::Playing, path),
             StreamWatch::Watching {
-                path: StreamPath::Unknown
+                path: StreamPath::Direct
             }
         );
         assert_eq!(
-            camera_watch(true, TileState::Failed),
+            camera_watch(true, TileState::Failed, path),
             StreamWatch::Unreachable {
                 reason: StreamUnreachable::JoinFailed
             }
         );
         assert_eq!(
-            camera_watch(true, TileState::Full),
+            camera_watch(true, TileState::Full, path),
             StreamWatch::Unreachable {
                 reason: StreamUnreachable::Full
             }
+        );
+    }
+
+    #[test]
+    fn a_camera_through_the_relay_shows_the_relay_path() {
+        assert_eq!(camera_path(Some(ViewerPath::Direct)), StreamPath::Direct);
+        assert_eq!(camera_path(Some(ViewerPath::Relay)), StreamPath::Relay);
+        assert_eq!(camera_path(Some(ViewerPath::Broadcast)), StreamPath::Relay);
+        assert_eq!(camera_path(None), StreamPath::Unknown);
+    }
+
+    #[test]
+    fn a_paused_camera_says_so_and_keeps_its_path() {
+        let tile = CameraTile {
+            sharer: 5,
+            state: TileState::Playing,
+            hidden: false,
+            quality: TileQuality::Auto,
+            data_saver: false,
+            fps_badge: None,
+            paused: true,
+        };
+        let stream = camera_stream(&tile, true, 80, || StreamPath::Relay);
+        assert!(stream.paused);
+        assert_eq!(
+            stream.watch,
+            StreamWatch::Watching {
+                path: StreamPath::Relay
+            }
+        );
+        assert_eq!(stream.volume, 80);
+        assert!(
+            !camera_stream(
+                &CameraTile {
+                    paused: false,
+                    ..tile
+                },
+                true,
+                80,
+                || StreamPath::Relay
+            )
+            .paused
         );
     }
 
