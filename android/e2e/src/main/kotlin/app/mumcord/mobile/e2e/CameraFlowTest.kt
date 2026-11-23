@@ -41,8 +41,8 @@ import org.junit.Test
  * encoder and a direct connection to a second person on the host (`e2e/stream-peer --viewer`),
  * who decodes it and checks every picture. The camera is asked for and explained first; the
  * preview sends nothing; "Start sharing" does; the switch to the back camera reaches the
- * viewer; in the background the camera is released and nothing is sent, and on return it goes
- * on. e2e/run.sh checks the viewer's notes at the marks this test sets.
+ * viewer; in the background the camera is released, nothing is sent and the viewer is told it
+ * is paused, and on return it goes on. e2e/run.sh checks the viewer's notes at the marks this test sets.
  */
 class CameraFlowTest {
     @get:Rule(order = 0)

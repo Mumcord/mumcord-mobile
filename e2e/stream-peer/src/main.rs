@@ -21,6 +21,7 @@
 //!
 //! - `CONNECTED` once it is on the server,
 //! - `CAMERA ON` and `CAMERA OFF` when a camera starts and stops in the channel,
+//! - `CAMERA PAUSED` and `CAMERA RESUMED` when its sender tells that it paused or resumed it,
 //! - `FIRST_FRAME <w>x<h> pattern=<front|back|other> ms_after_on=<ms> ms_after_start=<ms>` for
 //!   the first picture, with the time since the camera's `on` and since the line
 //!   `mark start-tap` (-1 without it),

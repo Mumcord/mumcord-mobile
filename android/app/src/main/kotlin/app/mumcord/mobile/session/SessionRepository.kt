@@ -545,6 +545,11 @@ class SessionRepository(
         engine.now { it.cameraCaptureFailed(failure) }
     }
 
+    /** The camera was released because the app left the screen, or runs again: viewers see "paused". */
+    fun setCameraPaused(paused: Boolean) {
+        engine.now { it.setCameraPaused(paused) }
+    }
+
     // ----- moderation (FR-5.90 … FR-5.93) -----
     // The commands return true when the server confirmed the change and false when it did not
     // answer in time; either way the tree shows what happened.

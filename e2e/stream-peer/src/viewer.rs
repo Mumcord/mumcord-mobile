@@ -57,6 +57,7 @@ pub async fn watch(address: String, port: u16) -> Result<(), Box<dyn Error>> {
     peer.engine.camera_set_frame_sink(pictures.clone());
     peer.engine.camera_set_decode_codecs(&[Codec::Vp9]);
     let mut watching: Option<u32> = None;
+    let mut paused = false;
     let mut started: Option<Instant> = None;
     let mut on_since: Option<Instant> = None;
     let mut first = true;
@@ -65,7 +66,12 @@ pub async fn watch(address: String, port: u16) -> Result<(), Box<dyn Error>> {
         tokio::select! {
             event = peer.events.recv() => match event {
                 Some(EngineEvent::CameraRoomChanged(room)) => {
-                    let camera = room.tiles.iter().map(|t| t.sharer).find(|s| *s != peer.own);
+                    let tile = room.tiles.iter().find(|t| t.sharer != peer.own);
+                    if tile.is_some_and(|t| t.paused != paused) {
+                        paused = !paused;
+                        println!("{}", if paused { "CAMERA PAUSED" } else { "CAMERA RESUMED" });
+                    }
+                    let camera = tile.map(|t| t.sharer);
                     match (watching, camera) {
                         (None, Some(sharer)) => {
                             // As a viewer who opened the room and shows this one tile.
@@ -78,6 +84,7 @@ pub async fn watch(address: String, port: u16) -> Result<(), Box<dyn Error>> {
                         (Some(_), None) => {
                             peer.engine.camera_room_set_open(peer.server, false);
                             watching = None;
+                            paused = false;
                             println!("CAMERA OFF");
                         }
                         _ => {}

@@ -68,6 +68,8 @@ pub struct OwnCamera {
     pub problem: Option<CameraProblem>,
     /// How many people get the camera now.
     pub viewers: u32,
+    /// Viewers are told the camera is paused ([`MumcordEngine::set_camera_paused`]).
+    pub paused: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
@@ -122,6 +124,7 @@ pub(crate) fn own_camera(view: &CameraView) -> OwnCamera {
         },
         problem: view.error.as_ref().map(camera_problem),
         viewers: u32::try_from(view.viewers.len()).unwrap_or(u32::MAX),
+        paused: view.paused,
     }
 }
 
@@ -513,6 +516,16 @@ impl MumcordEngine {
     pub fn camera_capture_failed(&self, failure: CaptureFailure) {
         self.camera.fail(failure);
     }
+
+    /// The app released the camera because it left the screen, or runs it again (FR-5.75):
+    /// viewers show "paused" instead of a frozen picture. Taken over by the next Turn on when
+    /// set in the preview; nothing happens without a camera on the current server.
+    pub fn set_camera_paused(&self, paused: bool) {
+        match connected_server(&self.connection) {
+            Ok(server) => self.engine.camera_set_paused(server, paused),
+            Err(_) => tracing::debug!("camera pause not told: not connected"),
+        }
+    }
 }
 
 fn camera_error(failure: &CameraFailure) -> BridgeError {
@@ -879,5 +892,8 @@ mod tests {
         view.state = CameraState::Requesting;
         assert_eq!(own_camera(&view).state, OwnCameraState::Starting);
         assert_eq!(own_camera(&view).viewers, 0);
+        assert!(!own_camera(&view).paused);
+        view.paused = true;
+        assert!(own_camera(&view).paused);
     }
 }

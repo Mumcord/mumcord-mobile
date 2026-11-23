@@ -160,4 +160,4 @@ fun SessionState.withHint(hint: UnsupportedHint): SessionState =
     copy(hints = (hints + hint).takeLast(MAX_HINTS))
 
 /** The own camera while it is off and nothing went wrong. */
-val CAMERA_OFF = OwnCamera(state = OwnCameraState.OFF, problem = null, viewers = 0u)
+val CAMERA_OFF = OwnCamera(state = OwnCameraState.OFF, problem = null, viewers = 0u, paused = false)

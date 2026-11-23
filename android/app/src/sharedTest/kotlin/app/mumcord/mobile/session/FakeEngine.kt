@@ -558,9 +558,16 @@ class FakeEngine(
     var ownCameraState: OwnCameraState = OwnCameraState.OFF
         private set
 
+    /** Whether viewers were last told that the camera is paused. */
+    @Volatile
+    var cameraPaused = false
+        private set
+
     private fun emitCamera(state: OwnCameraState, problem: CameraProblem? = null) {
         ownCameraState = state
-        emit(BridgeEvent.OwnCameraChanged(OwnCamera(state, problem, if (state == OwnCameraState.SHARING) cameraViewers else 0u)))
+        if (state == OwnCameraState.OFF) cameraPaused = false
+        val viewers = if (state == OwnCameraState.SHARING) cameraViewers else 0u
+        emit(BridgeEvent.OwnCameraChanged(OwnCamera(state, problem, viewers, cameraPaused)))
     }
 
     override fun setCameraCapture(capture: CameraCapture?) {
@@ -588,6 +595,12 @@ class FakeEngine(
     override suspend fun stopCamera() {
         appCamera?.stop()
         emitCamera(OwnCameraState.OFF)
+    }
+
+    override fun setCameraPaused(paused: Boolean) {
+        if (ownCameraState == OwnCameraState.OFF || cameraPaused == paused) return
+        cameraPaused = paused
+        emitCamera(ownCameraState)
     }
 
     override fun cameraCaptureFailed(failure: CaptureFailure) {

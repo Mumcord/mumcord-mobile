@@ -125,10 +125,12 @@ class CameraShareControllerTest {
         runCurrent()
         assertNull("FR-5.75: the camera is released in the background", source.running)
         assertEquals("sharing goes on", OwnCameraState.SHARING, engine.ownCameraState)
+        assertTrue("viewers see the camera paused", engine.cameraPaused)
 
         camera.setOnScreen(true)
         runCurrent()
         assertEquals("the same camera again", CameraFacing.Back, source.running)
+        assertFalse("viewers see pictures again", engine.cameraPaused)
         assertEquals(1, sources.size)
     }
 
@@ -189,8 +191,8 @@ class CameraShareControllerTest {
     @Test
     fun onlyACameraThatWasSharedOrStartingLeavesANotice() {
         val off = CAMERA_OFF.copy(problem = CameraProblem.RELAY_LOST)
-        val sharing = OwnCamera(OwnCameraState.SHARING, null, 1u)
-        val preview = OwnCamera(OwnCameraState.PREVIEW, null, 0u)
+        val sharing = OwnCamera(OwnCameraState.SHARING, null, 1u, false)
+        val preview = OwnCamera(OwnCameraState.PREVIEW, null, 0u, false)
         assertEquals(CameraProblem.RELAY_LOST, stoppedNotice(sharing, off))
         assertNull("the user's own cancel", stoppedNotice(preview, CAMERA_OFF))
         assertNull(stoppedNotice(sharing, CAMERA_OFF))
@@ -200,7 +202,7 @@ class CameraShareControllerTest {
     @Test
     fun aPhoneWithOneCameraHasNoSwitch() {
         val state = cameraShareUiState(
-            OwnCamera(OwnCameraState.STARTING, null, 0u),
+            OwnCamera(OwnCameraState.STARTING, null, 0u, false),
             CameraFacing.Front,
             setOf(CameraFacing.Front),
             notice = null,

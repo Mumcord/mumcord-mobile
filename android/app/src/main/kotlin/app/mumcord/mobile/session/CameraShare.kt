@@ -23,7 +23,7 @@ import kotlinx.coroutines.launch
  * The phone's camera for sharing it (FR-5.74, FR-5.75). The engine decides when the camera is
  * open (from the preview until sharing ends) and calls [start] and [stop]; this runs the
  * camera only while the engine wants it and the app is on screen, so it pauses in the
- * background and resumes on return while sharing goes on (voice is unaffected). It follows the
+ * background (viewers are told) and resumes on return while sharing goes on (voice is unaffected). It follows the
  * session by itself and outlives the screens.
  *
  * @param newSource makes the camera when the engine opens it, with the callback for a camera
@@ -85,9 +85,16 @@ class CameraShare(
     private fun follow(wanted: Boolean, shown: Boolean, facing: CameraFacing) {
         val running = sourceState.value
         when {
-            wanted && shown -> (running ?: newSource(::trouble).also { sourceState.value = it }).start(facing)
-            // Paused: the camera is released while the app is not seen, sharing stays on.
-            wanted -> running?.stop()
+            wanted && shown -> {
+                (running ?: newSource(::trouble).also { sourceState.value = it }).start(facing)
+                repository.setCameraPaused(false)
+            }
+            // Paused: the camera is released while the app is not seen, sharing stays on and
+            // viewers see "paused" instead of the last picture.
+            wanted -> {
+                running?.stop()
+                repository.setCameraPaused(true)
+            }
             else -> {
                 running?.stop()
                 sourceState.value = null

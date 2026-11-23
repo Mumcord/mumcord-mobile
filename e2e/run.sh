@@ -617,6 +617,10 @@ check_peers() {
       [[ "$(pattern_at back)" == "back" ]] || die "the viewer did not see the back camera's pattern, see ${log}"
       [[ "$(frames_at background-start)" == "$(frames_at background-end)" ]] \
         || die "pictures kept coming while the app was in the background, see ${log}"
+      sed -n '/^MARK back /,/^MARK background-end /p' "${CAMERA_VIEWER_LOG}" | grep -qx 'CAMERA PAUSED' \
+        || die "the viewer was not told that the camera paused in the background, see ${log}"
+      sed -n '/^MARK background-end /,$p' "${CAMERA_VIEWER_LOG}" | grep -qx 'CAMERA RESUMED' \
+        || die "the viewer was not told that the camera resumed, see ${log}"
       (($(frames_at resumed) > $(frames_at background-end))) \
         || die "no pictures came after the app returned, see ${log}"
       sed -n '/^MARK resumed/,$p' "${CAMERA_VIEWER_LOG}" | grep -q '^CAMERA OFF' \
