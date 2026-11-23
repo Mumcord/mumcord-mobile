@@ -9,6 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.unit.dp
 import app.mumcord.mobile.bridge.AppSettings
+import app.mumcord.mobile.bridge.DirectConnections
 import app.mumcord.mobile.bridge.BridgeEvent
 import app.mumcord.mobile.bridge.ConnectionState
 import app.mumcord.mobile.bridge.TalkMode
@@ -99,7 +100,7 @@ class ProfileThemesScreenshotTest {
         BridgeEvent.ServerSynced(mockupVoiceServer()),
         BridgeEvent.MobileSettingsChanged(FAKE_MOBILE_SETTINGS.copy(talkModeChosen = true)),
         BridgeEvent.AppSettingsChanged(
-            AppSettings(language = null, linkPreviews = true, historyMaxAgeDays = null, notifyPrivateMessages = true, notifyMentions = true),
+            AppSettings(language = null, linkPreviews = true, historyMaxAgeDays = null, notifyPrivateMessages = true, notifyMentions = true, directConnections = DirectConnections.ASK),
         ),
         BridgeEvent.ThemesChanged(
             ThemeSettings(

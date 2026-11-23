@@ -15,7 +15,8 @@ final class MoreStateTests: XCTestCase {
         linkPreviews: true,
         historyMaxAgeDays: 30,
         notifyPrivateMessages: true,
-        notifyMentions: false
+        notifyMentions: false,
+        directConnections: .ask
     )
 
     private let mobileSettings = MobileSettings(

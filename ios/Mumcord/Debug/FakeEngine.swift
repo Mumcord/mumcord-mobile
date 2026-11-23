@@ -108,7 +108,8 @@ final class FakeEngine: EngineClient, @unchecked Sendable {
         linkPreviews: true,
         historyMaxAgeDays: nil,
         notifyPrivateMessages: true,
-        notifyMentions: true
+        notifyMentions: true,
+        directConnections: .ask
     )
     private var _noiseSuppression = false
     private var _voiceSettingsFailure: BridgeError?

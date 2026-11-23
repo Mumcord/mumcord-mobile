@@ -551,7 +551,7 @@
 "stream_unreachable_needs_update" = "%1$@ braucht dafür ein neueres Mumcord.";
 "stream_unreachable_join_failed" = "Der Kamera von %1$@ konnte nicht beigetreten werden. Neuer Versuch …";
 "direct_connections_title" = "Direkte Verbindungen erlauben?";
-"direct_connections_body" = "Direkte Verbindungen sind schneller, aber die andere Person kann deine IP-Adresse sehen. Mumcord nutzt sie für Streams mit anderen Mumcord-Benutzern. Wenn du ablehnst, laufen Streams über das Relay des Servers, sofern er eines hat; dann sieht die andere Person deine IP-Adresse nicht.";
+"direct_connections_body" = "Direct connections are faster, but the other person can see your IP address. Mumcord uses them for streams with other Mumcord users. If you say no, streams come through the server's relay where the server has one; then the other person doesn't see your IP address.";
 "direct_connections_no" = "Nein";
 "direct_connections_yes" = "Ja";
 "camera_reason_share" = "Mumcord needs the camera to share it with the people in your channel. Nothing is sent before you start sharing.";

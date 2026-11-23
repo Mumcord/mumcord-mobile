@@ -5,6 +5,7 @@ import app.mumcord.mobile.bridge.ActivityEntry
 import app.mumcord.mobile.bridge.ActivityKind
 import app.mumcord.mobile.bridge.BridgeEvent
 import app.mumcord.mobile.bridge.DefaultOutput
+import app.mumcord.mobile.bridge.DirectConnections
 import app.mumcord.mobile.bridge.TalkMode
 import app.mumcord.mobile.session.AppLanguages
 import app.mumcord.mobile.session.FAKE_MOBILE_SETTINGS
@@ -168,6 +169,35 @@ class SettingsUiTest {
         assertEquals(engine.appSettings, shown.app)
         assertEquals(true, shown.noiseSuppression)
         assertTrue(shown.senderOnly)
+    }
+
+    @Test
+    fun directConnectionsStartUndecidedAndEitherPositionIsADecision() = runTest(dispatcher) {
+        val viewModel = connected()
+        viewModel.more.openSettings()
+        runCurrent()
+        assertEquals("Undecided, as on the desktop", DirectConnections.ASK, viewModel.settings!!.app.directConnections)
+        assertFalse("The switch is off until the user says yes", viewModel.settings!!.directConnectionsAllowed)
+
+        viewModel.more.setDirectConnections(true)
+        runCurrent()
+        assertEquals(DirectConnections.ALLOWED, engine.appSettings.directConnections)
+        assertTrue(viewModel.settings!!.directConnectionsAllowed)
+
+        viewModel.more.setDirectConnections(false)
+        runCurrent()
+        assertEquals(DirectConnections.REFUSED, engine.appSettings.directConnections)
+        assertFalse(viewModel.settings!!.directConnectionsAllowed)
+        assertTrue("The other shared settings stay", engine.appSettings.notifyMentions)
+    }
+
+    @Test
+    fun theAnswerToTheQuestionShowsInTheSettings() = runTest(dispatcher) {
+        val viewModel = connected()
+        viewModel.more.openSettings()
+        viewModel.streams.answerDirectConnections(true)
+        runCurrent()
+        assertTrue(viewModel.settings!!.directConnectionsAllowed)
     }
 
     @Test

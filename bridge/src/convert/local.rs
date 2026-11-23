@@ -4,12 +4,15 @@
 
 use mumcord_engine::public_servers::PublicServer as EnginePublicServer;
 use mumcord_engine::store::{
-    DefaultOutput as StoreDefaultOutput, MobileSettings as StoreMobileSettings, NotificationMode,
+    Consent, DefaultOutput as StoreDefaultOutput, MobileSettings as StoreMobileSettings,
+    NotificationMode,
 };
 use mumcord_engine::{IdentityView, Settings};
 
 use crate::error::BridgeError;
-use crate::types::{AppSettings, DefaultOutput, Identity, MobileSettings, PublicServer};
+use crate::types::{
+    AppSettings, DefaultOutput, DirectConnections, Identity, MobileSettings, PublicServer,
+};
 
 /// The 24 languages of the desktop translations (the official EU languages), ISO 639-1.
 const LANGUAGES: [&str; 24] = [
@@ -76,6 +79,11 @@ pub(crate) fn app_settings(settings: &Settings) -> AppSettings {
         history_max_age_days: settings.history_max_age_days,
         notify_private_messages: settings.notifications != NotificationMode::Off,
         notify_mentions: settings.sounds.mention_notify,
+        direct_connections: match settings.allow_direct_connections {
+            Consent::Unset => DirectConnections::Ask,
+            Consent::Yes => DirectConnections::Allowed,
+            Consent::No => DirectConnections::Refused,
+        },
     }
 }
 
@@ -100,6 +108,11 @@ pub(crate) fn store_app_settings(
         saved.notifications = NotificationMode::Both;
     }
     saved.sounds.mention_notify = settings.notify_mentions;
+    saved.allow_direct_connections = match settings.direct_connections {
+        DirectConnections::Ask => Consent::Unset,
+        DirectConnections::Allowed => Consent::Yes,
+        DirectConnections::Refused => Consent::No,
+    };
     Ok(saved)
 }
 
@@ -166,6 +179,7 @@ mod tests {
             history_max_age_days: Some(30),
             notify_private_messages: false,
             notify_mentions: false,
+            direct_connections: DirectConnections::Ask,
         }
     }
 
@@ -180,12 +194,25 @@ mod tests {
                 history_max_age_days: None,
                 notify_private_messages: true,
                 notify_mentions: true,
+                direct_connections: DirectConnections::Allowed,
                 ..app(Some("ga"))
+            },
+            AppSettings {
+                direct_connections: DirectConnections::Refused,
+                ..app(None)
             },
         ] {
             let stored = store_app_settings(settings.clone(), saved.clone()).expect("store");
             assert_eq!(app_settings(&stored), settings);
         }
+    }
+
+    #[test]
+    fn direct_connections_start_undecided_as_on_the_desktop() {
+        assert_eq!(
+            app_settings(&Settings::default()).direct_connections,
+            DirectConnections::Ask
+        );
     }
 
     #[test]

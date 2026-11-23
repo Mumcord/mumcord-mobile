@@ -1499,6 +1499,7 @@ mod tests {
             history_max_age_days: None,
             notify_private_messages: private,
             notify_mentions: mentions,
+            direct_connections: crate::DirectConnections::Ask,
         };
         let pm = notification(NotificationKind::PrivateMessage);
         let mention = notification(NotificationKind::Mention);

@@ -510,6 +510,9 @@
         <item quantity="other">%1$d dienų</item>
     </plurals>
     <string name="settings_history_note">Older messages are deleted from this phone automatically. The server is not affected.</string>
+    <string name="settings_section_privacy">Privatumas ir ryšiai</string>
+    <string name="settings_direct_connections">Leisti tiesioginius ryšius su kitais Mumcord naudotojais</string>
+    <string name="settings_direct_connections_hint">Tiesioginiai ryšiai greitesni, bet kitas asmuo gali matyti tavo IP adresą. Kol nenusprendei, Mumcord paklausia pirmą kartą, kai toks būtų naudojamas.</string>
     <string name="settings_section_language">Kalba</string>
     <string name="settings_language">Rodymo kalba</string>
     <string name="settings_language_system">Pagal sistemą</string>
@@ -703,7 +706,7 @@
     <string name="camera_problem_busy">The camera is already in use.</string>
     <string name="camera_problem_permission">Mumcord may not use the camera.</string>
     <string name="camera_problem_failed">The camera could not be opened or stopped working.</string>
-    <string name="camera_problem_direct_off">Camera sharing needs direct connections between clients, which are turned off.</string>
+    <string name="camera_problem_direct_off">Kameros bendrinimui reikia tiesioginių ryšių. Pakeisk tai skiltyje Privatumas ir ryšiai.</string>
     <string name="camera_problem_no_certificate">Camera sharing needs an identity with a certificate.</string>
     <string name="camera_problem_full">There is no room for another camera in this channel.</string>
     <string name="camera_problem_relay_lost">The connection that carried your camera ended.</string>

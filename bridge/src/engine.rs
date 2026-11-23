@@ -29,8 +29,9 @@ use crate::storage::{SecureStorage, StorageBackend};
 use crate::streams::{SharedStreams, StreamKind, StreamParts};
 use crate::themes::{self, SharedThemes, ThemeState};
 use crate::types::{
-    AppSettings, AudioEndpoints, BridgeSnapshot, ConnectRequest, EngineConfig, Identity,
-    MobileSettings, SavedServer, ServerInput, ServerPing, TalkMode, VoiceSettings, WhisperTarget,
+    AppSettings, AudioEndpoints, BridgeSnapshot, ConnectRequest, DirectConnections, EngineConfig,
+    Identity, MobileSettings, SavedServer, ServerInput, ServerPing, TalkMode, VoiceSettings,
+    WhisperTarget,
 };
 use crate::video::{Router, VideoFrames};
 
@@ -90,7 +91,7 @@ impl Saved {
 
     /// Takes over the shared settings as they were just saved and reports them when they
     /// changed.
-    fn set_app(&self, settings: AppSettings) {
+    pub(crate) fn set_app(&self, settings: AppSettings) {
         let changed = std::mem::replace(&mut *lock(&self.app), settings.clone()) != settings;
         if changed {
             let _ = self
@@ -507,14 +508,23 @@ impl MumcordEngine {
 
     /// Saves them; they arrive as [`BridgeEvent::AppSettingsChanged`]. Fails with
     /// `InvalidInput` for a language that is not one of the 24. A changed history age deletes
-    /// older chat history soon after.
+    /// older chat history soon after. Deciding direct connections here also answers a waiting
+    /// [`BridgeEvent::DirectConnectionsQuestion`], as the engine stops waiting for it.
     pub async fn set_app_settings(&self, settings: AppSettings) -> Result<(), BridgeError> {
-        let (engine, saved) = (self.engine.clone(), self.saved.clone());
+        let (engine, saved, connection) = (
+            self.engine.clone(),
+            self.saved.clone(),
+            self.connection.clone(),
+        );
         self.run(async move {
             let _gate = saved.gate.lock().await;
             let all = convert::store_app_settings(settings, engine.settings()?)?;
             let all = engine.update_settings(all).await?;
-            saved.set_app(convert::app_settings(&all));
+            let app = convert::app_settings(&all);
+            if app.direct_connections != DirectConnections::Ask {
+                lock(&connection).direct_question = false;
+            }
+            saved.set_app(app);
             Ok(())
         })
         .await

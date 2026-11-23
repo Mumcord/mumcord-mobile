@@ -69,6 +69,7 @@ import app.mumcord.mobile.bridge.StreamUnreachable
 import app.mumcord.mobile.bridge.StreamWatch
 import app.mumcord.mobile.bridge.VideoSink
 import app.mumcord.mobile.bridge.DefaultOutput
+import app.mumcord.mobile.bridge.DirectConnections
 import app.mumcord.mobile.bridge.Identity
 import app.mumcord.mobile.bridge.MobileSettings
 import app.mumcord.mobile.bridge.PublicServer
@@ -103,6 +104,7 @@ val FAKE_APP_SETTINGS = AppSettings(
     historyMaxAgeDays = null,
     notifyPrivateMessages = true,
     notifyMentions = true,
+    directConnections = DirectConnections.ASK,
 )
 
 val FAKE_MOBILE_SETTINGS = MobileSettings(
@@ -622,9 +624,10 @@ class FakeEngine(
         emitCamera(OwnCameraState.SHARING)
     }
 
-    /** The answer also lets the watches that waited for it go on. */
+    /** The answer is saved as the setting and lets the watches that waited for it go on. */
     override suspend fun answerDirectConnections(allow: Boolean) {
         directAnswers += allow
+        setAppSettings(appSettings.copy(directConnections = if (allow) DirectConnections.ALLOWED else DirectConnections.REFUSED))
         streams.filter { it.watch == StreamWatch.Connecting }.forEach { stream ->
             changeStream(stream.session, stream.kind) {
                 it.copy(watch = if (allow) watchOutcome else StreamWatch.Unreachable(StreamUnreachable.DIRECT_CONNECTIONS_DECLINED))

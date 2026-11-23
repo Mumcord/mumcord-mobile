@@ -476,6 +476,9 @@
         <item quantity="other">%1$d päivää</item>
     </plurals>
     <string name="settings_history_note">Older messages are deleted from this phone automatically. The server is not affected.</string>
+    <string name="settings_section_privacy">Yksityisyys ja yhteydet</string>
+    <string name="settings_direct_connections">Salli suorat yhteydet muihin Mumcord-käyttäjiin</string>
+    <string name="settings_direct_connections_hint">Suorat yhteydet ovat nopeampia, mutta toinen henkilö näkee IP-osoitteesi. Kunnes päätät, Mumcord kysyy, kun sellaista käytettäisiin ensimmäisen kerran.</string>
     <string name="settings_section_language">Kieli</string>
     <string name="settings_language">Näyttökieli</string>
     <string name="settings_language_system">Seuraa järjestelmää</string>
@@ -653,7 +656,7 @@
     <string name="camera_problem_busy">The camera is already in use.</string>
     <string name="camera_problem_permission">Mumcord may not use the camera.</string>
     <string name="camera_problem_failed">The camera could not be opened or stopped working.</string>
-    <string name="camera_problem_direct_off">Camera sharing needs direct connections between clients, which are turned off.</string>
+    <string name="camera_problem_direct_off">Kameran jakaminen tarvitsee suoria yhteyksiä. Muuta asetus kohdassa Yksityisyys ja yhteydet.</string>
     <string name="camera_problem_no_certificate">Camera sharing needs an identity with a certificate.</string>
     <string name="camera_problem_full">There is no room for another camera in this channel.</string>
     <string name="camera_problem_relay_lost">The connection that carried your camera ended.</string>

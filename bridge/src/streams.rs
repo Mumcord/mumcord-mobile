@@ -28,6 +28,7 @@ use mumcord_engine::screen_share::{ScreenShareView, ViewerPath, WatchBlock};
 use mumcord_engine::{Engine, EngineError, EngineEvent, ErrorKind, ServerId};
 use tokio::sync::Notify;
 
+use crate::convert;
 use crate::engine::{MumcordEngine, connected_server};
 use crate::error::BridgeError;
 use crate::events::{BridgeEvent, SharedConnection, lock};
@@ -549,12 +550,19 @@ impl MumcordEngine {
 
     /// Answers [`BridgeEvent::DirectConnectionsQuestion`]: `true` allows direct connections
     /// between clients (the other person can see the user's IP address), `false` allows only
-    /// the relay. The answer is saved and applies to the waiting stream and later ones.
+    /// the relay. The answer is saved as [`AppSettings::direct_connections`](crate::AppSettings::direct_connections) (reported by
+    /// [`BridgeEvent::AppSettingsChanged`]) and applies to the waiting stream and later ones.
     pub async fn answer_direct_connections(&self, allow: bool) -> Result<(), BridgeError> {
-        let (engine, connection) = (self.engine.clone(), self.connection.clone());
+        let (engine, connection, saved) = (
+            self.engine.clone(),
+            self.connection.clone(),
+            self.saved.clone(),
+        );
         self.run(async move {
+            let _gate = saved.gate.lock().await;
             engine.p2p_consent_decide(allow).await?;
             lock(&connection).direct_question = false;
+            saved.set_app(convert::app_settings(&engine.settings()?));
             Ok(())
         })
         .await

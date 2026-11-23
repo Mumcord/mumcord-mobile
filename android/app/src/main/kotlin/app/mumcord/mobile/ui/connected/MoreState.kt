@@ -3,6 +3,7 @@ package app.mumcord.mobile.ui.connected
 
 import app.mumcord.mobile.bridge.ActivityEntry
 import app.mumcord.mobile.bridge.AppSettings
+import app.mumcord.mobile.bridge.DirectConnections
 import app.mumcord.mobile.bridge.MobileSettings
 import app.mumcord.mobile.bridge.TalkMode
 import app.mumcord.mobile.platform.call.OutputKind
@@ -54,7 +55,13 @@ data class SettingsUiState(
     val sheet: SettingsSheet?,
     /** Whether the language row is shown; on Android 12 the app follows the phone's language. */
     val languageChoice: Boolean = false,
-)
+) {
+    /**
+     * The switch is on only after the user said yes, as on the desktop: while undecided it is off
+     * and the engine asks the first time a direct connection would be used.
+     */
+    val directConnectionsAllowed: Boolean get() = app.directConnections == DirectConnections.ALLOWED
+}
 
 data class MoreUiState(
     val page: MorePage,

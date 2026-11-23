@@ -20,10 +20,10 @@ use mumcord_engine::store::transfer::{
 
 use crate::transfer::TransferScan;
 use crate::{
-    AppSettings, BanInput, BridgeError, BridgeEvent, DefaultOutput, EngineConfig, EngineListener,
-    Identity, MobileSettings, MumcordEngine, PasswordInput, SecureStorage, SecureStorageError,
-    ServerInput, TalkMode, ThemeCodeError, ThemeMode, ThemeSettings, ThemeVariant, TransferError,
-    TransferProgress, TransferSkipReason,
+    AppSettings, BanInput, BridgeError, BridgeEvent, DefaultOutput, DirectConnections,
+    EngineConfig, EngineListener, Identity, MobileSettings, MumcordEngine, PasswordInput,
+    SecureStorage, SecureStorageError, ServerInput, TalkMode, ThemeCodeError, ThemeMode,
+    ThemeSettings, ThemeVariant, TransferError, TransferProgress, TransferSkipReason,
 };
 
 #[derive(Default)]
@@ -641,6 +641,7 @@ async fn the_shared_settings_are_saved_checked_and_survive_a_restart() {
         history_max_age_days: None,
         notify_private_messages: true,
         notify_mentions: true,
+        direct_connections: DirectConnections::Ask,
     };
     assert_eq!(phone.engine.app_settings(), defaults);
 
@@ -650,6 +651,7 @@ async fn the_shared_settings_are_saved_checked_and_survive_a_restart() {
         history_max_age_days: Some(30),
         notify_private_messages: false,
         notify_mentions: false,
+        direct_connections: DirectConnections::Refused,
     };
     phone
         .engine
@@ -670,10 +672,26 @@ async fn the_shared_settings_are_saved_checked_and_survive_a_restart() {
     assert!(is_kind(&refused, "InvalidInput"));
     assert_eq!(phone.engine.app_settings(), changed);
 
+    // The answer to "Allow direct connections?" is the same setting.
+    phone
+        .engine
+        .answer_direct_connections(true)
+        .await
+        .expect("answered");
+    let answered = AppSettings {
+        direct_connections: DirectConnections::Allowed,
+        ..changed
+    };
+    let reported = phone.wait("the answered question", |event| match event {
+        BridgeEvent::AppSettingsChanged { settings } => Some(settings),
+        _ => None,
+    });
+    assert_eq!(reported, answered);
+
     let storage = phone.storage.clone();
     drop(phone);
     let restarted = Phone::open(name, storage);
-    assert_eq!(restarted.engine.app_settings(), changed);
+    assert_eq!(restarted.engine.app_settings(), answered);
     restarted.remove();
 }
 

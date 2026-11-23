@@ -45,7 +45,7 @@
 //! of being fetched by each reader. The public server list is read in pages
 //! ([`MumcordEngine::public_servers`]); the engine downloads it only when the app asks.
 //!
-//! [`AppSettings`] (language, chat, the notification switches) are the settings the phone shares
+//! [`AppSettings`] (language, chat, the notification switches, direct connections) are the settings the phone shares
 //! with the desktop's settings model; changes arrive as [`BridgeEvent::AppSettingsChanged`]. A
 //! notification switched off there never arrives as [`BridgeEvent::ChatNotification`].
 //!
@@ -222,10 +222,10 @@ pub use transfer::{
 pub use types::{
     ActivityEntry, ActivityKind, AppSettings, AudioConfig, AudioEndpoints, AudioWanted, BanInput,
     BanResult, BanTarget, BridgeSnapshot, CertificatePrompt, Channel, ChannelPasswordState,
-    ChannelPermissions, ConnectRequest, ConnectionState, DefaultOutput, EchoCancellation,
-    EngineConfig, Identity, MobileSettings, MumbleLink, PasswordInput, Person, Profile,
-    ProfileImage, PublicServer, PublicServerPage, PublicServerQuery, SavedServer, ServerInput,
-    ServerPing, ServerState, TalkMode, VoiceSettings, WhisperTarget,
+    ChannelPermissions, ConnectRequest, ConnectionState, DefaultOutput, DirectConnections,
+    EchoCancellation, EngineConfig, Identity, MobileSettings, MumbleLink, PasswordInput, Person,
+    Profile, ProfileImage, PublicServer, PublicServerPage, PublicServerQuery, SavedServer,
+    ServerInput, ServerPing, ServerState, TalkMode, VoiceSettings, WhisperTarget,
 };
 pub use video::{
     MumcordVideoFrame, VideoSink, mumcord_video_frame_acquire, mumcord_video_frame_release,

@@ -45,7 +45,7 @@
 
     <!-- The engine's question before the first direct connection. From the desktop app, shortened to what applies on the phone. -->
     <string name="direct_connections_title">Allow direct connections?</string>
-    <string name="direct_connections_body">Direct connections are faster, but the other person can see your IP address. Mumcord uses them for streams with other Mumcord users. If you say no, streams come through the server\'s relay where the server has one; then the other person doesn\'t see your IP address.</string>
+    <string name="direct_connections_body">Direct connections are faster, but the other person can see your IP address. Mumcord uses them for streams with other Mumcord users. If you say no, streams come through the server\'s relay where the server has one; then the other person doesn\'t see your IP address. You can change this later in Settings → Privacy &amp; Connections.</string>
     <string name="direct_connections_no">No</string>
     <string name="direct_connections_yes">Yes</string>
 </resources>

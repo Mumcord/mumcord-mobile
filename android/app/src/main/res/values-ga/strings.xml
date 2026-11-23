@@ -527,6 +527,9 @@
         <item quantity="other">%1$d lá</item>
     </plurals>
     <string name="settings_history_note">Older messages are deleted from this phone automatically. The server is not affected.</string>
+    <string name="settings_section_privacy">Príobháideachas agus ceangail</string>
+    <string name="settings_direct_connections">Ceadaigh ceangail dhíreacha le húsáideoirí eile Mumcord</string>
+    <string name="settings_direct_connections_hint">Bíonn ceangail dhíreacha níos tapúla, ach is féidir leis an duine eile do sheoladh IP a fheiceáil. Go dtí go gcinneann tú, fiafraíonn Mumcord an chéad uair a d’úsáidfí ceann.</string>
     <string name="settings_section_language">Teanga</string>
     <string name="settings_language">Teanga taispeána</string>
     <string name="settings_language_system">Lean an córas</string>
@@ -728,7 +731,7 @@
     <string name="camera_problem_busy">The camera is already in use.</string>
     <string name="camera_problem_permission">Mumcord may not use the camera.</string>
     <string name="camera_problem_failed">The camera could not be opened or stopped working.</string>
-    <string name="camera_problem_direct_off">Camera sharing needs direct connections between clients, which are turned off.</string>
+    <string name="camera_problem_direct_off">Teastaíonn naisc dhíreacha ó chomhroinnt ceamara. Athraigh é in Príobháideachas agus naisc.</string>
     <string name="camera_problem_no_certificate">Camera sharing needs an identity with a certificate.</string>
     <string name="camera_problem_full">There is no room for another camera in this channel.</string>
     <string name="camera_problem_relay_lost">The connection that carried your camera ended.</string>

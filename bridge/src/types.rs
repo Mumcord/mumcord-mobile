@@ -125,6 +125,17 @@ pub enum DefaultOutput {
     Earpiece,
 }
 
+/// "Allow direct connections to other Mumcord users", as on the desktop (spec 04, FR-4.5).
+/// Direct connections are faster, but the other person can see the user's IP address.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum DirectConnections {
+    /// Not decided yet: the engine asks ([`BridgeEvent::DirectConnectionsQuestion`](crate::BridgeEvent::DirectConnectionsQuestion))
+    /// the first time a direct connection would be used.
+    Ask,
+    Allowed,
+    Refused,
+}
+
 /// The settings only the phone apps have. Saved in the engine's database; the engine attaches
 /// no behaviour to them, the app does.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Record)]
@@ -161,6 +172,9 @@ pub struct AppSettings {
     pub notify_private_messages: bool,
     /// Mentions raise a system notification.
     pub notify_mentions: bool,
+    /// Whether streams may use a direct connection to the other person; answered by the
+    /// question as well.
+    pub direct_connections: DirectConnections,
 }
 
 /// What a person's profile shows. The comment is the server's text, sanitised by the engine and

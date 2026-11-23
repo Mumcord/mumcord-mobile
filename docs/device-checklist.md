@@ -146,6 +146,7 @@ on Mumcord for desktop in the same channel.
 - [ ] (iPhone) The first tap on the camera button. Pass: Mumcord explains the camera first, then iOS asks; after "Don't Allow" the sheet says at once that the camera can be allowed in the system settings, and "Open settings" leads there. [FR-5.74]
 - [ ] Watch a desktop screen share: full screen, rotate to landscape, go back to the floating mini window above the chat. Pass: sound and picture stay smooth, and the chat is usable. [AC-5.22]
 - [ ] Tablet: two columns in portrait and landscape; a stream fills the right column with the chat strip below. [AC-5.31]
+- [ ] On a server without a relay, turn off Settings → Privacy & Connections → "Allow direct connections to other Mumcord users" and open a desktop screen share, then turn it on and open it again. Pass: off says the stream cannot be reached without a relay; on plays it over the phone's real network (Wi-Fi and mobile data); a fresh install asks "Allow direct connections?" first and the answer shows on the switch.
 
 ## 10. Looks, accessibility and app icon
 

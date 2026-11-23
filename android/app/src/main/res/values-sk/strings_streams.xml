@@ -44,7 +44,7 @@
     <string name="stream_unreachable_needs_update">%1$s needs a newer Mumcord for this.</string>
     <string name="stream_unreachable_join_failed">Couldn\'t join %1$s\'s camera. Trying again …</string>
     <string name="direct_connections_title">Povoliť priame spojenia?</string>
-    <string name="direct_connections_body">Direct connections are faster, but the other person can see your IP address. Mumcord uses them for streams with other Mumcord users. If you say no, streams come through the server\'s relay where the server has one; then the other person doesn\'t see your IP address.</string>
+    <string name="direct_connections_body">Direct connections are faster, but the other person can see your IP address. Mumcord uses them for streams with other Mumcord users. If you say no, streams come through the server\'s relay where the server has one; then the other person doesn\'t see your IP address. You can change this later in Settings → Privacy &amp; Connections.</string>
     <string name="direct_connections_no">Nie</string>
     <string name="direct_connections_yes">Áno</string>
 </resources>

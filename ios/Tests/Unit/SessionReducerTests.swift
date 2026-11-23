@@ -124,7 +124,8 @@ final class SessionReducerTests: XCTestCase {
             linkPreviews: true,
             historyMaxAgeDays: 30,
             notifyPrivateMessages: false,
-            notifyMentions: true
+            notifyMentions: true,
+            directConnections: .ask
         )
         XCTAssertNil(SessionState().appSettings, "not known before they were read")
         XCTAssertEqual(SessionState().fold(.appSettingsChanged(settings: settings)).appSettings, settings)

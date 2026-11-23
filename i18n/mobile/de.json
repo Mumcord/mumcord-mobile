@@ -417,7 +417,7 @@
   "stream_unreachable_full": "Zu viele Personen schauen {{arg1}} zu.",
   "stream_unreachable_needs_update": "{{arg1}} braucht dafür ein neueres Mumcord.",
   "stream_unreachable_join_failed": "Der Kamera von {{arg1}} konnte nicht beigetreten werden. Neuer Versuch …",
-  "direct_connections_body": "Direkte Verbindungen sind schneller, aber die andere Person kann deine IP-Adresse sehen. Mumcord nutzt sie für Streams mit anderen Mumcord-Benutzern. Wenn du ablehnst, laufen Streams über das Relay des Servers, sofern er eines hat; dann sieht die andere Person deine IP-Adresse nicht.",
+  "direct_connections_body": "Direkte Verbindungen sind schneller, aber die andere Person kann deine IP-Adresse sehen. Mumcord nutzt sie für Streams mit anderen Mumcord-Benutzern. Wenn du ablehnst, laufen Streams über das Relay des Servers, sofern er eines hat; dann sieht die andere Person deine IP-Adresse nicht. Du kannst das später unter Einstellungen → Privatsphäre & Verbindungen ändern.",
   "call_channel_name": "Sprachsitzung",
   "call_channel_description": "Wird angezeigt, solange du mit einem Server verbunden bist, mit Stummschalten, Taubschalten und Verlassen.",
   "call_status_connected": "Sprachchat verbunden",

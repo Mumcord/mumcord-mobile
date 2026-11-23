@@ -5,6 +5,7 @@ package app.mumcord.mobile.session
 import app.mumcord.mobile.bridge.BridgeEvent
 import app.mumcord.mobile.bridge.ChannelPasswordState
 import app.mumcord.mobile.bridge.ConnectionState
+import app.mumcord.mobile.bridge.DirectConnections
 
 /** Folds one engine event into the state. Pure, so it can run on any thread and be tested. */
 fun SessionState.fold(event: BridgeEvent): SessionState = when (event) {
@@ -80,7 +81,12 @@ fun SessionState.fold(event: BridgeEvent): SessionState = when (event) {
     is BridgeEvent.WhisperEnded -> copy(whispersEnded = whispersEnded + 1)
     is BridgeEvent.IdentitiesChanged -> copy(identities = event.identities)
     is BridgeEvent.MobileSettingsChanged -> copy(mobileSettings = event.settings)
-    is BridgeEvent.AppSettingsChanged -> copy(appSettings = event.settings)
+    // A decision in Settings answers a waiting "Allow direct connections?" too.
+    is BridgeEvent.AppSettingsChanged -> copy(
+        appSettings = event.settings,
+        directConnectionsQuestion = directConnectionsQuestion &&
+            event.settings.directConnections == DirectConnections.ASK,
+    )
     is BridgeEvent.ActivityAdded -> copy(activity = (listOf(event.entry) + activity).take(MAX_ACTIVITY))
     is BridgeEvent.ProfileChanged ->
         if (event.session == server?.selfSession) copy(ownProfileChanges = ownProfileChanges + 1) else this

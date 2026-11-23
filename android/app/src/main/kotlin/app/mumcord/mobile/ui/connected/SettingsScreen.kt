@@ -53,6 +53,7 @@ const val SETTINGS_NOTIFY_PRIVATE_TEST_TAG = "settings-notify-private"
 const val SETTINGS_NOTIFY_MENTIONS_TEST_TAG = "settings-notify-mentions"
 const val SETTINGS_SENDER_ONLY_TEST_TAG = "settings-sender-only"
 const val SETTINGS_HISTORY_TEST_TAG = "settings-history"
+const val SETTINGS_DIRECT_CONNECTIONS_TEST_TAG = "settings-direct-connections"
 const val SETTINGS_UPDATE_CHECK_TEST_TAG = "settings-update-check"
 const val SETTINGS_LANGUAGE_TEST_TAG = "settings-language"
 const val SETTINGS_OPTION_TEST_TAG_PREFIX = "settings-option-"
@@ -67,7 +68,8 @@ fun settingsOptionTestTag(index: Int): String = SETTINGS_OPTION_TEST_TAG_PREFIX 
  * chat shows none yet). About is in the More tab as in its mockup. Dark, light or system is
  * chosen on the themes screen (mockup `19-themes`). The level meter, the "Chat", "Language" and
  * "Updates" sections and the note under "Notifications" have no mockup; the language is worded
- * as in the desktop app and only offered from Android 13, which has a language per app.
+ * as in the desktop app and only offered from Android 13, which has a language per app. "Privacy
+ * & Connections" has no mockup either: it is the desktop's switch with the desktop's words.
  */
 @Composable
 fun SettingsScreen(
@@ -108,6 +110,7 @@ fun SettingsScreen(
                     testTag = SETTINGS_HISTORY_TEST_TAG,
                 )
             }
+            PrivacySection(state, actions)
             if (state.languageChoice) {
                 MumcordSectionHeader(stringResource(R.string.settings_section_language))
                 MumcordList {
@@ -232,6 +235,30 @@ private fun NotificationsSection(state: SettingsUiState, actions: MoreController
     // FR-5.54: there is no push server, so the settings say when notifications come.
     MumcordNote(
         stringResource(R.string.settings_notify_note),
+        modifier = Modifier.padding(start = MumcordSpace.s4, top = MumcordSpace.s2, end = MumcordSpace.s4),
+    )
+}
+
+/**
+ * "Allow direct connections to other Mumcord users" as on the desktop (spec 04, FR-4.5): faster,
+ * but the other person can see the user's IP address. The desktop's peer-to-peer modes that never
+ * connect directly do not exist on the phone, so the switch is always available.
+ */
+@Composable
+private fun PrivacySection(state: SettingsUiState, actions: MoreController) {
+    MumcordSectionHeader(stringResource(R.string.settings_section_privacy))
+    MumcordList {
+        SwitchRow(
+            title = stringResource(R.string.settings_direct_connections),
+            icon = MumcordIcons.Shield,
+            checked = state.directConnectionsAllowed,
+            onCheckedChange = actions::setDirectConnections,
+            testTag = SETTINGS_DIRECT_CONNECTIONS_TEST_TAG,
+        )
+    }
+    // The desktop's hint is too long for a row's single subtitle line, so it is a note below.
+    MumcordNote(
+        stringResource(R.string.settings_direct_connections_hint),
         modifier = Modifier.padding(start = MumcordSpace.s4, top = MumcordSpace.s2, end = MumcordSpace.s4),
     )
 }

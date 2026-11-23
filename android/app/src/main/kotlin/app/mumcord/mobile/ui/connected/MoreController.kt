@@ -3,6 +3,7 @@ package app.mumcord.mobile.ui.connected
 
 import app.mumcord.mobile.bridge.AppSettings
 import app.mumcord.mobile.bridge.DefaultOutput
+import app.mumcord.mobile.bridge.DirectConnections
 import app.mumcord.mobile.bridge.MobileSettings
 import app.mumcord.mobile.bridge.TalkMode
 import app.mumcord.mobile.session.AppLanguages
@@ -129,6 +130,11 @@ class MoreController(
 
     fun changeApp(change: (AppSettings) -> AppSettings) {
         scope.launch { report(repository.updateAppSettings(change)) }
+    }
+
+    /** Either position of the switch is a decision, so the engine no longer asks. */
+    fun setDirectConnections(allowed: Boolean) {
+        changeApp { it.copy(directConnections = if (allowed) DirectConnections.ALLOWED else DirectConnections.REFUSED) }
     }
 
     fun setNoiseSuppression(on: Boolean) {

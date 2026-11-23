@@ -9,6 +9,7 @@ import app.mumcord.mobile.bridge.BridgeEvent
 import app.mumcord.mobile.bridge.ChannelPasswordState
 import app.mumcord.mobile.bridge.BridgeException
 import app.mumcord.mobile.bridge.DefaultOutput
+import app.mumcord.mobile.bridge.DirectConnections
 import app.mumcord.mobile.bridge.Identity
 import app.mumcord.mobile.bridge.MobileSettings
 import app.mumcord.mobile.bridge.CertificatePrompt
@@ -326,8 +327,21 @@ class SessionReducerTest {
             historyMaxAgeDays = 30u,
             notifyPrivateMessages = false,
             notifyMentions = true,
+            directConnections = DirectConnections.ASK,
         )
         assertNull("not known before they were read", SessionState().appSettings)
         assertEquals(settings, SessionState().fold(BridgeEvent.AppSettingsChanged(settings)).appSettings)
+    }
+
+    @Test
+    fun decidingDirectConnectionsInTheSettingsAnswersAWaitingQuestion() {
+        val asked = SessionState().fold(BridgeEvent.DirectConnectionsQuestion)
+        assertTrue(asked.directConnectionsQuestion)
+        val undecided = asked.fold(BridgeEvent.AppSettingsChanged(FAKE_APP_SETTINGS))
+        assertTrue("still undecided, still asked", undecided.directConnectionsQuestion)
+        for (decision in listOf(DirectConnections.ALLOWED, DirectConnections.REFUSED)) {
+            val decided = asked.fold(BridgeEvent.AppSettingsChanged(FAKE_APP_SETTINGS.copy(directConnections = decision)))
+            assertFalse(decision.name, decided.directConnectionsQuestion)
+        }
     }
 }

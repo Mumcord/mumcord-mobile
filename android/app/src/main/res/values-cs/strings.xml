@@ -510,6 +510,9 @@
         <item quantity="other">%1$d dní</item>
     </plurals>
     <string name="settings_history_note">Older messages are deleted from this phone automatically. The server is not affected.</string>
+    <string name="settings_section_privacy">Soukromí a připojení</string>
+    <string name="settings_direct_connections">Povolit přímá připojení k ostatním uživatelům Mumcordu</string>
+    <string name="settings_direct_connections_hint">Přímá připojení jsou rychlejší, ale druhá osoba uvidí tvou IP adresu. Dokud se nerozhodneš, Mumcord se zeptá, když by se nějaké poprvé použilo.</string>
     <string name="settings_section_language">Jazyk</string>
     <string name="settings_language">Jazyk zobrazení</string>
     <string name="settings_language_system">Podle systému</string>
@@ -703,7 +706,7 @@
     <string name="camera_problem_busy">The camera is already in use.</string>
     <string name="camera_problem_permission">Mumcord may not use the camera.</string>
     <string name="camera_problem_failed">The camera could not be opened or stopped working.</string>
-    <string name="camera_problem_direct_off">Camera sharing needs direct connections between clients, which are turned off.</string>
+    <string name="camera_problem_direct_off">Sdílení kamery potřebuje přímá připojení. Změň to v Soukromí a připojení.</string>
     <string name="camera_problem_no_certificate">Camera sharing needs an identity with a certificate.</string>
     <string name="camera_problem_full">There is no room for another camera in this channel.</string>
     <string name="camera_problem_relay_lost">The connection that carried your camera ended.</string>

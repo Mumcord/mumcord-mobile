@@ -10,6 +10,7 @@ import androidx.compose.ui.unit.dp
 import app.mumcord.mobile.bridge.ActivityEntry
 import app.mumcord.mobile.bridge.ActivityKind
 import app.mumcord.mobile.bridge.AppSettings
+import app.mumcord.mobile.bridge.DirectConnections
 import app.mumcord.mobile.bridge.BridgeEvent
 import app.mumcord.mobile.bridge.ConnectionState
 import app.mumcord.mobile.bridge.TalkMode
@@ -100,6 +101,7 @@ class MoreScreenshotTest {
         historyMaxAgeDays = null,
         notifyPrivateMessages = true,
         notifyMentions = true,
+        directConnections = DirectConnections.ASK,
     )
 
     // A phone with an earpiece, so that the default output can be chosen.

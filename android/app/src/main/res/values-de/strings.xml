@@ -476,6 +476,9 @@
         <item quantity="other">%1$d Tage</item>
     </plurals>
     <string name="settings_history_note">Ältere Nachrichten werden automatisch von diesem Telefon gelöscht. Der Server ist davon nicht betroffen.</string>
+    <string name="settings_section_privacy">Privatsphäre &amp; Verbindungen</string>
+    <string name="settings_direct_connections">Direkte Verbindungen zu anderen Mumcord-Benutzern erlauben</string>
+    <string name="settings_direct_connections_hint">Direkte Verbindungen sind schneller, aber die andere Person kann deine IP-Adresse sehen. Bis du dich entscheidest, fragt Mumcord beim ersten Mal, wenn eine genutzt würde.</string>
     <string name="settings_section_language">Sprache</string>
     <string name="settings_language">Sprache der Oberfläche</string>
     <string name="settings_language_system">Wie das System</string>
@@ -653,7 +656,7 @@
     <string name="camera_problem_busy">The camera is already in use.</string>
     <string name="camera_problem_permission">Mumcord may not use the camera.</string>
     <string name="camera_problem_failed">The camera could not be opened or stopped working.</string>
-    <string name="camera_problem_direct_off">Camera sharing needs direct connections between clients, which are turned off.</string>
+    <string name="camera_problem_direct_off">Die Kamerafreigabe benötigt direkte Verbindungen. Ändere das unter Privatsphäre &amp; Verbindungen.</string>
     <string name="camera_problem_no_certificate">Camera sharing needs an identity with a certificate.</string>
     <string name="camera_problem_full">There is no room for another camera in this channel.</string>
     <string name="camera_problem_relay_lost">The connection that carried your camera ended.</string>
