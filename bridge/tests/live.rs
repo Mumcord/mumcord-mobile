@@ -225,8 +225,24 @@ async fn run() {
     // The certificate is trusted now: no second prompt.
     engine.connect(request(&username)).await.expect("reconnect");
     wait_synced(&events);
+
+    // A new network: the connection is set up again at once, without waiting for its socket
+    // to time out.
+    engine.reconnect_now().await.expect("reconnect now");
+    wait_for(&events, "reconnecting on request", |e| match e {
+        BridgeEvent::ConnectionChanged {
+            state: ConnectionState::Reconnecting { .. },
+        } => Some(()),
+        _ => None,
+    });
+    wait_synced(&events);
     engine.disconnect().await.expect("disconnect");
     wait_disconnected(&events);
+    let alone = engine.reconnect_now().await;
+    assert!(
+        matches!(alone, Err(BridgeError::NotConnected { .. })),
+        "{alone:?}"
+    );
 
     // Declining a certificate is covered by the engine; here the answer for a prompt that does
     // not exist must fail cleanly.

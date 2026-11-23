@@ -672,6 +672,21 @@ impl MumcordEngine {
         .await
     }
 
+    /// Reconnects at once, for the moment the phone has a working network again: while
+    /// reconnecting, the wait before the next attempt ends now; while connected, the
+    /// connection, whose socket may be dead after a network change, is set up again right
+    /// away. Either way it returns to the last channel with the own mute and deafen. Does
+    /// nothing while the first connect runs or a certificate answer is pending; fails with
+    /// `NotConnected` without a connection.
+    pub async fn reconnect_now(&self) -> Result<(), BridgeError> {
+        let (engine, connection) = (self.engine.clone(), self.connection.clone());
+        self.run(async move {
+            let server = connected_server(&connection)?;
+            Ok(engine.reconnect_now(server)?)
+        })
+        .await
+    }
+
     /// The full current state.
     pub fn snapshot(&self) -> BridgeSnapshot {
         let servers = self.saved.servers();
