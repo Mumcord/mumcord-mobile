@@ -9,7 +9,6 @@ use mumcord_engine::ProfileView;
 use crate::chat;
 use crate::engine::{MumcordEngine, connected_server};
 use crate::error::BridgeError;
-use crate::events::{BridgeEvent, lock};
 use crate::types::{Profile, ProfileImage};
 
 pub(crate) fn profile(view: ProfileView) -> Profile {
@@ -49,20 +48,15 @@ impl MumcordEngine {
     /// Saves the user's comment on the connected server; blank removes it. `text` is plain
     /// text (line breaks kept); the server's limit is [`MumcordEngine::chat_limits`]'s `text`
     /// and a longer comment fails with `InvalidInput`. The change arrives as
-    /// [`BridgeEvent::ProfileChanged`] of the user's own session.
+    /// [`BridgeEvent::ProfileChanged`](crate::BridgeEvent::ProfileChanged) of the user's own
+    /// session, from the server's answer.
     pub async fn set_own_comment(&self, text: String) -> Result<(), BridgeError> {
-        let (engine, connection, events) = (
-            self.engine.clone(),
-            self.connection.clone(),
-            self.saved.events.clone(),
-        );
+        let (engine, connection) = (self.engine.clone(), self.connection.clone());
         self.run(async move {
             let server = connected_server(&connection)?;
-            engine
+            Ok(engine
                 .set_own_comment(server, chat::comment_html(&text))
-                .await?;
-            own_profile_changed(&connection, &events);
-            Ok(())
+                .await?)
         })
         .await
     }
@@ -71,33 +65,15 @@ impl MumcordEngine {
     /// gif or webp); `None` removes it. The engine scales it to the server's image limit and
     /// sends it again on later connections to this server when the server does not keep it.
     /// Fails with `InvalidInput` for bytes that are no image. The change arrives as
-    /// [`BridgeEvent::ProfileChanged`] of the user's own session.
+    /// [`BridgeEvent::ProfileChanged`](crate::BridgeEvent::ProfileChanged) of the user's own
+    /// session, from the server's answer.
     pub async fn set_own_avatar(&self, image: Option<Vec<u8>>) -> Result<(), BridgeError> {
-        let (engine, connection, events) = (
-            self.engine.clone(),
-            self.connection.clone(),
-            self.saved.events.clone(),
-        );
+        let (engine, connection) = (self.engine.clone(), self.connection.clone());
         self.run(async move {
             let server = connected_server(&connection)?;
-            engine.set_own_avatar_bytes(server, image).await?;
-            own_profile_changed(&connection, &events);
-            Ok(())
+            Ok(engine.set_own_avatar_bytes(server, image).await?)
         })
         .await
-    }
-}
-
-/// Reports that the user's own profile changed. The engine's person update does not tell a
-/// changed comment from an unchanged one, so the command that changed it says so.
-fn own_profile_changed(
-    connection: &crate::events::SharedConnection,
-    events: &tokio::sync::mpsc::UnboundedSender<BridgeEvent>,
-) {
-    let own = lock(connection).own_user().map(|user| user.session);
-    if let Some(session) = own {
-        // The event thread is gone only while the engine object is being released.
-        let _ = events.send(BridgeEvent::ProfileChanged { session });
     }
 }
 

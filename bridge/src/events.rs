@@ -538,12 +538,11 @@ fn apply(connection: &mut Connection, event: EngineEvent) -> Vec<BridgeEvent> {
             let person = connection.person(&user);
             let before = connection.people.insert(user.session, user.clone());
             let mut events = vec![BridgeEvent::PersonChanged { person }];
-            // The engine tells a changed avatar by its hash, a comment only by whether there is
-            // one: a replaced comment is told by the command that replaced it (own profile).
+            // The engine tells a changed avatar and a changed comment by their hashes.
             if before.as_ref().is_some_and(|before| {
                 before.avatar_hash != user.avatar_hash
                     || before.has_avatar != user.has_avatar
-                    || before.has_comment != user.has_comment
+                    || before.comment_hash != user.comment_hash
             }) {
                 events.push(BridgeEvent::ProfileChanged {
                     session: user.session,
@@ -1474,6 +1473,10 @@ mod tests {
         avatar.avatar_hash = Some("bb".into());
         assert!(profile_changed(avatar.clone()));
         avatar.has_comment = true;
+        avatar.comment_hash = Some("c1".into());
+        assert!(profile_changed(avatar.clone()));
+        // A replaced comment, the user's own included, has a new hash.
+        avatar.comment_hash = Some("c2".into());
         assert!(profile_changed(avatar.clone()));
         avatar.channel_id = 2;
         assert!(!profile_changed(avatar));
