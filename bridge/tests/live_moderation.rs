@@ -406,8 +406,11 @@ async fn run_moderation() {
         } => Some(()),
         _ => None,
     });
-    let left = wait_activity(&admin_events, ActivityKind::Left, session);
-    assert_eq!(left.name, name);
+    let kicked = wait_activity(&admin_events, ActivityKind::Kicked, session);
+    assert_eq!(kicked.name, name);
+    assert_eq!(kicked.actor_name.as_deref(), Some("SuperUser"));
+    assert_eq!(kicked.reason.as_deref(), Some("cool down"));
+    // The own kick ends the connection and its log; the connection's error tells it.
     assert_eq!(person.activity_log(), []);
 
     // Ban: for five seconds, removed now. The server then refuses the person until it ends.
@@ -439,7 +442,11 @@ async fn run_moderation() {
         } => Some(()),
         _ => None,
     });
-    wait_activity(&admin_events, ActivityKind::Left, session);
+    // A ban with a length is a ban list entry, then a kick takes the person off: the server
+    // reports a kick (only the quick ban removes as a ban).
+    let removed = wait_activity(&admin_events, ActivityKind::Kicked, session);
+    assert_eq!(removed.actor_name.as_deref(), Some("SuperUser"));
+    assert_eq!(removed.reason.as_deref(), Some("spam"));
     let mut refused = false;
     let deadline = Instant::now() + WAIT;
     loop {

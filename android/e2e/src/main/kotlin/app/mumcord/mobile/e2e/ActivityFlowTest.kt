@@ -21,7 +21,7 @@ import org.junit.Rule
 import org.junit.Test
 
 /**
- * The activity log (FR-5.94, AC-5.28 without kicks, which the bridge reports as leaving): a
+ * The activity log (FR-5.94, AC-5.28; a kick is checked by [ModerationFlowTest]): a
  * second person on the host (`e2e/chat-peer --visitor`) joins the server, moves to "Raid" and
  * leaves whenever this test asks for it, and each step appears in the open log at once, with
  * the filters working on them.

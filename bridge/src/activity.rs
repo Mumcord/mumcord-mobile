@@ -7,8 +7,10 @@
 //! (`ui/src/features/activity/activityStore.ts`). The bridge follows the same rules: the state
 //! of the sync is the baseline and produces only the "connected" entry, later changes become
 //! entries, at most [`MAX_ENTRIES`] are kept, and the log lives in memory for the connection
-//! only. A kick or a ban looks like leaving, because the engine reports no actor or reason for
-//! a removal. Watch parties and plugin activities do not exist on the phone.
+//! only. A kick or a ban is an entry of its own with who did it and why, as the standard Mumble
+//! `UserRemove` message says. The user's own kick or ban ends the connection, and with it the
+//! log, so it is told by the connection's error instead. Watch parties and plugin activities do
+//! not exist on the phone.
 
 use std::collections::VecDeque;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -33,6 +35,13 @@ fn now_ms() -> i64 {
         })
 }
 
+/// Who removed a person and why, for a kick or a ban; empty for every other entry.
+#[derive(Default)]
+pub(crate) struct Removal {
+    pub(crate) actor_name: Option<String>,
+    pub(crate) reason: Option<String>,
+}
+
 /// The entries of one connection, oldest first.
 #[derive(Default)]
 pub(crate) struct ActivityLog {
@@ -47,6 +56,7 @@ impl ActivityLog {
         user: &UserView,
         is_self: bool,
         channel: Option<(u32, Option<String>)>,
+        removal: Removal,
     ) -> ActivityEntry {
         let (channel_id, channel_name) =
             channel.map_or((None, None), |(id, name)| (Some(id), name));
@@ -59,6 +69,8 @@ impl ActivityLog {
             channel_id,
             channel_name,
             at_ms: now_ms(),
+            actor_name: removal.actor_name,
+            reason: removal.reason,
         };
         if self.entries.len() == MAX_ENTRIES {
             self.entries.pop_front();

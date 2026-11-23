@@ -27,6 +27,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.mumcord.mobile.R
 import app.mumcord.mobile.bridge.ActivityEntry
@@ -103,9 +104,13 @@ private fun ActivityRow(entry: ActivityEntry, serverName: String, clock: ChatClo
     val colors = MumcordTheme.colors
     val look = entry.kind.look(colors)
     val name = if (entry.isSelf) stringResource(R.string.activity_you) else entry.name
-    // "Connected" names the server; the other kinds name a channel.
-    val place = if (entry.kind == ActivityKind.CONNECTED) serverName else entry.channelName.orEmpty()
-    val sentence = activitySentence(template(entry), name, place)
+    val template = template(entry)
+    val sentence = when (entry.kind) {
+        ActivityKind.KICKED, ActivityKind.BANNED -> removalSentence(template, name, entry.actorName)
+        // "Connected" names the server; the other kinds name a channel.
+        ActivityKind.CONNECTED -> activitySentence(template, name, serverName)
+        else -> activitySentence(template, name, entry.channelName.orEmpty())
+    }
     Row(
         horizontalArrangement = Arrangement.spacedBy(MumcordSpace.s3),
         verticalAlignment = Alignment.CenterVertically,
@@ -123,7 +128,18 @@ private fun ActivityRow(entry: ActivityEntry, serverName: String, clock: ChatClo
         ) {
             MumcordIcon(look.icon, contentDescription = null, tint = look.tint)
         }
-        BasicText(sentence, style = MumcordTheme.typography.body.copy(color = colors.text), modifier = Modifier.weight(1f))
+        Column(Modifier.weight(1f)) {
+            BasicText(sentence, style = MumcordTheme.typography.body.copy(color = colors.text))
+            // The reason of a kick or a ban: the server's text, shown as plain characters.
+            entry.reason?.let { reason ->
+                BasicText(
+                    stringResource(R.string.activity_reason, reason),
+                    style = MumcordTheme.typography.small.copy(color = colors.textMuted),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
         MumcordListRowValue(clock.time(entry.atMs))
     }
 }
@@ -158,6 +174,7 @@ private fun ActivityKind.look(colors: MumcordColors): EntryLook = when (this) {
     ActivityKind.CONNECTED, ActivityKind.JOINED -> EntryLook(MumcordIcons.Users, colors.success)
     ActivityKind.MOVED -> EntryLook(MumcordIcons.ChevronRight, colors.textSecondary)
     ActivityKind.LEFT -> EntryLook(MumcordIcons.PhoneOff, colors.textMuted)
+    ActivityKind.KICKED, ActivityKind.BANNED -> EntryLook(MumcordIcons.Shield, colors.danger)
     ActivityKind.STREAM_STARTED -> EntryLook(MumcordIcons.Monitor, colors.accent)
     ActivityKind.STREAM_STOPPED -> EntryLook(MumcordIcons.Monitor, colors.textMuted)
 }
@@ -174,6 +191,8 @@ private fun template(entry: ActivityEntry): String {
             ActivityKind.STREAM_STARTED ->
                 if (known) R.string.activity_stream_started else R.string.activity_stream_started_elsewhere
             ActivityKind.STREAM_STOPPED -> R.string.activity_stream_stopped
+            ActivityKind.KICKED -> removalVerb(ban = false, actorKnown = entry.actorName != null)
+            ActivityKind.BANNED -> removalVerb(ban = true, actorKnown = entry.actorName != null)
         },
     )
 }

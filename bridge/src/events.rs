@@ -13,7 +13,7 @@ use mumcord_engine::{
 use tokio::runtime::Handle;
 use tokio::sync::{mpsc, oneshot};
 
-use crate::activity::ActivityLog;
+use crate::activity::{ActivityLog, Removal};
 use crate::camera_send::{self, OwnCamera};
 use crate::chat::{
     self, BlockedPerson, ChatId, ChatMessage, ChatNotification, MessageRequests, NotificationKind,
@@ -344,10 +344,44 @@ impl Connection {
         user: &UserView,
         channel: Option<u32>,
     ) -> BridgeEvent {
+        self.entry(kind, user, channel, Removal::default())
+    }
+
+    /// Adds the entry of `user` leaving the server. Like the desktop, a removal is a kick or a
+    /// ban when the server names who did it or says it is a ban; the actor's name is the one
+    /// the bridge knows, `None` for a session it does not know.
+    fn removal_activity(
+        &mut self,
+        user: &UserView,
+        actor: Option<u32>,
+        reason: Option<String>,
+        ban: bool,
+    ) -> BridgeEvent {
+        let kind = match (actor, ban) {
+            (_, true) => ActivityKind::Banned,
+            (Some(_), false) => ActivityKind::Kicked,
+            (None, false) => return self.activity(ActivityKind::Left, user, None),
+        };
+        let removal = Removal {
+            actor_name: actor
+                .and_then(|actor| self.people.get(&actor))
+                .map(|actor| actor.name.clone()),
+            reason: reason.filter(|reason| !reason.trim().is_empty()),
+        };
+        self.entry(kind, user, None, removal)
+    }
+
+    fn entry(
+        &mut self,
+        kind: ActivityKind,
+        user: &UserView,
+        channel: Option<u32>,
+        removal: Removal,
+    ) -> BridgeEvent {
         let is_self = self.self_session == Some(user.session);
         let channel = channel.map(|id| (id, self.channel_names.get(&id).cloned()));
         BridgeEvent::ActivityAdded {
-            entry: self.activity.add(kind, user, is_self, channel),
+            entry: self.activity.add(kind, user, is_self, channel, removal),
         }
     }
 
@@ -527,7 +561,12 @@ fn apply(connection: &mut Connection, event: EngineEvent) -> Vec<BridgeEvent> {
             }
             events
         }
-        EngineEvent::UserRemoved { session, .. } => {
+        EngineEvent::UserRemoved {
+            session,
+            actor,
+            reason,
+            ban,
+        } => {
             let gone = connection.people.remove(&session);
             connection.talking.remove(&session);
             connection.streaming.remove(&session);
@@ -535,7 +574,7 @@ fn apply(connection: &mut Connection, event: EngineEvent) -> Vec<BridgeEvent> {
             connection.ban_addresses_v6.remove(&session);
             let mut events = vec![BridgeEvent::PersonRemoved { session }];
             if let Some(gone) = gone.filter(|_| connection.synced()) {
-                events.push(connection.activity(ActivityKind::Left, &gone, None));
+                events.push(connection.removal_activity(&gone, actor, reason, ban));
             }
             events
         }
@@ -1258,6 +1297,82 @@ mod tests {
             ]
         );
         assert!(log.windows(2).all(|pair| pair[0].id > pair[1].id));
+    }
+
+    #[test]
+    fn kicks_and_bans_name_who_did_it_and_why() {
+        let connection = synced(user(5));
+        for session in 6..=9 {
+            translate(
+                &connection,
+                (Some(1), EngineEvent::UserUpserted(user(session))),
+            );
+        }
+        let removed = |session, actor, reason: Option<&str>, ban| {
+            let entries = activity(&translate(
+                &connection,
+                (
+                    Some(1),
+                    EngineEvent::UserRemoved {
+                        session,
+                        actor,
+                        reason: reason.map(str::to_owned),
+                        ban,
+                    },
+                ),
+            ));
+            let entry = entries.into_iter().next().expect("an entry");
+            (entry.kind, entry.actor_name, entry.reason)
+        };
+
+        assert_eq!(
+            removed(6, Some(5), Some("cool down"), false),
+            (
+                ActivityKind::Kicked,
+                Some("user5".into()),
+                Some("cool down".into())
+            )
+        );
+        assert_eq!(
+            removed(7, Some(9), Some("spam"), true),
+            (
+                ActivityKind::Banned,
+                Some("user9".into()),
+                Some("spam".into())
+            )
+        );
+        // The server named nobody, or someone the bridge does not know; a blank reason is none.
+        assert_eq!(
+            removed(8, None, None, true),
+            (ActivityKind::Banned, None, None)
+        );
+        assert_eq!(
+            removed(9, Some(42), Some("  "), false),
+            (ActivityKind::Kicked, None, None)
+        );
+    }
+
+    #[test]
+    fn leaving_without_an_actor_or_a_ban_is_no_kick() {
+        let connection = synced(user(5));
+        translate(&connection, (Some(1), EngineEvent::UserUpserted(user(6))));
+        let entries = activity(&translate(
+            &connection,
+            (
+                Some(1),
+                EngineEvent::UserRemoved {
+                    session: 6,
+                    actor: None,
+                    reason: Some("bye".into()),
+                    ban: false,
+                },
+            ),
+        ));
+        assert_eq!(entries[0].kind, ActivityKind::Left);
+        assert_eq!(
+            (entries[0].actor_name.clone(), entries[0].reason.clone()),
+            (None, None)
+        );
     }
 
     #[test]

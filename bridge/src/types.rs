@@ -238,12 +238,16 @@ pub enum ActivityKind {
     Connected,
     /// A person came onto the server, into `channel_id`.
     Joined,
-    /// A person left the server. Kicks and bans look the same for now.
+    /// A person left the server on their own (or the server removed them without saying who).
     Left,
     /// A person moved to `channel_id`.
     Moved,
     StreamStarted,
     StreamStopped,
+    /// A person was kicked off the server, by `actor_name` when the server named someone.
+    Kicked,
+    /// A person was banned from the server, by `actor_name` when the server named someone.
+    Banned,
 }
 
 /// One entry of the activity log (Spec 11): kept for the connection only, 200 at most.
@@ -253,7 +257,8 @@ pub struct ActivityEntry {
     pub id: u64,
     pub kind: ActivityKind,
     pub session: u32,
-    /// The person's name as the server sent it (untrusted); the last known one for `Left`.
+    /// The person's name as the server sent it (untrusted); the last known one for `Left`,
+    /// `Kicked` and `Banned`.
     pub name: String,
     pub is_self: bool,
     /// The channel of a join, a move or a stream start, while it is known.
@@ -261,6 +266,13 @@ pub struct ActivityEntry {
     pub channel_name: Option<String>,
     /// When the bridge saw it, in milliseconds since the Unix epoch.
     pub at_ms: i64,
+    /// Who kicked or banned the person (untrusted, the last known name); `None` for the other
+    /// kinds and when the server named nobody or someone the bridge did not know.
+    #[uniffi(default = None)]
+    pub actor_name: Option<String>,
+    /// The reason given for a kick or a ban (untrusted plain text); `None` without one.
+    #[uniffi(default = None)]
+    pub reason: Option<String>,
 }
 
 /// A server of the public server list. Everything in it is untrusted text.

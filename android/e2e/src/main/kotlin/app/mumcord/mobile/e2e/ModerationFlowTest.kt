@@ -4,8 +4,10 @@ package app.mumcord.mobile.e2e
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
@@ -17,6 +19,7 @@ import app.mumcord.mobile.ui.connected.KICK_CONFIRM_TEST_TAG
 import app.mumcord.mobile.ui.connected.MODERATION_BAN_TEST_TAG
 import app.mumcord.mobile.ui.connected.MODERATION_KICK_TEST_TAG
 import app.mumcord.mobile.ui.connected.MODERATION_MOVE_TEST_TAG
+import app.mumcord.mobile.ui.connected.MORE_ACTIVITY_TEST_TAG
 import app.mumcord.mobile.ui.connected.MOVE_CHOICE_TEST_TAG
 import app.mumcord.mobile.ui.connected.PERSON_ROW_TEST_TAG
 import app.mumcord.mobile.ui.connected.PERSON_SHEET_TEST_TAG
@@ -72,6 +75,14 @@ class ModerationFlowTest {
         app.await("the sheets to close after the kick") { !app.exists(KICK_CONFIRM_TEST_TAG) }
         // A kick does not keep anybody out: the person is back at once.
         app.await("the person back after the kick") { targetShown() }
+
+        // The activity log names who kicked the person and why.
+        compose.onNodeWithText(TAB_MORE).performClick()
+        app.awaitOrFail("the More tab") { app.exists(MORE_ACTIVITY_TEST_TAG) }
+        compose.onNodeWithTag(MORE_ACTIVITY_TEST_TAG).performClick()
+        app.awaitOrFail("the kick in the activity log") {
+            onScreen("$TARGET was kicked by $SUPERUSER") && onScreen(KICK_REASON)
+        }
     }
 
     @Test
@@ -111,6 +122,9 @@ class ModerationFlowTest {
         app.await("the moderation section of the person sheet") { app.exists(MODERATION_KICK_TEST_TAG) }
     }
 
+    private fun onScreen(text: String): Boolean =
+        compose.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty()
+
     private fun targetShown(): Boolean =
         compose.onAllNodes(hasTestTag(PERSON_ROW_TEST_TAG) and hasText(TARGET)).fetchSemanticsNodes().isNotEmpty()
 
@@ -120,6 +134,7 @@ class ModerationFlowTest {
         const val SUPERUSER = "SuperUser"
         const val TARGET = "e2e-target"
         const val RAID = "Raid"
+        const val TAB_MORE = "More"
         const val REASON = "Reason"
         // e2e/run.sh looks for these in the other person's report.
         const val KICK_REASON = "e2e kick"

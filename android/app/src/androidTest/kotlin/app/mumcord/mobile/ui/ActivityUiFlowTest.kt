@@ -83,7 +83,14 @@ class ActivityUiFlowTest {
     }
 
     /** What the bridge reports when someone does [kind]. */
-    private fun happens(kind: ActivityKind, name: String, channelName: String? = null, self: Boolean = false) {
+    private fun happens(
+        kind: ActivityKind,
+        name: String,
+        channelName: String? = null,
+        self: Boolean = false,
+        actorName: String? = null,
+        reason: String? = null,
+    ) {
         val id = nextId++
         engine.emit(
             BridgeEvent.ActivityAdded(
@@ -96,6 +103,8 @@ class ActivityUiFlowTest {
                     channelId = channelName?.let { if (it == "Lobby") MOCKUP_LOBBY else MOCKUP_GAMING },
                     channelName = channelName,
                     atMs = System.currentTimeMillis(),
+                    actorName = actorName,
+                    reason = reason,
                 ),
             ),
         )
@@ -152,6 +161,23 @@ class ActivityUiFlowTest {
         compose.onNodeWithContentDescription("Activity").assertIsDisplayed()
         happens(ActivityKind.JOINED, "Ben", "Lobby")
         await { described("Activity, 1 new entry") }
+    }
+
+    @Test
+    fun kicksAndBansNameWhoDidItAndWhyAndCountAsLeaving() {
+        connect()
+        happens(ActivityKind.KICKED, "Jonas", actorName = "Lea", reason = "Too loud")
+        happens(ActivityKind.BANNED, "Ben")
+
+        compose.onNodeWithText("More").performClick()
+        compose.onNodeWithTag(MORE_ACTIVITY_TEST_TAG).performClick()
+        await { shown(ACTIVITY_SCREEN_TEST_TAG) }
+        compose.onNodeWithText("Jonas was kicked by Lea").assertIsDisplayed()
+        compose.onNodeWithText("“Too loud”").assertIsDisplayed()
+        compose.onNodeWithText("Ben was banned").assertIsDisplayed()
+
+        compose.onNodeWithText("Joins").performClick()
+        await { entries() == 2 }
     }
 
     @Test

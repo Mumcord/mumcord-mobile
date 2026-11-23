@@ -448,6 +448,11 @@
     <string name="activity_moved">%1$s ist nach %2$s gewechselt</string>
     <string name="activity_moved_elsewhere">%1$s ist in einen anderen Kanal gewechselt</string>
     <string name="activity_left">%1$s hat den Server verlassen</string>
+    <string name="activity_kicked">wurde rausgeworfen</string>
+    <string name="activity_kicked_by">wurde von %1$s rausgeworfen</string>
+    <string name="activity_banned">wurde gebannt</string>
+    <string name="activity_banned_by">wurde von %1$s gebannt</string>
+    <string name="activity_reason">„%1$s“</string>
     <string name="activity_stream_started">%1$s hat in %2$s eine Bildschirmfreigabe gestartet</string>
     <string name="activity_stream_started_elsewhere">%1$s hat eine Bildschirmfreigabe gestartet</string>
     <string name="activity_stream_stopped">%1$s hat die Bildschirmfreigabe beendet</string>

@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 package app.mumcord.mobile.ui.connected
 
+import androidx.annotation.StringRes
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
+import app.mumcord.mobile.R
 import app.mumcord.mobile.bridge.ActivityEntry
 import app.mumcord.mobile.bridge.ActivityKind
 import app.mumcord.mobile.ui.chat.DayLabel
@@ -16,7 +18,7 @@ import java.time.ZoneId
 
 /**
  * The filter chips of the activity log (mockup `10-activity-log`). The mockup's "Moderation"
- * is left out: the bridge reports kicks and bans as people leaving, so it would always be empty.
+ * is left out (Spec 11 has no such filter): kicks and bans are listed with the people leaving.
  */
 enum class ActivityFilter { All, Joins, Streams }
 
@@ -68,6 +70,28 @@ fun activitySentence(template: String, name: String, place: String): AnnotatedSt
             rest = rest.substring(next + PLACE.length)
         }
     }
+}
+
+/**
+ * The desktop's words for a kick or a [ban] ("was kicked by %1$s", "was banned" …), naming who
+ * did it when the server said so ([actorKnown]).
+ */
+@StringRes
+fun removalVerb(ban: Boolean, actorKnown: Boolean): Int = when {
+    ban && actorKnown -> R.string.activity_banned_by
+    ban -> R.string.activity_banned
+    actorKnown -> R.string.activity_kicked_by
+    else -> R.string.activity_kicked
+}
+
+/**
+ * A kick or a ban as a sentence: the [name] in bold, then the [verb] of [removalVerb], whose
+ * `%1$s` becomes the [actor] in bold. Both names are the server's text and stay plain characters.
+ */
+fun removalSentence(verb: String, name: String, actor: String?): AnnotatedString = buildAnnotatedString {
+    withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(name) }
+    append(' ')
+    append(activitySentence(verb, actor.orEmpty(), ""))
 }
 
 private const val NAME = "%1\$s"

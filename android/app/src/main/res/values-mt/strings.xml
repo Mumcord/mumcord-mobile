@@ -496,6 +496,11 @@
     <string name="activity_moved">%1$s moved to %2$s</string>
     <string name="activity_moved_elsewhere">%1$s moved to another channel</string>
     <string name="activity_left">%1$s left the server</string>
+    <string name="activity_kicked">tkeċċa</string>
+    <string name="activity_kicked_by">tkeċċa minn %1$s</string>
+    <string name="activity_banned">ġie pprojbit</string>
+    <string name="activity_banned_by">ġie pprojbit minn %1$s</string>
+    <string name="activity_reason">“%1$s”</string>
     <string name="activity_stream_started">%1$s started a screen share in %2$s</string>
     <string name="activity_stream_started_elsewhere">%1$s started a screen share</string>
     <string name="activity_stream_stopped">%1$s stopped their screen share</string>

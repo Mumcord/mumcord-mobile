@@ -40,6 +40,7 @@
   "ban_save_anyway": "admin:conflictSaveAnyway",
   "activity_filter_all": "chat:overview.filterAll",
   "activity_you": "activity:you",
+  "activity_reason": "activity:verb.pluginEvent",
   "settings_section_voice": null,
   "settings_history_never": "settings:previewCache.never",
   "settings_history_days": "settings:retention.days",

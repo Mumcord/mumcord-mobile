@@ -116,28 +116,37 @@ class MoreScreenshotTest {
 
     private var nextId = 0
 
-    private fun entry(kind: ActivityKind, session: UInt, name: String, channel: Pair<UInt, String>?, atMs: Long) =
-        BridgeEvent.ActivityAdded(
-            ActivityEntry(
-                id = (++nextId).toULong(),
-                kind = kind,
-                session = session,
-                name = name,
-                isSelf = false,
-                channelId = channel?.first,
-                channelName = channel?.second,
-                atMs = atMs,
-            ),
-        )
+    private fun entry(
+        kind: ActivityKind,
+        session: UInt,
+        name: String,
+        channel: Pair<UInt, String>?,
+        atMs: Long,
+        actorName: String? = null,
+        reason: String? = null,
+    ) = BridgeEvent.ActivityAdded(
+        ActivityEntry(
+            id = (++nextId).toULong(),
+            kind = kind,
+            session = session,
+            name = name,
+            isSelf = false,
+            channelId = channel?.first,
+            channelName = channel?.second,
+            atMs = atMs,
+            actorName = actorName,
+            reason = reason,
+        ),
+    )
 
     private fun session(withActivity: Boolean = true): SessionState {
         nextId = 0
-        // The entries of the mockup, oldest first; a kick is reported as leaving for now.
+        // The entries of the mockup, oldest first.
         val activity = if (withActivity) {
             listOf(
                 entry(ActivityKind.STREAM_STARTED, MOCKUP_MIRA, "Mira", MOCKUP_MUSIC to "Music", at(1, 20, 10)),
                 entry(ActivityKind.JOINED, MOCKUP_JONAS, "Jonas", MOCKUP_LOBBY to "Lobby", at(1, 21, 40)),
-                entry(ActivityKind.LEFT, MOCKUP_JONAS, "Jonas", null, at(1, 21, 45)),
+                entry(ActivityKind.KICKED, MOCKUP_JONAS, "Jonas", null, at(1, 21, 45), "Lea", "Too loud, cool down for a bit"),
                 entry(ActivityKind.LEFT, MOCKUP_BEN, "Ben", null, at(0, 17, 32)),
                 entry(ActivityKind.JOINED, MOCKUP_ANNA, "Anna", MOCKUP_LOBBY to "Lobby", at(0, 18, 40)),
                 entry(ActivityKind.MOVED, MOCKUP_JONAS, "Jonas", MOCKUP_GAMING to "Gaming", at(0, 18, 55)),
