@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Written by scripts/translations.py from Mumcord b258e927e1af (ui/src/locales/sk) and i18n/mobile/sk.json. Do not edit by hand. -->
+<!-- Written by scripts/translations.py from Mumcord 1379872124c6 (ui/src/locales/sk) and i18n/mobile/sk.json. Do not edit by hand. -->
 <resources>
     <string name="stream_title_screen">Obrazovka: %1$s</string>
     <string name="stream_title_camera">%1$s\'s camera</string>

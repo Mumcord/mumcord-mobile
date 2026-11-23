@@ -527,7 +527,7 @@ fn apply(connection: &mut Connection, event: EngineEvent) -> Vec<BridgeEvent> {
             }
             events
         }
-        EngineEvent::UserRemoved(session) => {
+        EngineEvent::UserRemoved { session, .. } => {
             let gone = connection.people.remove(&session);
             connection.talking.remove(&session);
             connection.streaming.remove(&session);
@@ -720,6 +720,7 @@ mod tests {
             has_avatar: false,
             avatar_hash: None,
             has_comment: false,
+            comment_hash: None,
             volume: 100,
             local_mute: false,
             share_volume: 100,
@@ -871,6 +872,7 @@ mod tests {
                     quality: TileQuality::Auto,
                     data_saver: false,
                     fps_badge: None,
+                    paused: false,
                 })
                 .collect(),
         })
@@ -1062,7 +1064,18 @@ mod tests {
             [BridgeEvent::ChannelRemoved { id: 7 }]
         );
         assert_eq!(
-            translate(&connection, (Some(1), EngineEvent::UserRemoved(9))),
+            translate(
+                &connection,
+                (
+                    Some(1),
+                    EngineEvent::UserRemoved {
+                        session: 9,
+                        actor: None,
+                        reason: None,
+                        ban: false,
+                    }
+                )
+            ),
             [BridgeEvent::PersonRemoved { session: 9 }]
         );
     }
@@ -1203,7 +1216,15 @@ mod tests {
 
         let left = activity(&translate(
             &connection,
-            (Some(1), EngineEvent::UserRemoved(6)),
+            (
+                Some(1),
+                EngineEvent::UserRemoved {
+                    session: 6,
+                    actor: None,
+                    reason: None,
+                    ban: false,
+                },
+            ),
         ));
         assert_eq!(left[0].kind, ActivityKind::Left);
         assert_eq!(left[0].name, "user6");
@@ -1212,7 +1233,15 @@ mod tests {
         assert_eq!(
             activity(&translate(
                 &connection,
-                (Some(1), EngineEvent::UserRemoved(9))
+                (
+                    Some(1),
+                    EngineEvent::UserRemoved {
+                        session: 9,
+                        actor: None,
+                        reason: None,
+                        ban: false,
+                    }
+                )
             )),
             []
         );
@@ -1239,7 +1268,15 @@ mod tests {
         assert_eq!(
             activity(&translate(
                 &connection,
-                (Some(1), EngineEvent::UserRemoved(6))
+                (
+                    Some(1),
+                    EngineEvent::UserRemoved {
+                        session: 6,
+                        actor: None,
+                        reason: None,
+                        ban: false,
+                    }
+                )
             )),
             []
         );
@@ -1253,7 +1290,18 @@ mod tests {
                 &connection,
                 (Some(1), EngineEvent::UserUpserted(user(session))),
             );
-            translate(&connection, (Some(1), EngineEvent::UserRemoved(session)));
+            translate(
+                &connection,
+                (
+                    Some(1),
+                    EngineEvent::UserRemoved {
+                        session,
+                        actor: None,
+                        reason: None,
+                        ban: false,
+                    },
+                ),
+            );
         }
         let log = lock(&connection).activity.newest_first();
         assert_eq!(log.len(), crate::activity::MAX_ENTRIES);

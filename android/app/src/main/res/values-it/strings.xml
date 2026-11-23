@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Written by scripts/translations.py from Mumcord b258e927e1af (ui/src/locales/it) and i18n/mobile/it.json. Do not edit by hand. -->
+<!-- Written by scripts/translations.py from Mumcord 1379872124c6 (ui/src/locales/it) and i18n/mobile/it.json. Do not edit by hand. -->
 <resources>
     <string name="action_cancel">Annulla</string>
     <string name="action_back">Indietro</string>
@@ -137,7 +137,7 @@
     <string name="local_network_denied">Mumcord may not access your local network, so it cannot reach this server. Allow “Nearby devices” for Mumcord in the system settings, then try again.</string>
     <string name="local_network_suspected">The server could not be reached. If it is on your local network, Mumcord needs access to nearby devices: try again to allow it.</string>
     <string name="local_network_open_settings">Open settings</string>
-    <string name="certificate_unknown_title">Fidarti di questo server?</string>
+    <string name="certificate_unknown_title">Ti fidi di questo server?</string>
     <string name="certificate_unknown_message">Mumcord has not seen this server before and cannot confirm its identity on its own. If you know the server\'s fingerprint, compare it with the one below.</string>
     <string name="certificate_fingerprint_label">Certificate fingerprint (SHA-256)</string>
     <string name="certificate_unknown_trust">Fidati e connetti</string>
@@ -213,7 +213,7 @@
     <string name="more_disconnect">Disconnetti da %1$s</string>
     <plurals name="channels_people_count">
         <item quantity="one">%1$d persona</item>
-        <item quantity="many">%1$d persone</item>
+        <item quantity="many">%1$d di persone</item>
         <item quantity="other">%1$d persone</item>
     </plurals>
     <string name="voice_status_connected">%1$s · Voice connected</string>
@@ -348,7 +348,7 @@
     <string name="messages_online">Online</string>
     <plurals name="messages_row_unread">
         <item quantity="one">%1$d messaggio non letto</item>
-        <item quantity="many">%1$d messaggi non letti</item>
+        <item quantity="many">%1$d di messaggi non letti</item>
         <item quantity="other">%1$d messaggi non letti</item>
     </plurals>
     <plurals name="messages_tab_unread">
@@ -439,7 +439,7 @@
     <string name="block_title">Bloccare %1$s?</string>
     <string name="block_private">Private messages and chat requests from %1$s are not shown and don\'t notify you.</string>
     <string name="block_channel">Channel messages from %1$s don\'t count as unread and don\'t notify you.</string>
-    <string name="block_voice">%1$s è silenziato per te nella voce, sussurri inclusi.</string>
+    <string name="block_voice">%1$s è silenziato per te nella chat vocale, sussurri inclusi.</string>
     <string name="block_silent">Nobody is told. You can lift the block under More, Blocked people.</string>
     <string name="block_failed">The block could not be saved. Please try again.</string>
     <string name="more_blocked">Blocked people</string>
@@ -484,7 +484,7 @@
     <string name="settings_history_never">Mai</string>
     <plurals name="settings_history_days">
         <item quantity="one">%1$d giorno</item>
-        <item quantity="many">%1$d giorni</item>
+        <item quantity="many">%1$d di giorni</item>
         <item quantity="other">%1$d giorni</item>
     </plurals>
     <string name="settings_history_note">Older messages are deleted from this phone automatically. The server is not affected.</string>
@@ -716,7 +716,7 @@
     <string name="about_source_sub">The code of this version on GitHub</string>
     <string name="about_licence_text">Mumcord Mobile is free software under the GNU Affero General Public License v3 only (AGPL-3.0-only). It is built on open-source software, including code from the Mumble project.</string>
     <string name="about_privacy_text">Mumcord does not track you. Besides your servers, it only contacts GitHub once a day to look for a new version (switch it off in Settings), the public server list when you open it, and the Mumcord crash server when you send a crash report yourself.</string>
-    <string name="about_crash_reports">Rapporti di arresto anomalo</string>
+    <string name="about_crash_reports">Rapporti di crash</string>
     <string name="licences_back">Back to About</string>
     <string name="licences_failed">The licences could not be read.</string>
     <string name="licences_retry">Riprova</string>
@@ -732,15 +732,15 @@
     <string name="crash_notice_report">Report…</string>
     <string name="crash_notice_dismiss">Ignora</string>
     <string name="crash_notice_sent">Segnalazione inviata. Grazie!</string>
-    <string name="crash_reports_title">Rapporti di arresto anomalo</string>
+    <string name="crash_reports_title">Rapporti di crash</string>
     <string name="crash_reports_back">Back to About</string>
     <string name="crash_reports_info">When Mumcord closes unexpectedly it saves a short report: time, version, phone details, what went wrong and the last log lines. Reports stay on this phone and are only sent when you report a crash yourself. Mumcord keeps the last 10.</string>
-    <string name="crash_reports_empty_title">Nessun rapporto di arresto anomalo</string>
+    <string name="crash_reports_empty_title">Nessun rapporto di crash</string>
     <string name="crash_reports_empty_text">Mumcord non si è chiuso in modo imprevisto.</string>
     <string name="crash_reports_failed">The crash reports could not be read.</string>
     <string name="crash_reports_retry">Riprova</string>
     <string name="crash_kind_panic">Errore dell\'app</string>
-    <string name="crash_kind_native">Arresto anomalo nativo</string>
+    <string name="crash_kind_native">Crash nativo</string>
     <string name="crash_kind_unexpected">Chiuso in modo imprevisto</string>
     <string name="crash_uploaded">Inviato</string>
     <string name="crash_row_details">%1$s · v%2$s</string>
@@ -751,11 +751,11 @@
     <string name="crash_delete_all">Elimina tutti</string>
     <string name="crash_status_sent">Segnalazione inviata. Grazie!</string>
     <string name="crash_status_deleted">Rapporto eliminato.</string>
-    <string name="crash_status_deleted_all">Tutti i rapporti di arresto anomalo sono stati eliminati.</string>
+    <string name="crash_status_deleted_all">Tutti i rapporti di crash sono stati eliminati.</string>
     <string name="crash_status_failed">That did not work. Try again.</string>
-    <string name="crash_delete_title">Eliminare il rapporto di arresto anomalo?</string>
+    <string name="crash_delete_title">Eliminare il rapporto di crash?</string>
     <string name="crash_delete_text">The report from %1$s will be removed from this phone.</string>
-    <string name="crash_delete_all_title">Eliminare tutti i rapporti di arresto anomalo?</string>
+    <string name="crash_delete_all_title">Eliminare tutti i rapporti di crash?</string>
     <plurals name="crash_delete_all_text">
         <item quantity="one">%1$d report will be removed from this phone.</item>
         <item quantity="many">%1$d reports will be removed from this phone.</item>

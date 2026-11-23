@@ -168,7 +168,7 @@ pub(crate) fn affected_by(event: &EngineEvent) -> bool {
             | EngineEvent::CameraRoomChanged(_)
             | EngineEvent::P2pLinkChanged { .. }
             | EngineEvent::UserUpserted(_)
-            | EngineEvent::UserRemoved(_)
+            | EngineEvent::UserRemoved { .. }
             | EngineEvent::ServerSynced(_)
             | EngineEvent::StateChanged(_)
     )

@@ -2,11 +2,11 @@
 #
 # Rule: always an exact reference, never a branch name.
 #   - During development: `rev` = full 40-character commit hash of the Mumcord repository's
-#     milestone work (`feat/mobile-engine` or `milestone/0.9.0`). Leave `tag` unset.
+#     milestone work (`feat/mobile-engine`, `milestone/0.9.0` or `milestone/0.10.0`). Leave `tag` unset.
 #   - For a mobile release: `tag` = a Mumcord release tag (e.g. "v0.9.0"). Leave `rev` unset.
 # The bridge's git dependency in the root Cargo.toml must use the same reference. CI and scripts
 # check out the Mumcord repository at this reference into `.engine/` to get `testenv/`, the
 # desktop translation files and the theme tokens.
 [engine]
 repository = "https://github.com/Mumcord/mumcord"
-rev = "b258e927e1af54bfd122dfa1976cd90f4f74af74"
+rev = "1379872124c601ffe2989c541ffd1c1e96aa3285"

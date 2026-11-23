@@ -151,6 +151,7 @@ fn is_kind<T>(result: &Result<T, BridgeError>, expected: &str) -> bool {
     let kind = match result {
         Ok(_) => "Ok",
         Err(BridgeError::InvalidInput { .. }) => "InvalidInput",
+        Err(BridgeError::WrongPassword { .. }) => "WrongPassword",
         Err(BridgeError::DuplicateIdentity { .. }) => "DuplicateIdentity",
         Err(BridgeError::LastIdentity { .. }) => "LastIdentity",
         Err(BridgeError::NotFound { .. }) => "NotFound",
@@ -227,15 +228,15 @@ async fn identities_are_created_exported_imported_and_deleted_by_the_rules() {
     ));
     assert_eq!(phone.identity_files(), 0);
 
-    // Another phone: a wrong password and a file that is no identity are refused, the right
-    // password brings the same certificate.
+    // Another phone: a wrong password and a file that is no identity are refused, each with its
+    // own kind; the right password brings the same certificate.
     let other = Phone::fresh("identities-other");
     assert!(is_kind(
         &other
             .engine
             .import_identity(file.clone(), "wrong".into(), None)
             .await,
-        "InvalidInput"
+        "WrongPassword"
     ));
     assert!(is_kind(
         &other

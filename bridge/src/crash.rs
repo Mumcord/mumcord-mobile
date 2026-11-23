@@ -61,6 +61,7 @@ impl From<crash::CrashSummary> for CrashReport {
                 name: "SIGXCPU".to_owned(),
             },
             crash::CrashKind::Unexpected | crash::CrashKind::Freeze => CrashKind::Unexpected,
+            crash::CrashKind::Foreign => CrashKind::Panic,
         };
         Self {
             id: summary.id,
@@ -95,7 +96,8 @@ pub fn crash_install(dir: String, app_version: String) -> Result<(), BridgeError
         };
     }
     let dir = PathBuf::from(dir);
-    crash::install(&dir, &app_version).map_err(|e| io_error("setting up crash reports", &e))?;
+    crash::install(&dir, &app_version, &[])
+        .map_err(|e| io_error("setting up crash reports", &e))?;
     *installed = Some(dir);
     Ok(())
 }

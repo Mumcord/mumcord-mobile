@@ -144,8 +144,8 @@ impl MumcordEngine {
     /// Imports the bytes of a `.p12` / `.pfx` file as an additional identity. `password` is
     /// the file's password, empty for none. `label` is the local label; `None` uses the name
     /// inside the certificate. Fails with `DuplicateIdentity` when the certificate is already
-    /// in the list, and with `InvalidInput` for a wrong password or a file that holds no
-    /// identity.
+    /// in the list, with `WrongPassword` for a wrong password and with `InvalidInput` for data
+    /// that is no identity file.
     pub async fn import_identity(
         &self,
         data: Vec<u8>,
