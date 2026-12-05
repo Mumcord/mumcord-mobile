@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-//! Crash reports through the bridge: a native crash of the "previous run" and a panic of this
-//! one are saved, listed, read, previewed for the upload and deleted.
+//! Crash reports through the bridge: a native crash of the "previous run", a panic of this one
+//! and an exception of the app around the engine are saved, listed, read, previewed for the
+//! upload and deleted.
 //!
 //! One test in a file of its own, because the engine installs its panic hook and signal
 //! handlers once for the whole process. The upload itself is not tested: the engine sends to
@@ -17,7 +18,7 @@ use std::time::{Duration, Instant};
 use mumcord_mobile::{
     BridgeError, BridgeEvent, CrashKind, EngineConfig, EngineListener, MumcordEngine,
     SecureStorage, SecureStorageError, crash_delete, crash_delete_all, crash_install, crash_list,
-    crash_read, crash_take_unseen, crash_upload_preview,
+    crash_read, crash_record_foreign, crash_take_unseen, crash_upload_preview,
 };
 
 #[derive(Default)]
@@ -63,22 +64,31 @@ fn crash_reports_are_kept_shown_and_deleted_on_request() {
     let _ = fs::remove_dir_all(&root);
     let dir = root.join("crash-reports");
     let dir_text = dir.to_string_lossy().into_owned();
+    // The app's own folder, which names the user or the device on a phone.
+    let app_files = root.join("app-files");
+    let private = || vec![app_files.to_string_lossy().into_owned()];
 
     assert!(
         matches!(crash_list(), Err(BridgeError::Io { .. })),
         "nothing works before crash reporting is set up"
     );
+    assert!(matches!(
+        crash_record_foreign("java.lang.Error".to_owned(), String::new()),
+        Err(BridgeError::Io { .. })
+    ));
 
     // The previous run was ended by SIGSEGV: the native handler left its marker behind.
     fs::create_dir_all(&dir).expect("crash folder");
     fs::write(dir.join("running"), "SIGSEGV\nthread mumcord-audio\n").expect("marker");
 
-    crash_install(dir_text.clone(), "0.1.0-test".to_owned()).expect("install");
-    crash_install(dir_text.clone(), "0.1.0-test".to_owned()).expect("installing again is fine");
+    crash_install(dir_text.clone(), "0.1.0-test".to_owned(), private()).expect("install");
+    crash_install(dir_text.clone(), "0.1.0-test".to_owned(), private())
+        .expect("installing again is fine");
     assert!(matches!(
         crash_install(
             root.join("elsewhere").to_string_lossy().into_owned(),
-            "0.1.0-test".to_owned()
+            "0.1.0-test".to_owned(),
+            private()
         ),
         Err(BridgeError::InvalidInput { .. })
     ));
@@ -100,12 +110,14 @@ fn crash_reports_are_kept_shown_and_deleted_on_request() {
     assert_eq!(unseen, reports, "the crash is announced once");
     assert!(crash_take_unseen().expect("unseen").is_empty());
 
-    // A panic of this run is saved right away; the home folder never appears in it.
+    // A panic of this run is saved right away; the home folder and the app's own folder never
+    // appear in it.
     let home = std::env::var("HOME").ok().filter(|h| h.len() > 1);
     let secret_path = format!("{}/secret.db", home.as_deref().unwrap_or("/home/someone"));
+    let app_path = app_files.join("mumcord.db").to_string_lossy().into_owned();
     let panicked = std::thread::Builder::new()
         .name("crash-test".to_owned())
-        .spawn(move || panic!("cannot open {secret_path}"))
+        .spawn(move || panic!("cannot open {secret_path} or {app_path}"))
         .expect("thread")
         .join();
     assert!(panicked.is_err());
@@ -122,6 +134,32 @@ fn crash_reports_are_kept_shown_and_deleted_on_request() {
         assert!(!text.contains(home.as_str()), "home folder in the report");
         assert!(text.contains("~/secret.db"), "{text}");
     }
+    assert!(
+        !text.contains(app_files.to_string_lossy().as_ref()),
+        "app folder in the report"
+    );
+
+    // An exception of the app is saved with its type and frames only: its message can name
+    // people or servers.
+    crash_record_foreign(
+        "java.lang.IllegalStateException: no channel for Ada".to_owned(),
+        "java.lang.IllegalStateException: no channel for Ada\n\tat app.mumcord.mobile.Voice.join(Voice.kt:12)\nCaused by: java.io.IOException: Ada's server\n\tat app.mumcord.mobile.Net.read(Net.kt:3)\n".to_owned(),
+    )
+    .expect("foreign");
+    let reports = wait_for_reports(3);
+    let foreign = reports
+        .iter()
+        .find(|r| r.kind == CrashKind::Foreign)
+        .expect("foreign report");
+    assert_eq!(foreign.cause, "java.lang.IllegalStateException");
+    let foreign_text = crash_read(foreign.id.clone()).expect("read");
+    assert!(!foreign_text.contains("Ada"), "{foreign_text}");
+    assert!(
+        foreign_text.contains("at app.mumcord.mobile.Voice.join(Voice.kt:12)")
+            && foreign_text.contains("Caused by: java.io.IOException"),
+        "{foreign_text}"
+    );
+    assert_eq!(crash_take_unseen().expect("unseen").len(), 2);
 
     // The upload sends the report unchanged with the comment as its last section.
     let preview =
@@ -169,8 +207,11 @@ fn crash_reports_are_kept_shown_and_deleted_on_request() {
 
     crash_delete(native.id.clone()).expect("delete");
     let left = crash_list().expect("list");
-    assert_eq!(left.len(), 1);
-    assert_eq!(left[0].kind, CrashKind::Panic);
+    assert_eq!(left.len(), 2);
+    assert!(left.iter().all(|r| r.kind
+        != CrashKind::Signal {
+            name: "SIGSEGV".to_owned()
+        }));
     assert!(matches!(
         crash_delete(native.id.clone()),
         Err(BridgeError::NotFound { .. })

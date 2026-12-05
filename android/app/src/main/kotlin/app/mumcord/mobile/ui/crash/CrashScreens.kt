@@ -239,7 +239,8 @@ private fun ReportCard(report: CrashReport, actions: CrashController, clock: Cra
 @Composable
 private fun kindLabel(kind: CrashKind): String = stringResource(
     when (kind) {
-        CrashKind.Panic -> R.string.crash_kind_panic
+        // Both are errors of the app: a panic in its Rust part, an exception in its Kotlin part.
+        CrashKind.Panic, CrashKind.Foreign -> R.string.crash_kind_panic
         is CrashKind.Signal -> R.string.crash_kind_native
         // Not listed on Android (see shownCrashes); named as the desktop names it.
         CrashKind.Unexpected -> R.string.crash_kind_unexpected

@@ -10,6 +10,8 @@ import android.os.SystemClock
 import android.util.Log
 import app.mumcord.mobile.bridge.BridgeException
 import app.mumcord.mobile.bridge.crashInstall
+import app.mumcord.mobile.bridge.crashRecordForeign
+import app.mumcord.mobile.crash.ForeignCrashHandler
 import app.mumcord.mobile.bridge.engineVersion
 import app.mumcord.mobile.platform.audio.AndroidFeedbackTones
 import app.mumcord.mobile.platform.audio.AndroidVoiceSession
@@ -77,7 +79,11 @@ class MumcordApplication : Application() {
     private fun installCrashReports() {
         val version = packageManager.getPackageInfo(packageName, 0).versionName.orEmpty()
         try {
-            crashInstall(File(filesDir, CRASH_DIR).path, version)
+            // The app's data folder names the phone's user (`/data/user/<n>/…`); reports show it as `<private>`.
+            crashInstall(File(filesDir, CRASH_DIR).path, version, listOf(dataDir.path))
+            Thread.setDefaultUncaughtExceptionHandler(
+                ForeignCrashHandler(::crashRecordForeign, log, Thread.getDefaultUncaughtExceptionHandler()),
+            )
         } catch (e: BridgeException) {
             log("crash reports unavailable: ${e.javaClass.simpleName}")
         } catch (e: LinkageError) {

@@ -204,7 +204,7 @@ pub use chat::{
 };
 pub use crash::{
     CrashKind, CrashReport, crash_delete, crash_delete_all, crash_install, crash_list, crash_read,
-    crash_take_unseen, crash_upload_preview,
+    crash_record_foreign, crash_take_unseen, crash_upload_preview,
 };
 pub use engine::MumcordEngine;
 pub use error::BridgeError;

@@ -26,6 +26,9 @@ static DIR: Mutex<Option<PathBuf>> = Mutex::new(None);
 pub enum CrashKind {
     /// A Rust panic in the engine or the bridge.
     Panic,
+    /// An exception of the app around the engine (Kotlin or Swift), saved with
+    /// [`crash_record_foreign`].
+    Foreign,
     /// A fatal signal such as `SIGSEGV`, noticed at the next start.
     Signal { name: String },
     /// The previous run ended without a clean exit and without a signal the engine saw: the
@@ -61,7 +64,7 @@ impl From<crash::CrashSummary> for CrashReport {
                 name: "SIGXCPU".to_owned(),
             },
             crash::CrashKind::Unexpected | crash::CrashKind::Freeze => CrashKind::Unexpected,
-            crash::CrashKind::Foreign => CrashKind::Panic,
+            crash::CrashKind::Foreign => CrashKind::Foreign,
         };
         Self {
             id: summary.id,
@@ -79,12 +82,18 @@ impl From<crash::CrashSummary> for CrashReport {
 /// Starts crash reporting for this run: saves a report about an unclean previous run, catches
 /// panics and fatal signals from now on. `dir` is an app-private folder of its own (e.g.
 /// `crash-reports` inside the app's files); `app_version` is written into every report.
+/// `private_roots` are the app's own folders, whose paths name the user or the device; reports
+/// show them as `<private>`.
 ///
 /// Call it once at app start, before [`MumcordEngine::new`]. Calling it again with the same
 /// folder does nothing; another folder is refused, because the engine's handlers are set up
 /// once per process.
 #[uniffi::export]
-pub fn crash_install(dir: String, app_version: String) -> Result<(), BridgeError> {
+pub fn crash_install(
+    dir: String,
+    app_version: String,
+    private_roots: Vec<String>,
+) -> Result<(), BridgeError> {
     let mut installed = lock(&DIR);
     if let Some(current) = installed.as_deref() {
         return if current == Path::new(&dir) {
@@ -96,10 +105,23 @@ pub fn crash_install(dir: String, app_version: String) -> Result<(), BridgeError
         };
     }
     let dir = PathBuf::from(dir);
-    crash::install(&dir, &app_version, &[])
+    let private_roots: Vec<PathBuf> = private_roots.into_iter().map(PathBuf::from).collect();
+    crash::install(&dir, &app_version, &private_roots)
         .map_err(|e| io_error("setting up crash reports", &e))?;
     *installed = Some(dir);
     Ok(())
+}
+
+/// Saves a report about an uncaught exception of the app (`cause` its first line, e.g.
+/// `java.lang.IllegalStateException: …`, `stack` its full stack trace) before this returns, so
+/// the app's uncaught-exception handler can call it right before the process ends. Only the
+/// exception types and the stack frames are kept: messages can carry names or addresses.
+#[uniffi::export]
+pub fn crash_record_foreign(cause: String, stack: String) -> Result<(), BridgeError> {
+    dir()?;
+    crash::record_foreign(&cause, &stack)
+        .map(drop)
+        .map_err(|e| io_error("saving the crash report", &e))
 }
 
 /// The saved reports, newest first.
@@ -212,6 +234,7 @@ mod tests {
         );
         let kind = |k| CrashReport::from(summary(k)).kind;
         assert_eq!(kind(crash::CrashKind::Panic), CrashKind::Panic);
+        assert_eq!(kind(crash::CrashKind::Foreign), CrashKind::Foreign);
         assert_eq!(kind(crash::CrashKind::Unexpected), CrashKind::Unexpected);
         assert_eq!(kind(crash::CrashKind::Freeze), CrashKind::Unexpected);
         assert_eq!(
