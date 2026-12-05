@@ -244,6 +244,23 @@ pub fn engine_version() -> String {
     format!("{} ({short})", env!("MUMCORD_ENGINE_VERSION"))
 }
 
+/// Sets the client name servers show for this app, `Mumcord Mobile <app_version>` (e.g.
+/// `Mumcord Mobile 0.1.0`), where the desktop app sends `Mumcord <version>`. `app_version` is the
+/// app's own version (Android `versionName`, iOS `CFBundleShortVersionString`). Call it once at
+/// app start, before the first connection: the name is set once per process and later calls
+/// change nothing.
+#[uniffi::export]
+pub fn set_client_version(app_version: String) {
+    mumble_client_protocol::set_client_release(client_release(&app_version));
+}
+
+fn client_release(app_version: &str) -> String {
+    match app_version.trim() {
+        "" => "Mumcord Mobile".to_owned(),
+        version => format!("Mumcord Mobile {version}"),
+    }
+}
+
 /// Reads a `mumble://` link (`mumble://[user@]host[:port]/[channel/path]`) into the target the
 /// app shows for confirmation. Nothing is saved and nothing connects.
 #[uniffi::export]
@@ -262,5 +279,16 @@ mod tests {
         assert!(number.split('.').count() >= 3, "{version}");
         assert!(!pin.trim_end_matches(')').is_empty(), "{version}");
         assert!(env!("MUMCORD_ENGINE_REF").starts_with(pin.trim_end_matches(')')));
+    }
+
+    #[test]
+    fn servers_see_the_phone_app_with_its_version() {
+        assert_eq!(client_release("0.1.0"), "Mumcord Mobile 0.1.0");
+        assert_eq!(
+            client_release(" 0.2.0-beta.1\n"),
+            "Mumcord Mobile 0.2.0-beta.1"
+        );
+        // A build without a version still names the app.
+        assert_eq!(client_release(""), "Mumcord Mobile");
     }
 }

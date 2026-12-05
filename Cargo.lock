@@ -2846,6 +2846,7 @@ dependencies = [
  "icu_properties",
  "image",
  "jni",
+ "mumble-client-protocol",
  "mumcord-audio",
  "mumcord-camera",
  "mumcord-engine",

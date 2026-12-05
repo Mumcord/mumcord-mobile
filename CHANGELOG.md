@@ -4,6 +4,7 @@
 
 ### Added
 
+- Android and iOS: servers show the app as "Mumcord Mobile" with its version (e.g. `Mumcord Mobile 0.1.0`) instead of the name of the protocol library
 - Android: a crash in the app's own Kotlin code is saved as a crash report too (only the exception types and code lines, never the messages), and every report shows the app's data folder as `<private>`
 - Android and iOS: importing an identity file says whether the password is wrong or the file holds no identity, instead of one message for both
 - iOS: accessibility pass, as on Android – VoiceOver says politely who starts talking in your channel (at most every five seconds, nobody twice within half a minute, never you), mute and deafen buttons say their state ("Muted", "Deafened"), volume sliders say the volume you see, every screen reads its title first as a heading, sheets keep VoiceOver inside them and move it to their title, and on the iPad the rail, the left column with the voice bar and the right column are read one after the other; decorative dots, tiles and the backdrop are no longer read; the text follows the system's text size up to 235 % (the larger steps keep that size): list rows wrap their texts and move their buttons and values below them instead of ending in "…", the voice bar and other single lines wrap, tab labels shrink to fit and the labels under the voice view's buttons never break inside a word; with Reduce Motion the chat's input bar no longer glides above the keyboard; every screen is checked with Xcode's accessibility audit

@@ -15,6 +15,8 @@ enum BridgeEngineFactory {
         )
         let dataDir = support.appendingPathComponent("engine", isDirectory: true)
         try FileManager.default.createDirectory(at: dataDir, withIntermediateDirectories: true)
+        // Servers show the app as `Mumcord Mobile <version>`; set before the engine can connect.
+        setClientVersion(appVersion: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")
         return try MumcordEngine(
             config: EngineConfig(dataDir: dataDir.path),
             storage: KeychainSecureStorage(),
