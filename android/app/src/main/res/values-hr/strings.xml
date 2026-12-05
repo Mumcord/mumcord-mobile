@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Written by scripts/translations.py from Mumcord 1379872124c6 (ui/src/locales/hr) and i18n/mobile/hr.json. Do not edit by hand. -->
+<!-- Written by scripts/translations.py from Mumcord e53141d82649 (ui/src/locales/hr) and i18n/mobile/hr.json. Do not edit by hand. -->
 <resources>
     <string name="action_cancel">Odustani</string>
     <string name="action_back">Natrag</string>
@@ -13,6 +13,7 @@
     <string name="talk_mode_perk_hands_free">Hands-free</string>
     <string name="talk_mode_push_to_talk">Push-to-talk</string>
     <string name="talk_mode_push_to_talk_text">Hold a button to talk. Works while the app is open.</string>
+    <string name="talk_mode_continuous">Stalno</string>
     <string name="talk_mode_perk_hold">Only sends when you hold</string>
     <string name="talk_mode_continue">Nastavi</string>
     <string name="talk_mode_change_later">You can change this any time in Settings</string>
@@ -151,7 +152,7 @@
     <string name="channels_self_marker">(ti)</string>
     <string name="channels_here">ovdje si</string>
     <string name="channels_search">Pretraži kanale i osobe</string>
-    <string name="channels_search_close">Close search</string>
+    <string name="channels_search_close">Zatvori pretraživanje</string>
     <string name="channels_search_empty">No channel or person with that name.</string>
     <string name="channels_channel_description">Channel %1$s, %2$s</string>
     <string name="channels_channel_here_suffix">, you are here</string>
@@ -337,7 +338,7 @@
     <string name="viewer_close">Close image</string>
     <string name="messages_empty">No private messages yet. Tap the pencil to write to somebody on this server.</string>
     <string name="messages_search">Pretraži razgovore</string>
-    <string name="messages_search_close">Close search</string>
+    <string name="messages_search_close">Zatvori pretraživanje</string>
     <string name="messages_search_empty">No conversation with that name.</string>
     <string name="messages_section">Conversations</string>
     <string name="messages_new">New message</string>

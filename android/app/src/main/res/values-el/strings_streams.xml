@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Written by scripts/translations.py from Mumcord 1379872124c6 (ui/src/locales/el) and i18n/mobile/el.json. Do not edit by hand. -->
+<!-- Written by scripts/translations.py from Mumcord e53141d82649 (ui/src/locales/el) and i18n/mobile/el.json. Do not edit by hand. -->
 <resources>
     <string name="stream_title_screen">Οθόνη: %1$s</string>
     <string name="stream_title_camera">%1$s\'s camera</string>
@@ -35,7 +35,7 @@
     <string name="stream_unreachable_direct_declined">You said no to direct connections and this server has no relay.</string>
     <string name="stream_unreachable_relay_unavailable">The relay can\'t be used right now.</string>
     <string name="stream_unreachable_sharer_unsupported">%1$s\'s app doesn\'t take direct connections.</string>
-    <string name="stream_unreachable_no_answer">%1$s did not answer.</string>
+    <string name="stream_unreachable_no_answer">Ο %1$s δεν απάντησε.</string>
     <string name="stream_unreachable_full">Too many people are watching %1$s.</string>
     <string name="stream_unreachable_needs_update">%1$s needs a newer Mumcord for this.</string>
     <string name="stream_unreachable_join_failed">Couldn\'t join %1$s\'s camera. Trying again …</string>

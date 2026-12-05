@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Written by scripts/translations.py from Mumcord 1379872124c6 (ui/src/locales/de) and i18n/mobile/de.json. Do not edit by hand. -->
+<!-- Written by scripts/translations.py from Mumcord e53141d82649 (ui/src/locales/de) and i18n/mobile/de.json. Do not edit by hand. -->
 <resources>
     <string name="action_cancel">Abbrechen</string>
     <string name="action_back">Zurück</string>
@@ -13,6 +13,7 @@
     <string name="talk_mode_perk_hands_free">Freihändig</string>
     <string name="talk_mode_push_to_talk">Push-to-Talk</string>
     <string name="talk_mode_push_to_talk_text">Halte eine Taste, um zu sprechen. Funktioniert, solange die App geöffnet ist.</string>
+    <string name="talk_mode_continuous">Immer an</string>
     <string name="talk_mode_perk_hold">Sendet nur, solange du hältst</string>
     <string name="talk_mode_continue">Weiter</string>
     <string name="talk_mode_change_later">Du kannst das jederzeit in den Einstellungen ändern</string>

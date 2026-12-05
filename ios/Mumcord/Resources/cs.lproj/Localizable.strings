@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
-/* Written by scripts/translations.py from Mumcord 1379872124c6 (ui/src/locales/cs), i18n/mobile/cs.json and ios/Mumcord/Resources/en.lproj/Localizable.strings. Do not edit by hand. */
+/* Written by scripts/translations.py from Mumcord e53141d82649 (ui/src/locales/cs), i18n/mobile/cs.json and ios/Mumcord/Resources/en.lproj/Localizable.strings. Do not edit by hand. */
 
 "app_name" = "Mumcord";
 "action_cancel" = "Zrušit";
@@ -13,6 +13,7 @@
 "talk_mode_perk_hands_free" = "Hands-free";
 "talk_mode_push_to_talk" = "Push-to-talk";
 "talk_mode_push_to_talk_text" = "Hold a button to talk. Works while the app is open.";
+"talk_mode_continuous" = "Vždy zapnuto";
 "talk_mode_perk_hold" = "Only sends when you hold";
 "talk_mode_continue" = "Pokračovat";
 "talk_mode_change_later" = "You can change this any time in Settings";
@@ -127,7 +128,7 @@
 "channels_self_marker" = "(ty)";
 "channels_here" = "jsi tady";
 "channels_search" = "Hledat kanály a lidi";
-"channels_search_close" = "Close search";
+"channels_search_close" = "Zavřít hledání";
 "channels_search_empty" = "No channel or person with that name.";
 "channels_channel_description" = "Channel %1$@, %2$@";
 "channels_channel_here_suffix" = ", you are here";
@@ -262,7 +263,7 @@
 "session_ended_close" = "Zavřít";
 "messages_empty" = "No private messages yet. Tap the pencil to write to somebody on this server.";
 "messages_search" = "Hledat v konverzacích";
-"messages_search_close" = "Close search";
+"messages_search_close" = "Zavřít hledání";
 "messages_search_empty" = "No conversation with that name.";
 "messages_section" = "Conversations";
 "messages_new" = "New message";
@@ -546,7 +547,7 @@
 "stream_unreachable_direct_declined" = "You said no to direct connections and this server has no relay.";
 "stream_unreachable_relay_unavailable" = "The relay can't be used right now.";
 "stream_unreachable_sharer_unsupported" = "%1$@'s app doesn't take direct connections.";
-"stream_unreachable_no_answer" = "%1$@ did not answer.";
+"stream_unreachable_no_answer" = "%1$@ neodpověděl.";
 "stream_unreachable_full" = "Too many people are watching %1$@.";
 "stream_unreachable_needs_update" = "%1$@ needs a newer Mumcord for this.";
 "stream_unreachable_join_failed" = "Couldn't join %1$@'s camera. Trying again …";

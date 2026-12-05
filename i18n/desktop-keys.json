@@ -75,5 +75,15 @@
   "camera_stop": "screenshare:liveBar.stop",
   "camera_notice_dismiss": "camera:errors.dismissStopped",
   "stream_leave_full_screen": "screenviewer:exitFullscreen",
-  "talking_announcement_one": "channels:announce.talking"
+  "talking_announcement_one": "channels:announce.talking",
+  "talk_mode_continuous": "userpanel:quickSettings.talk_continuous",
+  "talk_mode_continue": "settings:presets.continue",
+  "local_network_continue": "settings:presets.continue",
+  "microphone_continue": "settings:presets.continue",
+  "notifications_continue": "settings:presets.continue",
+  "camera_continue": "settings:presets.continue",
+  "servers_edit": "wizard:summary.editShort",
+  "public_add": "chat:actions.addConfirm",
+  "chat_loading": "chat:list.loading",
+  "camera_problem_not_connected": "follow:errors.notConnected"
 }

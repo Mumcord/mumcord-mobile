@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
-/* Written by scripts/translations.py from Mumcord 1379872124c6 (ui/src/locales/de), i18n/mobile/de.json and ios/Mumcord/Resources/en.lproj/Localizable.strings. Do not edit by hand. */
+/* Written by scripts/translations.py from Mumcord e53141d82649 (ui/src/locales/de), i18n/mobile/de.json and ios/Mumcord/Resources/en.lproj/Localizable.strings. Do not edit by hand. */
 
 "app_name" = "Mumcord";
 "action_cancel" = "Abbrechen";
@@ -13,6 +13,7 @@
 "talk_mode_perk_hands_free" = "Freihändig";
 "talk_mode_push_to_talk" = "Push-to-Talk";
 "talk_mode_push_to_talk_text" = "Halte eine Taste, um zu sprechen. Funktioniert, solange die App geöffnet ist.";
+"talk_mode_continuous" = "Immer an";
 "talk_mode_perk_hold" = "Sendet nur, solange du hältst";
 "talk_mode_continue" = "Weiter";
 "talk_mode_change_later" = "Du kannst das jederzeit in den Einstellungen ändern";
