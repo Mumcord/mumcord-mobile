@@ -172,4 +172,4 @@ extension SessionState {
 }
 
 /// The own camera while it is off and nothing went wrong.
-let cameraOff = OwnCamera(state: .off, problem: nil, viewers: 0)
+let cameraOff = OwnCamera(state: .off, problem: nil, viewers: 0, paused: false)

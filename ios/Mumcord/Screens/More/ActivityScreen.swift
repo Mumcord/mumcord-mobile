@@ -115,7 +115,8 @@ private struct ActivityRow: View {
         switch entry.kind {
         case .connected, .joined: MumcordIcons.users
         case .moved: MumcordIcons.chevronRight
-        case .left: MumcordIcons.phoneOff
+        // Who removed the person is not shown on iOS yet; a removal reads as leaving.
+        case .left, .kicked, .banned: MumcordIcons.phoneOff
         case .streamStarted, .streamStopped: MumcordIcons.monitor
         }
     }
@@ -125,7 +126,7 @@ private struct ActivityRow: View {
         switch entry.kind {
         case .connected, .joined: return colors.success
         case .moved: return colors.textSecondary
-        case .left, .streamStopped: return colors.textMuted
+        case .left, .kicked, .banned, .streamStopped: return colors.textMuted
         case .streamStarted: return colors.accent
         }
     }
@@ -136,7 +137,7 @@ private struct ActivityRow: View {
         case .connected: return Strings.activityConnected
         case .joined: return known ? Strings.activityJoined : Strings.activityJoinedServer
         case .moved: return known ? Strings.activityMoved : Strings.activityMovedElsewhere
-        case .left: return Strings.activityLeft
+        case .left, .kicked, .banned: return Strings.activityLeft
         case .streamStarted: return known ? Strings.activityStreamStarted : Strings.activityStreamStartedElsewhere
         case .streamStopped: return Strings.activityStreamStopped
         }

@@ -270,9 +270,9 @@ final class CameraShareControllerTests: XCTestCase {
     }
 
     func testOnlyACameraThatWasSharedOrStartingLeavesANotice() {
-        let off = OwnCamera(state: .off, problem: .relayLost, viewers: 0)
-        let sharing = OwnCamera(state: .sharing, problem: nil, viewers: 1)
-        let preview = OwnCamera(state: .preview, problem: nil, viewers: 0)
+        let off = OwnCamera(state: .off, problem: .relayLost, viewers: 0, paused: false)
+        let sharing = OwnCamera(state: .sharing, problem: nil, viewers: 1, paused: false)
+        let preview = OwnCamera(state: .preview, problem: nil, viewers: 0, paused: false)
         XCTAssertEqual(stoppedNotice(before: sharing, after: off), .relayLost)
         XCTAssertNil(stoppedNotice(before: preview, after: cameraOff), "the user's own cancel")
         XCTAssertNil(stoppedNotice(before: sharing, after: cameraOff))
@@ -281,7 +281,7 @@ final class CameraShareControllerTests: XCTestCase {
 
     func testAPhoneWithOneCameraHasNoSwitch() {
         let state = cameraShareUiState(
-            camera: OwnCamera(state: .starting, problem: nil, viewers: 0),
+            camera: OwnCamera(state: .starting, problem: nil, viewers: 0, paused: false),
             facing: .front,
             facings: [.front],
             notice: nil

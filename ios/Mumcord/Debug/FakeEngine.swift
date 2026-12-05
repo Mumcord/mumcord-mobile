@@ -1300,7 +1300,7 @@ final class FakeEngine: EngineClient, @unchecked Sendable {
             _ownCameraState = state
             return state == .sharing ? _cameraViewers : 0
         }
-        emit(.ownCameraChanged(camera: OwnCamera(state: state, problem: problem, viewers: viewers)))
+        emit(.ownCameraChanged(camera: OwnCamera(state: state, problem: problem, viewers: viewers, paused: false)))
     }
 
     func setCameraCapture(capture: CameraCapture?) {
