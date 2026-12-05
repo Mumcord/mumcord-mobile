@@ -26,6 +26,41 @@ def desktop(**languages: dict[str, str]) -> t.Desktop:
     return t.Desktop(texts)
 
 
+class LanguagesTest(unittest.TestCase):
+    def test_the_languages_are_the_desktops_thirty_seven(self):
+        self.assertEqual(t.LANGUAGES[0], "en")
+        self.assertEqual(len(t.LANGUAGES), 37)
+        self.assertEqual(len(set(t.LANGUAGES)), 37)
+        self.assertEqual(t.PLURAL_CATEGORIES.keys(), set(t.LANGUAGES))
+
+    def test_each_language_has_its_cldr_plural_categories(self):
+        expected = {
+            "one other": ["en", "de", "hi", "is", "nb", "tr"],
+            "other": ["ja", "ko", "tlh", "zh", "zh-HK", "zh-TW"],
+            "one few other": ["bs", "hr", "sr", "ro"],
+            "one few many other": ["pl", "uk", "cs", "lt"],
+            "one two few many other": ["ga", "mt"],
+            "zero one other": ["lv"],
+        }
+        for categories, languages in expected.items():
+            for lang in languages:
+                self.assertEqual(sorted(t.PLURAL_CATEGORIES[lang], key=t.CATEGORY_ORDER.index), categories.split(), lang)
+
+    def test_android_writes_a_region_with_an_r(self):
+        self.assertEqual(t.android_folder("de"), "values-de")
+        self.assertEqual(t.android_folder("tlh"), "values-tlh")
+        self.assertEqual(t.android_folder("zh"), "values-zh")
+        self.assertEqual(t.android_folder("zh-HK"), "values-zh-rHK")
+        self.assertEqual(t.android_folder("zh-TW"), "values-zh-rTW")
+
+    def test_ios_names_the_written_chinese_by_script(self):
+        self.assertEqual(t.ios_folder("de"), "de.lproj")
+        self.assertEqual(t.ios_folder("tlh"), "tlh.lproj")
+        self.assertEqual(t.ios_folder("zh"), "zh-Hans.lproj")
+        self.assertEqual(t.ios_folder("zh-TW"), "zh-Hant.lproj")
+        self.assertEqual(t.ios_folder("zh-HK"), "zh-HK.lproj")
+
+
 class AndroidTextTest(unittest.TestCase):
     def test_escapes_are_read_as_android_shows_them(self):
         self.assertEqual(t.android_unescape(r"Don\'t \"quote\"\n\@me"), "Don't \"quote\"\n@me")
@@ -112,6 +147,19 @@ class TranslateTest(unittest.TestCase):
         self.assertEqual(forms["many"], "%1$d serwera")
         english = t.translate(plural("n", "%1$d server", "%1$d servers"), "lv", source, "a:n", {}, t.Coverage())
         self.assertEqual(english, {"zero": "%1$d servers", "one": "%1$d server", "other": "%1$d servers"})
+
+    def test_a_language_with_one_form_gets_only_other(self):
+        source = desktop(
+            en={"a:n_one": "{{count}} server", "a:n_other": "{{count}} servers"},
+            ja={"a:n_other": "サーバー {{count}}"},
+            uk={"a:n_one": "{{count}} a", "a:n_few": "{{count}} b", "a:n_many": "{{count}} c", "a:n_other": "{{count}} d"},
+        )
+        servers = plural("n", "%1$d server", "%1$d servers")
+        self.assertEqual(t.translate(servers, "ja", source, "a:n", {}, t.Coverage()), {"other": "サーバー %1$d"})
+        # Untranslated, it is the English form for many.
+        self.assertEqual(t.translate(servers, "tlh", source, "a:n", {}, t.Coverage()), {"other": "%1$d servers"})
+        ukrainian = t.translate(servers, "uk", source, "a:n", {}, t.Coverage())
+        self.assertEqual(ukrainian, {"one": "%1$d a", "few": "%1$d b", "many": "%1$d c", "other": "%1$d d"})
 
     def test_mobile_only_plurals_are_read_from_the_mobile_file(self):
         mobile = {"n_one": "{{arg1}} Server", "n_other": "{{arg1}} Server"}
@@ -235,6 +283,12 @@ class BuildTest(unittest.TestCase):
                 {"hello": "Hello {{arg1}}", "days_one": "{{arg1}} day", "days_other": "{{arg1}} days"},
             )
             self.assertEqual((coverage["de"].desktop, coverage["de"].mobile, coverage["fr"].english), (1, 2, 3))
+            self.assertIn(repo / "android/app/src/main/res/values-zh-rTW/strings.xml", files)
+            self.assertNotIn(repo / "android/app/src/main/res/values-zh-TW/strings.xml", files)
+            config = files[repo / "android/app/src/main/res/xml/locales_config.xml"]
+            self.assertEqual(config.count("<locale "), 37)
+            self.assertIn('<locale android:name="zh-TW" />', config)
+            self.assertIn('<locale android:name="tlh" />', config)
 
             resources = repo / "ios/Mumcord/Resources"
             german = files[resources / "de.lproj/Localizable.strings"]
@@ -249,6 +303,12 @@ class BuildTest(unittest.TestCase):
             self.assertEqual((days["count"]["one"], days["count"]["other"]), ("%1$ld Tag", "%1$ld Tage"))
             polish = plistlib.loads(files[resources / "pl.lproj/Localizable.stringsdict"].encode())["days"]["count"]
             self.assertEqual([key for key in polish if not key.startswith("NS")], ["one", "few", "many", "other"])
+            japanese = plistlib.loads(files[resources / "ja.lproj/Localizable.stringsdict"].encode())["days"]["count"]
+            self.assertEqual([key for key in japanese if not key.startswith("NS")], ["other"])
+            self.assertIn(resources / "zh-Hans.lproj/Localizable.strings", files)
+            self.assertIn(resources / "zh-Hant.lproj/Localizable.strings", files)
+            self.assertIn(resources / "zh-HK.lproj/Localizable.strings", files)
+            self.assertNotIn(resources / "zh.lproj/Localizable.strings", files)
             english = plistlib.loads(files[resources / "en.lproj/Localizable.stringsdict"].encode())["days"]["count"]
             self.assertEqual((english["one"], english["other"]), ("%1$ld day", "%1$ld days"))
             self.assertNotIn(resources / "en.lproj/Localizable.strings", files)

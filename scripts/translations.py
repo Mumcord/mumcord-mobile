@@ -21,6 +21,11 @@ matched to the positions through the two English texts, and the mobile-only text
 text's placeholders, is refused. Plurals are `<plurals>` in Android and `_one`, `_other` …
 suffixes in the desktop files; each language gets exactly its CLDR plural categories.
 
+A language is named by its desktop code (`de`, `zh-TW`, `tlh`): the name of its desktop folder,
+of its `i18n/mobile/<lang>.json` and the value of the shared `language` setting. Android writes a
+region with an `r` (`values-zh-rTW`), and iOS names the written Chinese by script (`zh-Hans.lproj`,
+`zh-Hant.lproj`).
+
 The iOS app's English texts are written by hand in `ios/Mumcord/Resources/en.lproj/
 Localizable.strings`, under the names of the Android texts; plural forms end in `.one`,
 `.other`. Each language gets a `<language>.lproj/Localizable.strings` and every language,
@@ -43,19 +48,22 @@ import xml.etree.ElementTree as ET
 
 REPO = Path(__file__).resolve().parent.parent
 
-# The 24 languages of the desktop app (its SUPPORTED_LANGUAGES), English first.
+# The 37 languages of the desktop app (its SUPPORTED_LANGUAGES), English first.
 LANGUAGES = [
-    "en", "bg", "cs", "da", "de", "el", "es", "et", "fi", "fr", "ga", "hr",
-    "hu", "it", "lt", "lv", "mt", "nl", "pl", "pt", "ro", "sk", "sl", "sv",
+    "en", "bg", "bs", "cs", "da", "de", "el", "es", "et", "fi", "fr", "ga", "hi",
+    "hr", "hu", "is", "it", "ja", "ko", "lt", "lv", "mt", "nb", "nl", "pl", "pt",
+    "ro", "sk", "sl", "sr", "sv", "tlh", "tr", "uk", "zh", "zh-HK", "zh-TW",
 ]
 
-# The CLDR plural categories of each language, as the desktop's i18next uses them.
-PLURAL_CATEGORIES = {lang: ["one", "other"] for lang in LANGUAGES}
-for lang in ["cs", "ga", "hr", "lt", "mt", "pl", "ro", "sk", "sl"]:
+# The CLDR plural categories of each language, as the desktop's i18next uses them. Chinese,
+# Japanese, Korean and Klingon have one form for every number.
+ONE_FORM = ["ja", "ko", "tlh", "zh", "zh-HK", "zh-TW"]
+PLURAL_CATEGORIES = {lang: ["other"] if lang in ONE_FORM else ["one", "other"] for lang in LANGUAGES}
+for lang in ["bs", "cs", "ga", "hr", "lt", "mt", "pl", "ro", "sk", "sl", "sr", "uk"]:
     PLURAL_CATEGORIES[lang].append("few")
 for lang in ["ga", "mt", "sl"]:
     PLURAL_CATEGORIES[lang].append("two")
-for lang in ["cs", "es", "fr", "ga", "it", "lt", "mt", "pl", "pt", "sk"]:
+for lang in ["cs", "es", "fr", "ga", "it", "lt", "mt", "pl", "pt", "sk", "uk"]:
     PLURAL_CATEGORIES[lang].append("many")
 PLURAL_CATEGORIES["lv"].append("zero")
 CATEGORY_ORDER = ["zero", "one", "two", "few", "many", "other"]
@@ -71,6 +79,20 @@ LETTER = re.compile(r"[^\W\d_]")
 IOS_FORMAT = re.compile(r"%(?:(\d+)\$)?(@|ld|d)|%%")
 IOS_ENGLISH = Path("ios/Mumcord/Resources/en.lproj/Localizable.strings")
 IOS_STRINGS_LINE = re.compile(r'^"((?:[^"\\]|\\.)*)"\s*=\s*"((?:[^"\\]|\\.)*)";$')
+# iOS names the written Chinese by script. Traditional Chinese readers outside Hong Kong and
+# Macau (`zh-HK`) get the Taiwanese texts, as on the desktop.
+IOS_FOLDERS = {"zh": "zh-Hans", "zh-TW": "zh-Hant"}
+
+
+def android_folder(lang: str) -> str:
+    """The resource folder of a language: `values-de`, `values-zh-rTW`."""
+    language, _, region = lang.partition("-")
+    return f"values-{language}-r{region}" if region else f"values-{language}"
+
+
+def ios_folder(lang: str) -> str:
+    """The folder of a language in the iOS app: `de.lproj`, `zh-Hant.lproj`."""
+    return f"{IOS_FOLDERS.get(lang, lang)}.lproj"
 
 
 class TranslationError(Exception):
@@ -711,7 +733,7 @@ def translate_ios(
         coverage.english[item.entry.name] = source.english_because or "no translation in the sources"
     else:
         coverage.translated += 1
-    where = f"{lang}.lproj/{item.entry.name}"
+    where = f"{ios_folder(lang)}/{item.entry.name}"
     if isinstance(value, str):
         return to_ios(value, item.specs, where)
     return {category: to_ios(text, item.specs, f"{where}.{category}") for category, text in value.items()}
@@ -800,8 +822,8 @@ def build_ios(
                 strings.append((item.entry.name, value))
             else:
                 plurals.append((item.entry.name, value, count_position(item)))
-        files[resources / f"{lang}.lproj" / "Localizable.strings"] = ios_strings(strings, source)
-        files[resources / f"{lang}.lproj" / "Localizable.stringsdict"] = ios_stringsdict(plurals, source)
+        files[resources / ios_folder(lang) / "Localizable.strings"] = ios_strings(strings, source)
+        files[resources / ios_folder(lang) / "Localizable.stringsdict"] = ios_stringsdict(plurals, source)
     return files, coverage
 
 
@@ -839,7 +861,7 @@ def build(
                 (entry.name, translate(entry, lang, desktop, keys.get(entry.name), mobile, coverage[lang]))
                 for entry in module.entries
             ]
-            files[module.res / f"values-{lang}" / module.name] = strings_xml(values, source)
+            files[module.res / android_folder(lang) / module.name] = strings_xml(values, source)
     ios_coverage: dict[str, IosCoverage] = {}
     if (repo / IOS_ENGLISH).exists():
         android = {entry.name: entry for entry in entries}
