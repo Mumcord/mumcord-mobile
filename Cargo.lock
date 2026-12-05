@@ -954,16 +954,6 @@ checksum = "9885fa71e26b8ab7855e2ec7cae6e9b380edff76cd052e07c683a0319d51b3a2"
 
 [[package]]
 name = "core-foundation"
-version = "0.9.4"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "91e195e091a93c46f7102ec7818a2aa394e1e1771c3ab4825963fa03e45afb8f"
-dependencies = [
- "core-foundation-sys",
- "libc",
-]
-
-[[package]]
-name = "core-foundation"
 version = "0.10.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b2a6cd9ae233e7f62ba4e9353e81a88df7fc8a5987b8d445b4d90c879bd156f6"
@@ -1857,17 +1847,12 @@ dependencies = [
  "futures-util",
  "hickory-net",
  "hickory-proto",
- "ipconfig",
  "ipnet",
- "jni",
  "moka",
- "ndk-context",
  "once_cell",
  "parking_lot",
  "rand",
- "resolv-conf",
  "smallvec",
- "system-configuration",
  "thiserror 2.0.21",
  "tokio",
  "tracing",
@@ -2233,19 +2218,6 @@ checksum = "3b5cf4372d022092674a83b8febf5865f7a573cc0c5baec5e49c879b6a20978f"
 dependencies = [
  "block-padding",
  "hybrid-array",
-]
-
-[[package]]
-name = "ipconfig"
-version = "0.3.4"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4d40460c0ce33d6ce4b0630ad68ff63d6661961c48b6dba35e5a4d81cfb48222"
-dependencies = [
- "socket2",
- "widestring",
- "windows-registry",
- "windows-result",
- "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -2719,7 +2691,7 @@ dependencies = [
 [[package]]
 name = "mumcord-audio"
 version = "0.11.0"
-source = "git+https://github.com/Mumcord/mumcord?rev=e53141d8264934a41c05c96472023f8f9e96f335#e53141d8264934a41c05c96472023f8f9e96f335"
+source = "git+https://github.com/Mumcord/mumcord?rev=e7749000c062e32d2427bfda21163af67611ce8b#e7749000c062e32d2427bfda21163af67611ce8b"
 dependencies = [
  "audio_thread_priority",
  "cpal",
@@ -2740,7 +2712,7 @@ dependencies = [
 [[package]]
 name = "mumcord-camera"
 version = "0.11.0"
-source = "git+https://github.com/Mumcord/mumcord?rev=e53141d8264934a41c05c96472023f8f9e96f335#e53141d8264934a41c05c96472023f8f9e96f335"
+source = "git+https://github.com/Mumcord/mumcord?rev=e7749000c062e32d2427bfda21163af67611ce8b#e7749000c062e32d2427bfda21163af67611ce8b"
 dependencies = [
  "ashpd",
  "block2",
@@ -2774,7 +2746,7 @@ dependencies = [
 [[package]]
 name = "mumcord-codec"
 version = "0.11.0"
-source = "git+https://github.com/Mumcord/mumcord?rev=e53141d8264934a41c05c96472023f8f9e96f335#e53141d8264934a41c05c96472023f8f9e96f335"
+source = "git+https://github.com/Mumcord/mumcord?rev=e7749000c062e32d2427bfda21163af67611ce8b#e7749000c062e32d2427bfda21163af67611ce8b"
 dependencies = [
  "hound",
  "nnnoiseless",
@@ -2789,7 +2761,7 @@ dependencies = [
 [[package]]
 name = "mumcord-engine"
 version = "0.11.0"
-source = "git+https://github.com/Mumcord/mumcord?rev=e53141d8264934a41c05c96472023f8f9e96f335#e53141d8264934a41c05c96472023f8f9e96f335"
+source = "git+https://github.com/Mumcord/mumcord?rev=e7749000c062e32d2427bfda21163af67611ce8b#e7749000c062e32d2427bfda21163af67611ce8b"
 dependencies = [
  "ammonia",
  "anyhow",
@@ -2878,7 +2850,7 @@ dependencies = [
 [[package]]
 name = "mumcord-p2p"
 version = "0.11.0"
-source = "git+https://github.com/Mumcord/mumcord?rev=e53141d8264934a41c05c96472023f8f9e96f335#e53141d8264934a41c05c96472023f8f9e96f335"
+source = "git+https://github.com/Mumcord/mumcord?rev=e7749000c062e32d2427bfda21163af67611ce8b#e7749000c062e32d2427bfda21163af67611ce8b"
 dependencies = [
  "bovnar",
  "bytes",
@@ -2903,7 +2875,7 @@ dependencies = [
 [[package]]
 name = "mumcord-speech"
 version = "0.11.0"
-source = "git+https://github.com/Mumcord/mumcord?rev=e53141d8264934a41c05c96472023f8f9e96f335#e53141d8264934a41c05c96472023f8f9e96f335"
+source = "git+https://github.com/Mumcord/mumcord?rev=e7749000c062e32d2427bfda21163af67611ce8b#e7749000c062e32d2427bfda21163af67611ce8b"
 dependencies = [
  "objc2",
  "objc2-app-kit",
@@ -2919,7 +2891,7 @@ dependencies = [
 [[package]]
 name = "mumcord-store"
 version = "0.11.0"
-source = "git+https://github.com/Mumcord/mumcord?rev=e53141d8264934a41c05c96472023f8f9e96f335#e53141d8264934a41c05c96472023f8f9e96f335"
+source = "git+https://github.com/Mumcord/mumcord?rev=e7749000c062e32d2427bfda21163af67611ce8b#e7749000c062e32d2427bfda21163af67611ce8b"
 dependencies = [
  "argon2",
  "crc32fast",
@@ -4251,12 +4223,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "resolv-conf"
-version = "0.7.6"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1e061d1b48cb8d38042de4ae0a7a6401009d6143dc80d2e2d6f31f0bdd6470c7"
-
-[[package]]
 name = "ring"
 version = "0.17.14"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4462,7 +4428,7 @@ version = "0.7.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1167586491e2b18b8bfbb293e8180ec17c201c4f076d7cb3070ca964e7598f98"
 dependencies = [
- "core-foundation 0.10.1",
+ "core-foundation",
  "core-foundation-sys",
  "jni",
  "log",
@@ -4592,7 +4558,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b7f4bc775c73d9a02cde8bf7b2ec4c9d12743edf609006c7facc23998404cd1d"
 dependencies = [
  "bitflags 2.13.2",
- "core-foundation 0.10.1",
+ "core-foundation",
  "core-foundation-sys",
  "libc",
  "security-framework-sys",
@@ -5089,27 +5055,6 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 3.0.9",
-]
-
-[[package]]
-name = "system-configuration"
-version = "0.7.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a13f3d0daba03132c0aa9767f98351b3488edc2c100cda2d2ec2b04f3d8d3c8b"
-dependencies = [
- "bitflags 2.13.2",
- "core-foundation 0.9.4",
- "system-configuration-sys",
-]
-
-[[package]]
-name = "system-configuration-sys"
-version = "0.6.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8e1d1b10ced5ca923a1fcb8d03e96b8d3268065d724548c0211415ff6ac6bac4"
-dependencies = [
- "core-foundation-sys",
- "libc",
 ]
 
 [[package]]
@@ -5932,12 +5877,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "widestring"
-version = "1.2.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "72069c3113ab32ab29e5584db3c6ec55d416895e60715417b5b883a357c3e471"
-
-[[package]]
 name = "winapi"
 version = "0.3.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -6071,17 +6010,6 @@ checksum = "6e2e40844ac143cdb44aead537bbf727de9b044e107a0f1220392177d15b0f26"
 dependencies = [
  "windows-core",
  "windows-link",
-]
-
-[[package]]
-name = "windows-registry"
-version = "0.6.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "02752bf7fbdcce7f2a27a742f798510f3e5ad88dbe84871e5168e2120c3d5720"
-dependencies = [
- "windows-link",
- "windows-result",
- "windows-strings",
 ]
 
 [[package]]
