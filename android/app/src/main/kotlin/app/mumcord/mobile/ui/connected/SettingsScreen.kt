@@ -345,8 +345,8 @@ fun SettingsSheetHost(
     when (state.sheet) {
         SettingsSheet.TalkMode -> ChoiceSheet(
             title = stringResource(R.string.voice_talk_mode),
-            options = TalkMode.entries.map { Choice(talkModeText(it), MumcordIcons.Mic, it == state.talkMode) },
-            onSelect = { actions.selectTalkMode(TalkMode.entries[it]) },
+            options = CHOOSABLE_TALK_MODES.map { Choice(talkModeText(it), MumcordIcons.Mic, it == state.talkMode) },
+            onSelect = { actions.selectTalkMode(CHOOSABLE_TALK_MODES[it]) },
             onDismiss = actions::closeSheet,
             topInsets = topInsets,
             bottomInsets = bottomInsets,
@@ -423,6 +423,7 @@ private fun ChoiceSheet(
 private fun talkModeText(mode: TalkMode): String = when (mode) {
     TalkMode.VOICE_ACTIVITY -> stringResource(R.string.talk_mode_voice_activity)
     TalkMode.PUSH_TO_TALK -> stringResource(R.string.talk_mode_push_to_talk)
+    TalkMode.CONTINUOUS -> stringResource(R.string.talk_mode_continuous)
 }
 
 @Composable

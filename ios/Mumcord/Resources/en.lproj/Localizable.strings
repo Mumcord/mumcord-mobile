@@ -17,6 +17,7 @@
 "talk_mode_perk_hands_free" = "Hands-free";
 "talk_mode_push_to_talk" = "Push-to-talk";
 "talk_mode_push_to_talk_text" = "Hold a button to talk. Works while the app is open.";
+"talk_mode_continuous" = "Always on";
 "talk_mode_perk_hold" = "Only sends when you hold";
 "talk_mode_continue" = "Continue";
 "talk_mode_change_later" = "You can change this any time in Settings";

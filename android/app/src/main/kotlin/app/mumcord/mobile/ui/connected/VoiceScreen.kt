@@ -60,6 +60,12 @@ import app.mumcord.mobile.design.tokens.MumcordSpace
 import kotlinx.coroutines.flow.StateFlow
 
 const val VOICE_VIEW_TEST_TAG = "voice-view"
+
+/**
+ * The talk modes the app offers, in the order of the switch and the settings sheet. "Always on"
+ * ([TalkMode.CONTINUOUS]) is only chosen on the desktop; the app shows it but offers no way to pick it.
+ */
+internal val CHOOSABLE_TALK_MODES = listOf(TalkMode.VOICE_ACTIVITY, TalkMode.PUSH_TO_TALK)
 const val VOICE_COLLAPSE_TEST_TAG = "voice-collapse"
 const val VOICE_TILE_TEST_TAG = "voice-tile"
 const val VOICE_MUTE_TEST_TAG = "voice-mute"
@@ -135,8 +141,8 @@ fun VoiceScreen(
                     stringResource(R.string.talk_mode_voice_activity),
                     stringResource(R.string.talk_mode_push_to_talk),
                 ),
-                selectedIndex = TalkMode.entries.indexOf(voice.talkMode),
-                onSelect = { actions.selectTalkMode(TalkMode.entries[it]) },
+                selectedIndex = CHOOSABLE_TALK_MODES.indexOf(voice.talkMode),
+                onSelect = { actions.selectTalkMode(CHOOSABLE_TALK_MODES[it]) },
                 modifier = Modifier
                     .testTag(VOICE_TALK_MODE_TEST_TAG)
                     .semantics { contentDescription = talkModeLabel },

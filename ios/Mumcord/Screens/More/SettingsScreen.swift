@@ -5,7 +5,8 @@ import SwiftUI
 
 private let levelMeterWidth: CGFloat = 120
 private let settingsFigureSize: CGFloat = 30
-/// The talk modes and default outputs in the order of their sheets.
+/// The talk modes and default outputs in the order of their sheets. "Always on" (`.continuous`) is
+/// only chosen on the desktop; the row shows it, the sheet does not offer it.
 private let talkModes: [TalkMode] = [.voiceActivity, .pushToTalk]
 private let defaultOutputs: [DefaultOutput] = [.ask, .speaker, .earpiece]
 
@@ -337,6 +338,7 @@ private func talkModeText(_ mode: TalkMode) -> String {
     switch mode {
     case .voiceActivity: Strings.talkModeVoiceActivity
     case .pushToTalk: Strings.talkModePushToTalk
+    case .continuous: Strings.talkModeContinuous
     }
 }
 

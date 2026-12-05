@@ -652,9 +652,9 @@ dependencies = [
 
 [[package]]
 name = "bovnar"
-version = "2.1.0"
+version = "2.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "383c7c867024f6178db5b66810e9f5b69ef5ea9a35e957d45d1b41286549245c"
+checksum = "252fa366364affe54b204c5ce9c63fe8ca8fe86320a7c7ee8663e1334fcdc4f7"
 dependencies = [
  "cc",
  "num-bigint",
@@ -2693,30 +2693,33 @@ checksum = "1d87ecb2933e8aeadb3e3a02b828fed80a7528047e68b4f424523a0981a3a084"
 
 [[package]]
 name = "mumble-client-protocol"
-version = "0.1.0"
+version = "0.4.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d8ef1445c60981edb8a9704d3b22c1e90049159a1cc250b56af2973f08586dc5"
+checksum = "c34b5f47ed19c83ee83ac1a201c1cd34c8af89576df49c07a4d91df32a2e8b0d"
 dependencies = [
  "aes",
  "base64",
  "bytes",
+ "libc",
  "prost",
  "prost-build",
  "protoc-bin-vendored",
  "rand",
  "rustls",
  "sha1",
+ "socket2",
  "thiserror 2.0.21",
  "tokio",
  "tokio-rustls",
  "tracing",
+ "windows-sys 0.61.2",
  "x509-parser",
 ]
 
 [[package]]
 name = "mumcord-audio"
-version = "0.9.0"
-source = "git+https://github.com/Mumcord/mumcord?rev=1379872124c601ffe2989c541ffd1c1e96aa3285#1379872124c601ffe2989c541ffd1c1e96aa3285"
+version = "0.11.0"
+source = "git+https://github.com/Mumcord/mumcord?rev=e53141d8264934a41c05c96472023f8f9e96f335#e53141d8264934a41c05c96472023f8f9e96f335"
 dependencies = [
  "audio_thread_priority",
  "cpal",
@@ -2725,6 +2728,8 @@ dependencies = [
  "hound",
  "libc",
  "mumcord-codec",
+ "objc2-foundation",
+ "pipewire",
  "pulseaudio",
  "rtrb",
  "rubato",
@@ -2734,8 +2739,8 @@ dependencies = [
 
 [[package]]
 name = "mumcord-camera"
-version = "0.9.0"
-source = "git+https://github.com/Mumcord/mumcord?rev=1379872124c601ffe2989c541ffd1c1e96aa3285#1379872124c601ffe2989c541ffd1c1e96aa3285"
+version = "0.11.0"
+source = "git+https://github.com/Mumcord/mumcord?rev=e53141d8264934a41c05c96472023f8f9e96f335#e53141d8264934a41c05c96472023f8f9e96f335"
 dependencies = [
  "ashpd",
  "block2",
@@ -2768,10 +2773,12 @@ dependencies = [
 
 [[package]]
 name = "mumcord-codec"
-version = "0.9.0"
-source = "git+https://github.com/Mumcord/mumcord?rev=1379872124c601ffe2989c541ffd1c1e96aa3285#1379872124c601ffe2989c541ffd1c1e96aa3285"
+version = "0.11.0"
+source = "git+https://github.com/Mumcord/mumcord?rev=e53141d8264934a41c05c96472023f8f9e96f335#e53141d8264934a41c05c96472023f8f9e96f335"
 dependencies = [
+ "hound",
  "nnnoiseless",
+ "ogg",
  "opus",
  "rtrb",
  "sonora",
@@ -2781,8 +2788,8 @@ dependencies = [
 
 [[package]]
 name = "mumcord-engine"
-version = "0.9.0"
-source = "git+https://github.com/Mumcord/mumcord?rev=1379872124c601ffe2989c541ffd1c1e96aa3285#1379872124c601ffe2989c541ffd1c1e96aa3285"
+version = "0.11.0"
+source = "git+https://github.com/Mumcord/mumcord?rev=e53141d8264934a41c05c96472023f8f9e96f335#e53141d8264934a41c05c96472023f8f9e96f335"
 dependencies = [
  "ammonia",
  "anyhow",
@@ -2799,21 +2806,26 @@ dependencies = [
  "html5ever",
  "hwcodec",
  "image",
+ "jiff",
  "lewton",
  "libc",
  "mumble-client-protocol",
  "mumcord-audio",
  "mumcord-camera",
+ "mumcord-codec",
  "mumcord-p2p",
+ "mumcord-speech",
  "mumcord-store",
  "objc2",
  "objc2-foundation",
  "object 0.41.0",
+ "pulseaudio",
  "quick-xml",
  "regex",
  "reqwest",
  "ring",
  "rnnoise-rs",
+ "rtrb",
  "rustc-demangle",
  "rustix 1.1.6",
  "rustls",
@@ -2828,6 +2840,7 @@ dependencies = [
  "tracing",
  "tracing-appender",
  "tracing-subscriber",
+ "unicode-segmentation",
  "windows",
  "x509-parser",
  "xattr",
@@ -2864,8 +2877,8 @@ dependencies = [
 
 [[package]]
 name = "mumcord-p2p"
-version = "0.9.0"
-source = "git+https://github.com/Mumcord/mumcord?rev=1379872124c601ffe2989c541ffd1c1e96aa3285#1379872124c601ffe2989c541ffd1c1e96aa3285"
+version = "0.11.0"
+source = "git+https://github.com/Mumcord/mumcord?rev=e53141d8264934a41c05c96472023f8f9e96f335#e53141d8264934a41c05c96472023f8f9e96f335"
 dependencies = [
  "bovnar",
  "bytes",
@@ -2884,12 +2897,29 @@ dependencies = [
  "tokio",
  "tokio-rustls",
  "tracing",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "mumcord-speech"
+version = "0.11.0"
+source = "git+https://github.com/Mumcord/mumcord?rev=e53141d8264934a41c05c96472023f8f9e96f335#e53141d8264934a41c05c96472023f8f9e96f335"
+dependencies = [
+ "objc2",
+ "objc2-app-kit",
+ "objc2-avf-audio",
+ "objc2-foundation",
+ "ssip-client-async",
+ "tokio",
+ "tracing",
+ "windows",
+ "zbus 6.2.1",
 ]
 
 [[package]]
 name = "mumcord-store"
-version = "0.9.0"
-source = "git+https://github.com/Mumcord/mumcord?rev=1379872124c601ffe2989c541ffd1c1e96aa3285#1379872124c601ffe2989c541ffd1c1e96aa3285"
+version = "0.11.0"
+source = "git+https://github.com/Mumcord/mumcord?rev=e53141d8264934a41c05c96472023f8f9e96f335#e53141d8264934a41c05c96472023f8f9e96f335"
 dependencies = [
  "argon2",
  "crc32fast",
@@ -3194,6 +3224,17 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "08849bbd4767dfae9457696856ae1c84fe4e0281bbe4a7abff2d0e06fb7981f8"
 dependencies = [
  "objc2-encode",
+]
+
+[[package]]
+name = "objc2-app-kit"
+version = "0.3.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d49e936b501e5c5bf01fda3a9452ff86dc3ea98ad5f283e1455153142d97518c"
+dependencies = [
+ "bitflags 2.13.2",
+ "objc2",
+ "objc2-foundation",
 ]
 
 [[package]]
@@ -4919,6 +4960,22 @@ dependencies = [
  "js-sys",
  "rsqlite-vfs",
  "wasm-bindgen",
+]
+
+[[package]]
+name = "ssip"
+version = "0.5.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b81f5ada7d4745722e62f8be4aca56abcf0e0e46e409612ac94a4a3a2b471d39"
+
+[[package]]
+name = "ssip-client-async"
+version = "0.19.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2cfbcb0ed774006ab9f14d4595fc02668cd7f5e662a87ff82264e6506238f47f"
+dependencies = [
+ "ssip",
+ "tokio",
 ]
 
 [[package]]

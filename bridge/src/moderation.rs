@@ -217,6 +217,7 @@ mod tests {
             cert_hash: None,
             can_kick: true,
             can_ban: false,
+            cert_only_ban: false,
         });
         assert_eq!(target.address.as_deref(), Some("192.0.2.7"));
         assert_eq!(target.online_secs, Some(90));

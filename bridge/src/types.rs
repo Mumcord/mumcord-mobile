@@ -373,6 +373,9 @@ pub struct MumbleLink {
 pub enum TalkMode {
     VoiceActivity,
     PushToTalk,
+    /// Always transmit ("Always on"); self-mute still stops sending. Chosen on the desktop, which
+    /// shares the setting.
+    Continuous,
 }
 
 /// The server to connect to and who to connect as.

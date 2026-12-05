@@ -40,7 +40,7 @@ mumcord-engine.workspace = true
 mumcord-store.workspace = true
 # The client name servers see (`set_client_version`); the engine's own copy, so the name reaches
 # the connections it opens.
-mumble-client-protocol = "0.1"
+mumble-client-protocol = "0.4.1"
 # Markdown of typed messages. Exact version: what the user typed must turn into the same message
 # with every build. Only the parser; the HTML is written by `chat::wire`.
 pulldown-cmark = { version = "=0.13.6", default-features = false }

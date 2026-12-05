@@ -21,6 +21,7 @@ enum Strings {
     static var talkModePerkHandsFree: String { text("talk_mode_perk_hands_free") }
     static var talkModePushToTalk: String { text("talk_mode_push_to_talk") }
     static var talkModePushToTalkText: String { text("talk_mode_push_to_talk_text") }
+    static var talkModeContinuous: String { text("talk_mode_continuous") }
     static var talkModePerkHold: String { text("talk_mode_perk_hold") }
     static var talkModeContinue: String { text("talk_mode_continue") }
     static var talkModeChangeLater: String { text("talk_mode_change_later") }

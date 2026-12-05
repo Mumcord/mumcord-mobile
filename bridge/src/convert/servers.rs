@@ -43,6 +43,7 @@ pub(crate) fn talk_mode(mode: StoreTalkMode) -> TalkMode {
     match mode {
         StoreTalkMode::VoiceActivation => TalkMode::VoiceActivity,
         StoreTalkMode::PushToTalk => TalkMode::PushToTalk,
+        StoreTalkMode::Continuous => TalkMode::Continuous,
     }
 }
 
@@ -50,6 +51,7 @@ pub(crate) fn store_talk_mode(mode: TalkMode) -> StoreTalkMode {
     match mode {
         TalkMode::VoiceActivity => StoreTalkMode::VoiceActivation,
         TalkMode::PushToTalk => StoreTalkMode::PushToTalk,
+        TalkMode::Continuous => StoreTalkMode::Continuous,
     }
 }
 
@@ -87,7 +89,11 @@ mod tests {
 
     #[test]
     fn talk_modes_map_both_ways() {
-        for mode in [TalkMode::VoiceActivity, TalkMode::PushToTalk] {
+        for mode in [
+            TalkMode::VoiceActivity,
+            TalkMode::PushToTalk,
+            TalkMode::Continuous,
+        ] {
             assert_eq!(talk_mode(store_talk_mode(mode)), mode);
         }
     }

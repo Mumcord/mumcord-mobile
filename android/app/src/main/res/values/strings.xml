@@ -14,6 +14,7 @@
     <string name="talk_mode_perk_hands_free">Hands-free</string>
     <string name="talk_mode_push_to_talk">Push-to-talk</string>
     <string name="talk_mode_push_to_talk_text">Hold a button to talk. Works while the app is open.</string>
+    <string name="talk_mode_continuous">Always on</string>
     <string name="talk_mode_perk_hold">Only sends when you hold</string>
     <string name="talk_mode_continue">Continue</string>
     <string name="talk_mode_change_later">You can change this any time in Settings</string>

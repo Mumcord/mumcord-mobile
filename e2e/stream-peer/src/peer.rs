@@ -80,6 +80,7 @@ pub async fn connect(name: &str, address: String, port: u16) -> Result<Peer, Box
         connect_timeout: Duration::from_secs(10),
         port_mapping: false,
         allow_loopback: false,
+        ..P2pConfig::default()
     });
     let password = std::env::var("SERVER_PASSWORD")
         .ok()

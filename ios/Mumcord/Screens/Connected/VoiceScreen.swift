@@ -8,7 +8,8 @@ private let closeSwipe: CGFloat = 24
 /// Height of the hold-to-talk button and of the level meter that takes its place.
 private let talkAreaHeight: CGFloat = 96
 private let sheetShape = UnevenRoundedRectangle(topLeadingRadius: 28, topTrailingRadius: 28)
-/// The talk modes in the order of the switch.
+/// The talk modes in the order of the switch. "Always on" (`.continuous`) is only chosen on the
+/// desktop: with it, no choice of the switch is selected.
 private let talkModes: [TalkMode] = [.voiceActivity, .pushToTalk]
 
 /// The full voice view (mockup `03-voice-expanded`): the people of the own channel, the large
@@ -62,7 +63,7 @@ struct VoiceScreen: View {
                 VoiceActions(voice: voice, actions: actions, onLeave: onLeave, camera: camera)
                 MumcordSegmentedPill(
                     options: [Strings.talkModeVoiceActivity, Strings.talkModePushToTalk],
-                    selectedIndex: talkModes.firstIndex(of: voice.talkMode) ?? 0,
+                    selectedIndex: talkModes.firstIndex(of: voice.talkMode) ?? -1,
                     label: Strings.voiceTalkMode,
                     onSelect: { actions.selectTalkMode(talkModes[$0]) }
                 )
