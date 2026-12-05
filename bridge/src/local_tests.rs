@@ -123,11 +123,6 @@ impl Phone {
         })
     }
 
-    /// Files an identity import or export left in the data folder.
-    fn identity_files(&self) -> usize {
-        std::fs::read_dir(self.dir.join("identity-io")).map_or(0, Iterator::count)
-    }
-
     fn remove(self) {
         let dir = self.dir.clone();
         drop(self);
@@ -203,7 +198,7 @@ async fn identities_are_created_exported_imported_and_deleted_by_the_rules() {
         "InvalidInput"
     ));
 
-    // Export needs a password; the file never stays in the data folder.
+    // Export needs a password.
     assert!(is_kind(
         &engine.export_identity(work.id, String::new()).await,
         "InvalidInput"
@@ -217,7 +212,6 @@ async fn identities_are_created_exported_imported_and_deleted_by_the_rules() {
         .await
         .expect("export");
     assert!(file.len() > 500, "a PKCS#12 file");
-    assert_eq!(phone.identity_files(), 0);
 
     // The same certificate again is refused, with its own kind.
     assert!(is_kind(
@@ -226,7 +220,6 @@ async fn identities_are_created_exported_imported_and_deleted_by_the_rules() {
             .await,
         "DuplicateIdentity"
     ));
-    assert_eq!(phone.identity_files(), 0);
 
     // Another phone: a wrong password and a file that is no identity are refused, each with its
     // own kind; the right password brings the same certificate.
@@ -245,7 +238,6 @@ async fn identities_are_created_exported_imported_and_deleted_by_the_rules() {
             .await,
         "InvalidInput"
     ));
-    assert_eq!(other.identity_files(), 0);
     assert!(other.engine.snapshot().identities.is_empty());
     let imported = other
         .engine
@@ -255,7 +247,6 @@ async fn identities_are_created_exported_imported_and_deleted_by_the_rules() {
     assert!(imported.fingerprint == work.fingerprint);
     assert!(imported.label == "ada at work" && imported.is_default);
     assert!(other.wait_identities() == std::slice::from_ref(&imported));
-    assert_eq!(other.identity_files(), 0);
     // The key is in the secure storage, and what the export hands out is the same identity.
     assert!(!other.storage.0.lock().expect("storage").is_empty());
     let exported_again = other
@@ -305,18 +296,6 @@ async fn identities_are_created_exported_imported_and_deleted_by_the_rules() {
     let snapshot = engine.snapshot();
     assert!(snapshot.identities == left);
     assert_eq!(snapshot.servers[0].identity_id, None);
-    phone.remove();
-}
-
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn identity_files_left_by_an_ended_app_are_removed_at_the_start() {
-    let name = "identity-sweep";
-    let _ = std::fs::remove_dir_all(data_dir(name));
-    let left = data_dir(name).join("identity-io").join("1-0");
-    std::fs::create_dir_all(&left).expect("left-over folder");
-    std::fs::write(left.join("Identity.p12"), b"left over").expect("left-over file");
-    let phone = Phone::open(name, Arc::default());
-    assert_eq!(phone.identity_files(), 0);
     phone.remove();
 }
 
@@ -950,6 +929,5 @@ async fn profile_and_moderation_need_a_connection_and_the_log_is_empty_without_o
         phone.engine.ban_person(1, ban).await.map(drop)
     ));
     // No avatar file is left behind by a refused change.
-    assert_eq!(phone.identity_files(), 0);
     phone.remove();
 }

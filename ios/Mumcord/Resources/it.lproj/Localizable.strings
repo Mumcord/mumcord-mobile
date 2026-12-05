@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
-/* Written by scripts/translations.py from Mumcord b258e927e1af (ui/src/locales/it), i18n/mobile/it.json and ios/Mumcord/Resources/en.lproj/Localizable.strings. Do not edit by hand. */
+/* Written by scripts/translations.py from Mumcord 1379872124c6 (ui/src/locales/it), i18n/mobile/it.json and ios/Mumcord/Resources/en.lproj/Localizable.strings. Do not edit by hand. */
 
 "app_name" = "Mumcord";
 "action_cancel" = "Annulla";
@@ -113,7 +113,7 @@
 "error_last_identity" = "You cannot delete your last identity.";
 "error_no_identity" = "Create or import an identity first.";
 "error_internal" = "Something went wrong inside Mumcord.";
-"certificate_unknown_title" = "Fidarti di questo server?";
+"certificate_unknown_title" = "Ti fidi di questo server?";
 "certificate_unknown_message" = "Mumcord has not seen this server before and cannot confirm its identity on its own. If you know the server's fingerprint, compare it with the one below.";
 "certificate_fingerprint_label" = "Certificate fingerprint (SHA-256)";
 "certificate_unknown_trust" = "Fidati e connetti";
@@ -349,7 +349,7 @@
 "block_title" = "Bloccare %1$@?";
 "block_private" = "Private messages and chat requests from %1$@ are not shown and don't notify you.";
 "block_channel" = "Channel messages from %1$@ don't count as unread and don't notify you.";
-"block_voice" = "%1$@ è silenziato per te nella voce, sussurri inclusi.";
+"block_voice" = "%1$@ è silenziato per te nella chat vocale, sussurri inclusi.";
 "block_silent" = "Nobody is told. You can lift the block under More, Blocked people.";
 "block_failed" = "The block could not be saved. Please try again.";
 "more_blocked" = "Blocked people";
@@ -469,7 +469,8 @@
 "identity_import_text" = "Enter the password of the file. Leave it empty if the file has none.";
 "identity_import_password" = "Password of the file";
 "identity_import_confirm" = "Importa";
-"identity_import_wrong" = "The password is wrong, or this file does not hold an identity.";
+"identity_import_wrong_password" = "Password errata";
+"identity_import_not_identity" = "This file does not hold an identity.";
 "identity_import_failed" = "Mumcord could not import this identity.";
 "identity_export_title" = "Esporta %1$@";
 "identity_export_text" = "The backup is a .p12 file protected with a password you choose now. You need that password to import it again.";

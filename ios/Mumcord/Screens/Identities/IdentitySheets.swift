@@ -142,7 +142,8 @@ private struct ImportSheet: View {
 
 private func importProblemText(_ problem: ImportProblem) -> String {
     switch problem {
-    case .wrongPasswordOrFile: Strings.identityImportWrong
+    case .wrongPassword: Strings.identityImportWrongPassword
+    case .notAnIdentity: Strings.identityImportNotIdentity
     case .duplicate: Strings.errorDuplicateIdentity
     case .failed: Strings.identityImportFailed
     }

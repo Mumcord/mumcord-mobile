@@ -139,7 +139,7 @@ class IdentitiesControllerTest {
         controller.confirmImport()
         runCurrent()
         val refused = controller.sheet as IdentitySheetLocal.Import
-        assertEquals(ImportProblem.WrongPasswordOrFile, refused.problem)
+        assertEquals(ImportProblem.WrongPassword, refused.problem)
         assertEquals("the wrong password is not kept", "", refused.password)
 
         controller.changeImportPassword(engine.filePassword)
@@ -147,6 +147,16 @@ class IdentitiesControllerTest {
         runCurrent()
         assertNull(controller.sheet)
         assertEquals(listOf("Lea", IMPORTED_NAME), labels)
+    }
+
+    @Test
+    fun aFileWithoutAnIdentityIsToldApartFromAWrongPassword() = runTest(dispatcher) {
+        val controller = controller()
+        controller.importFile(ByteArray(0))
+        controller.confirmImport()
+        runCurrent()
+        assertEquals(ImportProblem.NotAnIdentity, (controller.sheet as IdentitySheetLocal.Import).problem)
+        assertEquals(listOf("Lea"), labels)
     }
 
     @Test

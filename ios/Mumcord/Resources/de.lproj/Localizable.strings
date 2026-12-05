@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
-/* Written by scripts/translations.py from Mumcord b258e927e1af (ui/src/locales/de), i18n/mobile/de.json and ios/Mumcord/Resources/en.lproj/Localizable.strings. Do not edit by hand. */
+/* Written by scripts/translations.py from Mumcord 1379872124c6 (ui/src/locales/de), i18n/mobile/de.json and ios/Mumcord/Resources/en.lproj/Localizable.strings. Do not edit by hand. */
 
 "app_name" = "Mumcord";
 "action_cancel" = "Abbrechen";
@@ -469,7 +469,8 @@
 "identity_import_text" = "Gib das Passwort der Datei ein. Lass es leer, wenn die Datei keines hat.";
 "identity_import_password" = "Passwort der Datei";
 "identity_import_confirm" = "Importieren";
-"identity_import_wrong" = "Das Passwort ist falsch, oder diese Datei enthält keine Identität.";
+"identity_import_wrong_password" = "Falsches Passwort";
+"identity_import_not_identity" = "Diese Datei enthält keine Identität.";
 "identity_import_failed" = "Mumcord konnte diese Identität nicht importieren.";
 "identity_export_title" = "%1$@ exportieren";
 "identity_export_text" = "Die Sicherung ist eine .p12-Datei, geschützt mit einem Passwort, das du jetzt wählst. Du brauchst dieses Passwort, um sie wieder zu importieren.";

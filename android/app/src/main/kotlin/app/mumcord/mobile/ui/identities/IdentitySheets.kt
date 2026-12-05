@@ -207,7 +207,8 @@ private fun ImportSheet(
                 stringResource(
                     when (problem) {
                         ImportProblem.Unreadable -> R.string.identities_file_unreadable
-                        ImportProblem.WrongPasswordOrFile -> R.string.identity_import_wrong
+                        ImportProblem.WrongPassword -> R.string.identity_import_wrong_password
+                        ImportProblem.NotAnIdentity -> R.string.identity_import_not_identity
                         ImportProblem.Duplicate -> R.string.error_duplicate_identity
                         ImportProblem.Failed -> R.string.identity_import_failed
                     },

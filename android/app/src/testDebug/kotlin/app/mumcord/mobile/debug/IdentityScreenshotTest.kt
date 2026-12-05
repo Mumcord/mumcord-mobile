@@ -148,7 +148,7 @@ class IdentityScreenshotTest(private val theme: String) {
     @Test fun importPassword() = capture("import-password") { Sheet(IdentitySheet.Import(IdentitySheetLocal.Import())) }
 
     @Test fun importWrongPassword() = capture("import-wrong-password") {
-        Sheet(IdentitySheet.Import(IdentitySheetLocal.Import(problem = ImportProblem.WrongPasswordOrFile)))
+        Sheet(IdentitySheet.Import(IdentitySheetLocal.Import(problem = ImportProblem.WrongPassword)))
     }
 
     @Test fun export() = capture("export") {

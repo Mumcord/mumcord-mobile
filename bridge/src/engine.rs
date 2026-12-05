@@ -4,7 +4,7 @@
 
 use std::collections::HashMap;
 use std::future::Future;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex};
 
@@ -119,8 +119,6 @@ pub struct MumcordEngine {
     pub(crate) connection: SharedConnection,
     pub(crate) chat: SharedChat,
     pub(crate) saved: Saved,
-    /// The engine's folder; identity files pass through a private folder below it.
-    pub(crate) data_dir: PathBuf,
     /// The public server list as last downloaded.
     pub(crate) public: PublicList,
     /// Ping answers of the listed servers, kept for a while so a redrawn list does not ask again.
@@ -181,9 +179,6 @@ impl MumcordEngine {
         };
         // On a thread of its own: the caller may itself be inside an async runtime, where
         // waiting for the runtime is not allowed.
-        let data_dir = PathBuf::from(&config.data_dir);
-        // What an identity import or export left behind when the app was ended in the middle.
-        identities::sweep(&data_dir);
         let ((listed, server_themes), known) = std::thread::scope(|scope| {
             scope
                 .spawn(|| {
@@ -257,7 +252,6 @@ impl MumcordEngine {
                 gate: Arc::default(),
                 events: own_events,
             },
-            data_dir,
             public: PublicList::default(),
             pings: Arc::default(),
             connect_gate: Arc::default(),

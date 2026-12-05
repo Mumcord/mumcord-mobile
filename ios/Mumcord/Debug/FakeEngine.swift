@@ -1388,10 +1388,11 @@ final class FakeEngine: EngineClient, @unchecked Sendable {
         return try addIdentity(name: name, label: label, fingerprint: fingerprint)
     }
 
-    /// As the bridge: a wrong password and a file without an identity are the same failure. A
+    /// As the bridge: empty data holds no identity, a wrong password is its own failure. A
     /// file this fake exported holds the fingerprint, so importing it again is a duplicate.
     func importIdentity(data: Data, password: String, label: String?) async throws -> Identity {
-        if password != filePassword { throw BridgeError.InvalidInput(detail: "wrong password or no identity") }
+        if data.isEmpty { throw BridgeError.InvalidInput(detail: "no identity") }
+        if password != filePassword { throw BridgeError.WrongPassword(detail: "wrong password") }
         let text = String(decoding: data, as: UTF8.self)
         let fingerprint = text.count == 40 && text.allSatisfy(\.isHexDigit)
             ? text

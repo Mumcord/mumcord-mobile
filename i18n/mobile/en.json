@@ -309,7 +309,7 @@
   "identity_create_name_invalid": "This name cannot be used. It needs 1 to 64 characters.",
   "identity_import_text": "Enter the password of the file. Leave it empty if the file has none.",
   "identity_import_password": "Password of the file",
-  "identity_import_wrong": "The password is wrong, or this file does not hold an identity.",
+  "identity_import_not_identity": "This file does not hold an identity.",
   "identity_import_failed": "Mumcord could not import this identity.",
   "identity_export_text": "The backup is a .p12 file protected with a password you choose now. You need that password to import it again.",
   "identity_export_repeat": "Repeat the password",

@@ -4,25 +4,12 @@
 //! certificate and its key in the app's secure storage; only label, common name, fingerprint,
 //! date and default flag cross the bridge.
 
-use std::io::Write;
-use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU64, Ordering};
-
 use mumcord_engine::Engine;
 
 use crate::convert;
 use crate::engine::{MumcordEngine, Saved};
 use crate::error::BridgeError;
 use crate::types::Identity;
-
-/// The folder below the engine's folder that `.p12` data passes through. The engine reads and
-/// writes these files by path only, so the bytes are a file here for the length of the call.
-const FILES_DIR: &str = "identity-io";
-/// The file name is the label an imported certificate without a name and without a typed label
-/// gets (the engine falls back to it).
-const FILE_NAME: &str = "Identity.p12";
-
-static NEXT_FILE: AtomicU64 = AtomicU64::new(0);
 
 /// Every identity, the default one first.
 pub(crate) async fn list(engine: &Engine) -> Result<Vec<Identity>, BridgeError> {
@@ -43,64 +30,6 @@ pub(crate) async fn ensure_default(
     let created = engine.identity_create(name.to_owned(), None).await?;
     saved.refresh_identities(engine).await?;
     Ok(convert::identity(created))
-}
-
-/// Removes what an import or an export left behind when the app was ended in the middle of it.
-pub(crate) fn sweep(data_dir: &Path) {
-    match std::fs::remove_dir_all(data_dir.join(FILES_DIR)) {
-        Ok(()) => {}
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
-        // Without the path: it names the app's private folder.
-        Err(e) => tracing::warn!(kind = ?e.kind(), "removing left-over identity files failed"),
-    }
-}
-
-/// A file for one import or export, in a folder of its own that only the app's user can
-/// open. Both are removed when the value is dropped, on every way out of the command.
-pub(crate) struct PrivateFile {
-    dir: PathBuf,
-    pub(crate) path: PathBuf,
-}
-
-impl PrivateFile {
-    /// Creates the file `name` with `content`; an export starts with an empty one, so the
-    /// engine writes into a file that already has the right permissions.
-    pub(crate) fn create(data_dir: &Path, name: &str, content: &[u8]) -> Result<Self, BridgeError> {
-        let failed = |e: std::io::Error| BridgeError::Io {
-            // Without the path: it names the app's private folder.
-            detail: format!("preparing a private file failed: {:?}", e.kind()),
-        };
-        let number = NEXT_FILE.fetch_add(1, Ordering::Relaxed);
-        let dir = data_dir
-            .join(FILES_DIR)
-            .join(format!("{}-{number}", std::process::id()));
-        let mut builder = std::fs::DirBuilder::new();
-        builder.recursive(true);
-        #[cfg(unix)]
-        std::os::unix::fs::DirBuilderExt::mode(&mut builder, 0o700);
-        builder.create(&dir).map_err(failed)?;
-        // From here on dropping removes the folder again.
-        let file = Self {
-            path: dir.join(name),
-            dir,
-        };
-        let mut options = std::fs::OpenOptions::new();
-        options.write(true).create_new(true);
-        #[cfg(unix)]
-        std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
-        let mut handle = options.open(&file.path).map_err(failed)?;
-        handle.write_all(content).map_err(failed)?;
-        handle.sync_all().map_err(failed)?;
-        Ok(file)
-    }
-}
-
-impl Drop for PrivateFile {
-    fn drop(&mut self) {
-        if let Err(e) = std::fs::remove_dir_all(&self.dir) {
-            tracing::warn!(kind = ?e.kind(), "removing a private file failed");
-        }
-    }
 }
 
 #[uniffi::export]
@@ -150,20 +79,11 @@ impl MumcordEngine {
         password: String,
         label: Option<String>,
     ) -> Result<Identity, BridgeError> {
-        let (engine, saved, data_dir) = (
-            self.engine.clone(),
-            self.saved.clone(),
-            self.data_dir.clone(),
-        );
+        let (engine, saved) = (self.engine.clone(), self.saved.clone());
         self.run(async move {
             let _gate = saved.gate.lock().await;
-            let file = PrivateFile::create(&data_dir, FILE_NAME, &data)?;
             let password = Some(password).filter(|password| !password.is_empty());
-            let imported = engine
-                .identity_import(file.path.clone(), password, label)
-                .await;
-            drop(file);
-            let imported = imported?;
+            let imported = engine.identity_import_bytes(data, password, label).await?;
             saved.refresh_identities(&engine).await?;
             Ok(convert::identity(imported))
         })
@@ -177,20 +97,9 @@ impl MumcordEngine {
         identity_id: i64,
         password: String,
     ) -> Result<Vec<u8>, BridgeError> {
-        let (engine, data_dir) = (self.engine.clone(), self.data_dir.clone());
-        self.run(async move {
-            if password.is_empty() {
-                return Err(BridgeError::invalid("the export password is empty"));
-            }
-            let file = PrivateFile::create(&data_dir, FILE_NAME, &[])?;
-            engine
-                .identity_export(identity_id, file.path.clone(), password)
-                .await?;
-            std::fs::read(&file.path).map_err(|e| BridgeError::Io {
-                detail: format!("reading the identity file failed: {:?}", e.kind()),
-            })
-        })
-        .await
+        let engine = self.engine.clone();
+        self.run(async move { Ok(engine.identity_export_bytes(identity_id, password).await?) })
+            .await
     }
 
     /// Makes an identity the default: servers that name no identity of their own connect with
@@ -240,42 +149,5 @@ impl MumcordEngine {
             saved.refresh(&engine).await
         })
         .await
-    }
-}
-
-#[cfg(all(test, unix))]
-mod tests {
-    use std::os::unix::fs::PermissionsExt;
-
-    use super::*;
-
-    #[test]
-    fn an_identity_file_is_private_to_the_app_and_gone_after_use() {
-        let data_dir = std::env::temp_dir().join(format!(
-            "mumcord-bridge-identity-file-{}",
-            std::process::id()
-        ));
-        let _ = std::fs::remove_dir_all(&data_dir);
-        let file = PrivateFile::create(&data_dir, FILE_NAME, b"content").expect("file");
-        let mode = |path: &Path| {
-            std::fs::metadata(path)
-                .expect("metadata")
-                .permissions()
-                .mode()
-                & 0o777
-        };
-        assert_eq!(mode(&file.path), 0o600);
-        assert_eq!(mode(&file.dir), 0o700);
-        assert_eq!(std::fs::read(&file.path).expect("content"), b"content");
-        // A second file never shares the folder of the first.
-        let second = PrivateFile::create(&data_dir, FILE_NAME, b"").expect("second file");
-        assert_ne!(second.dir, file.dir);
-        let (first_dir, second_dir) = (file.dir.clone(), second.dir.clone());
-        drop(file);
-        drop(second);
-        assert!(!first_dir.exists() && !second_dir.exists());
-        sweep(&data_dir);
-        assert!(!data_dir.join(FILES_DIR).exists());
-        let _ = std::fs::remove_dir_all(&data_dir);
     }
 }

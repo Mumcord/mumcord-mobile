@@ -541,7 +541,8 @@ enum Strings {
     static var identityImportText: String { text("identity_import_text") }
     static var identityImportPassword: String { text("identity_import_password") }
     static var identityImportConfirm: String { text("identity_import_confirm") }
-    static var identityImportWrong: String { text("identity_import_wrong") }
+    static var identityImportWrongPassword: String { text("identity_import_wrong_password") }
+    static var identityImportNotIdentity: String { text("identity_import_not_identity") }
     static var identityImportFailed: String { text("identity_import_failed") }
     static func identityExportTitle(_ p1: String) -> String { format("identity_export_title", p1) }
     static var identityExportText: String { text("identity_export_text") }

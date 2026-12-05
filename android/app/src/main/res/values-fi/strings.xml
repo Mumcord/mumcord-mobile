@@ -537,7 +537,8 @@
     <string name="identity_import_text">Enter the password of the file. Leave it empty if the file has none.</string>
     <string name="identity_import_password">Password of the file</string>
     <string name="identity_import_confirm">Tuo</string>
-    <string name="identity_import_wrong">The password is wrong, or this file does not hold an identity.</string>
+    <string name="identity_import_wrong_password">Väärä salasana</string>
+    <string name="identity_import_not_identity">This file does not hold an identity.</string>
     <string name="identity_import_failed">Mumcord could not import this identity.</string>
     <string name="identity_export_title">Vie %1$s</string>
     <string name="identity_export_text">The backup is a .p12 file protected with a password you choose now. You need that password to import it again.</string>

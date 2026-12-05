@@ -133,7 +133,8 @@ final class IdentitiesController {
                 form.saving = false
                 form.password = ""
                 form.problem = switch error {
-                case .invalidInput: .wrongPasswordOrFile
+                case .wrongPassword: .wrongPassword
+                case .invalidInput: .notAnIdentity
                 case .duplicateIdentity: .duplicate
                 default: .failed
                 }

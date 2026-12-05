@@ -568,7 +568,8 @@
     <string name="identity_import_text">Enter the password of the file. Leave it empty if the file has none.</string>
     <string name="identity_import_password">Password of the file</string>
     <string name="identity_import_confirm">Import</string>
-    <string name="identity_import_wrong">The password is wrong, or this file does not hold an identity.</string>
+    <string name="identity_import_wrong_password">Wrong password</string>
+    <string name="identity_import_not_identity">This file does not hold an identity.</string>
     <string name="identity_import_failed">Mumcord could not import this identity.</string>
 
     <string name="identity_export_title">Export %1$s</string>

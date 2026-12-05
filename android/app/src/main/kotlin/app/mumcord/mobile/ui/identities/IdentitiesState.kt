@@ -41,8 +41,10 @@ enum class ImportProblem {
     /** The file could not be read or is far too large for an identity. */
     Unreadable,
 
-    /** The password is wrong or the file holds no identity; the engine cannot tell them apart yet. */
-    WrongPasswordOrFile,
+    WrongPassword,
+
+    /** The file is no `.p12` / `.pfx` identity file. */
+    NotAnIdentity,
     Duplicate,
     Failed,
 }

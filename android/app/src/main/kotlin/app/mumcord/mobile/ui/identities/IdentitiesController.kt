@@ -113,7 +113,8 @@ class IdentitiesController(
                         saving = false,
                         password = "",
                         problem = when (imported.error) {
-                            ConnectionError.InvalidInput -> ImportProblem.WrongPasswordOrFile
+                            ConnectionError.WrongPassword -> ImportProblem.WrongPassword
+                            ConnectionError.InvalidInput -> ImportProblem.NotAnIdentity
                             ConnectionError.DuplicateIdentity -> ImportProblem.Duplicate
                             else -> ImportProblem.Failed
                         },

@@ -898,8 +898,8 @@ class FakeEngine(
 
     /** The file's bytes stand for the certificate: the same file twice is the same identity. */
     override suspend fun importIdentity(data: ByteArray, password: String, label: String?): Identity {
-        // As the bridge: a wrong password and a file without an identity are the same failure.
-        if (password != filePassword) throw BridgeException.InvalidInput("wrong password or no identity")
+        if (data.isEmpty()) throw BridgeException.InvalidInput("no identity")
+        if (password != filePassword) throw BridgeException.WrongPassword("wrong password")
         val fingerprint = data.joinToString("") { "%02x".format(it) }
         if (identities.any { it.fingerprint == fingerprint }) throw BridgeException.DuplicateIdentity("already there")
         return addIdentity(name = label ?: IMPORTED_NAME, label = label, fingerprint = fingerprint)

@@ -537,7 +537,8 @@
     <string name="identity_import_text">Gib das Passwort der Datei ein. Lass es leer, wenn die Datei keines hat.</string>
     <string name="identity_import_password">Passwort der Datei</string>
     <string name="identity_import_confirm">Importieren</string>
-    <string name="identity_import_wrong">Das Passwort ist falsch, oder diese Datei enthält keine Identität.</string>
+    <string name="identity_import_wrong_password">Falsches Passwort</string>
+    <string name="identity_import_not_identity">Diese Datei enthält keine Identität.</string>
     <string name="identity_import_failed">Mumcord konnte diese Identität nicht importieren.</string>
     <string name="identity_export_title">%1$s exportieren</string>
     <string name="identity_export_text">Die Sicherung ist eine .p12-Datei, geschützt mit einem Passwort, das du jetzt wählst. Du brauchst dieses Passwort, um sie wieder zu importieren.</string>

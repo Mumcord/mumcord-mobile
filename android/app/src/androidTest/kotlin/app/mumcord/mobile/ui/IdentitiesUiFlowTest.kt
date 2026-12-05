@@ -414,7 +414,7 @@ class IdentitiesUiFlowTest {
         await { shown(IDENTITY_IMPORT_CONFIRM_TEST_TAG) }
         compose.onNodeWithContentDescription("Password of the file").performTextInput("not it")
         compose.onNodeWithTag(IDENTITY_IMPORT_CONFIRM_TEST_TAG).press()
-        await { fieldError("The password is wrong, or this file does not hold an identity.") }
+        await { fieldError("Wrong password") }
 
         compose.onNodeWithContentDescription("Password of the file").performTextInput(engine.filePassword)
         compose.onNodeWithTag(IDENTITY_IMPORT_CONFIRM_TEST_TAG).press()

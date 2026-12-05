@@ -58,12 +58,20 @@ final class IdentitiesControllerTests: XCTestCase {
         controller.importFile(Data("file".utf8))
         controller.changeImportPassword("wrong")
         controller.confirmImport()
-        await assertEventually { controller.local.sheet == .importFile(ImportForm(problem: .wrongPasswordOrFile)) }
+        await assertEventually { controller.local.sheet == .importFile(ImportForm(problem: .wrongPassword)) }
 
         controller.changeImportPassword("secret")
         controller.confirmImport()
         await assertEventually { controller.local.sheet == nil }
         await assertEventually { self.labels(store) == ["Lea", fakeImportedName] }
+    }
+
+    func testAFileWithoutAnIdentityIsToldApartFromAWrongPassword() async {
+        let (store, controller) = await makeController()
+        controller.importFile(Data())
+        controller.confirmImport()
+        await assertEventually { controller.local.sheet == .importFile(ImportForm(problem: .notAnIdentity)) }
+        XCTAssertEqual(labels(store), ["Lea"])
     }
 
     func testTheSameIdentityIsNotImportedTwice() async {

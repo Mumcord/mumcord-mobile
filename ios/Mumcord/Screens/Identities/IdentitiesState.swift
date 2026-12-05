@@ -33,8 +33,9 @@ struct IdentityDetails: Equatable {
 }
 
 enum ImportProblem: Equatable {
-    /// The password is wrong or the file holds no identity; the engine cannot tell them apart yet.
-    case wrongPasswordOrFile
+    case wrongPassword
+    /// The file is no `.p12` / `.pfx` identity file.
+    case notAnIdentity
     case duplicate
     case failed
 }

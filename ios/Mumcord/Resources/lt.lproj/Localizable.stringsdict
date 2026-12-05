@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Written by scripts/translations.py from Mumcord b258e927e1af (ui/src/locales/lt), i18n/mobile/lt.json and ios/Mumcord/Resources/en.lproj/Localizable.strings. Do not edit by hand. -->
+<!-- Written by scripts/translations.py from Mumcord 1379872124c6 (ui/src/locales/lt), i18n/mobile/lt.json and ios/Mumcord/Resources/en.lproj/Localizable.strings. Do not edit by hand. -->
 <plist version="1.0">
 <dict>
     <key>servers_online</key>

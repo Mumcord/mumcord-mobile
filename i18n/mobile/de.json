@@ -302,7 +302,7 @@
   "identity_create_name_invalid": "Dieser Name kann nicht verwendet werden. Er braucht 1 bis 64 Zeichen.",
   "identity_import_text": "Gib das Passwort der Datei ein. Lass es leer, wenn die Datei keines hat.",
   "identity_import_password": "Passwort der Datei",
-  "identity_import_wrong": "Das Passwort ist falsch, oder diese Datei enthält keine Identität.",
+  "identity_import_not_identity": "Diese Datei enthält keine Identität.",
   "identity_import_failed": "Mumcord konnte diese Identität nicht importieren.",
   "identity_export_text": "Die Sicherung ist eine .p12-Datei, geschützt mit einem Passwort, das du jetzt wählst. Du brauchst dieses Passwort, um sie wieder zu importieren.",
   "identity_export_repeat": "Passwort wiederholen",

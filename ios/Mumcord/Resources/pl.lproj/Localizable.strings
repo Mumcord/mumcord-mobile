@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
-/* Written by scripts/translations.py from Mumcord b258e927e1af (ui/src/locales/pl), i18n/mobile/pl.json and ios/Mumcord/Resources/en.lproj/Localizable.strings. Do not edit by hand. */
+/* Written by scripts/translations.py from Mumcord 1379872124c6 (ui/src/locales/pl), i18n/mobile/pl.json and ios/Mumcord/Resources/en.lproj/Localizable.strings. Do not edit by hand. */
 
 "app_name" = "Mumcord";
 "action_cancel" = "Anuluj";
@@ -469,7 +469,8 @@
 "identity_import_text" = "Enter the password of the file. Leave it empty if the file has none.";
 "identity_import_password" = "Password of the file";
 "identity_import_confirm" = "Importuj";
-"identity_import_wrong" = "The password is wrong, or this file does not hold an identity.";
+"identity_import_wrong_password" = "Błędne hasło";
+"identity_import_not_identity" = "This file does not hold an identity.";
 "identity_import_failed" = "Mumcord could not import this identity.";
 "identity_export_title" = "Eksportuj %1$@";
 "identity_export_text" = "The backup is a .p12 file protected with a password you choose now. You need that password to import it again.";
