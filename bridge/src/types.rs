@@ -162,7 +162,8 @@ pub struct MobileSettings {
 /// language. Saved in the engine's database.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct AppSettings {
-    /// App language as an ISO 639-1 code of one of the 24 languages; `None` follows the phone.
+    /// App language as the desktop's code of one of the 37 languages (`de`, `zh-TW`, `tlh`);
+    /// `None` follows the phone.
     pub language: Option<String>,
     /// Show link previews in chat; the engine then fetches linked pages itself.
     pub link_previews: bool,

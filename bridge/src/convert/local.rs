@@ -14,10 +14,13 @@ use crate::types::{
     AppSettings, DefaultOutput, DirectConnections, Identity, MobileSettings, PublicServer,
 };
 
-/// The 24 languages of the desktop translations (the official EU languages), ISO 639-1.
-const LANGUAGES: [&str; 24] = [
-    "bg", "cs", "da", "de", "el", "en", "es", "et", "fi", "fr", "ga", "hr", "hu", "it", "lt", "lv",
-    "mt", "nl", "pl", "pt", "ro", "sk", "sl", "sv",
+/// The 37 languages of the desktop translations under the desktop's codes: ISO 639-1, but for
+/// Klingon (`tlh`) and Traditional Chinese as written in Hong Kong and in Taiwan (`zh-HK`,
+/// `zh-TW`).
+const LANGUAGES: [&str; 37] = [
+    "bg", "bs", "cs", "da", "de", "el", "en", "es", "et", "fi", "fr", "ga", "hi", "hr", "hu", "is",
+    "it", "ja", "ko", "lt", "lv", "mt", "nb", "nl", "pl", "pt", "ro", "sk", "sl", "sr", "sv",
+    "tlh", "tr", "uk", "zh", "zh-HK", "zh-TW",
 ];
 
 pub(crate) fn identity(view: IdentityView) -> Identity {
@@ -201,6 +204,8 @@ mod tests {
                 direct_connections: DirectConnections::Refused,
                 ..app(None)
             },
+            app(Some("tlh")),
+            app(Some("zh-TW")),
         ] {
             let stored = store_app_settings(settings.clone(), saved.clone()).expect("store");
             assert_eq!(app_settings(&stored), settings);
@@ -235,7 +240,7 @@ mod tests {
 
     #[test]
     fn unknown_languages_are_refused() {
-        for language in ["xx", "DE", "de-AT", ""] {
+        for language in ["xx", "DE", "de-AT", "zh-CN", "zh-Hant", ""] {
             let refused = store_app_settings(app(Some(language)), Settings::default());
             assert!(
                 matches!(refused, Err(BridgeError::InvalidInput { .. })),
