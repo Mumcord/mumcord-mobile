@@ -40,7 +40,8 @@ func chatMessage(
         blocked: false,
         mentionsMe: false,
         content: content,
-        quote: ReplyQuote(name: senderName, snippet: "")
+        quote: ReplyQuote(name: senderName, snippet: ""),
+        edit: .notOffered
     )
 }
 

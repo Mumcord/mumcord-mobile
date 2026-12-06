@@ -102,8 +102,10 @@ extension SessionState {
             next.themes = settings
         // Messages and unread counts go to `ChatStore` and never reach this state. The rest
         // belongs to the Messages tab.
-        case .chatMessageReceived, .chatUnreadChanged, .chatNotification, .messageRequestsChanged,
-             .blockedPeopleChanged:
+        // An edited or deleted message (`chatMessageChanged`) is not shown on iOS yet; see
+        // docs/ios-backlog.md.
+        case .chatMessageReceived, .chatMessageChanged, .chatUnreadChanged, .chatNotification,
+             .messageRequestsChanged, .blockedPeopleChanged:
             break
         case .streamsChanged(let streams):
             next.streams = streams
