@@ -156,9 +156,10 @@ notice points to the APK on GitHub; iOS updates through TestFlight, so the notic
 not apply. Opt-in crash reports exist on Android but are not in the iOS backlog. Both are
 decided by the specification before this step starts; unclear points go to the product manager.
 
-Decided (decision D-9, 2026-12-06): iOS gets both in the first version. Built (crash reports): see
-the backlog's "State when paused" for what exists and the differences from Android. The About
-screen and the update notice are still open.
+Decided (decision D-9, 2026-12-06): iOS gets both in the first version. Built: the crash reports,
+the About screen with the licences, and the update notice that opens the TestFlight page (see the
+backlog's "State when paused" for what exists and the differences from Android). Step 8 is done;
+the TestFlight page itself is set with TestFlight (10.3).
 
 ### 9 and 10 – iPad and accessibility
 

@@ -350,9 +350,8 @@ check the report of the next start: kind "foreign", no name, no address, no fold
 
 **Note for the maintainer: intended differences from Android.**
 
-- The list is reached from More → Crash reports (on the connected More tab and on the server
-  list's More screen), because iOS has no About screen yet; on Android it is More → About → Crash
-  reports. Its back button says "Back to More". Once About exists on iOS, the row moves there.
+- (No longer a difference: the list is under More → About → Crash reports, as on Android, since
+  the About screen exists; see below.)
 - "Shared: … your phone's system details (such as the iOS version and processor)" names iOS and
   leaves out memory, which the engine does not collect on iOS; the text therefore stays English
   in every language until it is translated (`crash_upload_shared`).
@@ -363,6 +362,40 @@ check the report of the next start: kind "foreign", no name, no address, no fold
   never read.
 - The debug action `-mumcordCrash swift|exception` (debug builds only) ends the app on purpose;
   Android has none.
+
+About Mumcord and the update notice (the rest of step 8, FR-5.100, FR-5.102, AC-5.39, decision
+D-9, mirroring Android commit `423bf93`): built and checked in the simulator. More → About Mumcord
+(with the app version on its row) names the app version and the engine version of the bridge
+(`engineVersion()`), opens the source code of exactly this version (`/tree/vX.Y.Z` for a release
+build, the repository otherwise), the third-party licences and the crash reports, and says what
+the app contacts besides the servers. The licences are `THIRD_PARTY_NOTICES.txt` in the app: a
+build phase in `project.yml` copies the file named by `MUMCORD_NOTICES_FILE`, else the
+hand-written `THIRD_PARTY_NOTICES` of the repository with a note, as Android's development
+builds do. The update check (`ios/Mumcord/Update`) is Android's: when the app comes to the front,
+at most once a day, only with Settings → Updates → "Check for updates" on (the engine setting
+`update_check`, default on) and never in a debug build or a build whose version is no `X.Y.Z`;
+it asks `api.github.com/repos/Mumcord/mumcord-mobile/releases/latest` with nothing but the request
+itself (no cookies, no cache, no redirects followed, the answer cut off at 256 KiB, read as strict
+JSON; only a published final `vX.Y.Z` release with the expected page counts); a failure counts as
+the day's check and is logged by its kind only. What it found, when it last asked and the closed
+version live in `UserDefaults`. The notice "Version X is available." stands on the server list
+(below the crash notice) and at the top of About. Unit tests `UpdateRulesTests`,
+`LatestReleaseTests`, `UpdateCheckerTests`, `AboutControllerTests`; UI tests `AboutFlowUITests`
+(against `FakeReleaseSource`; GitHub is never asked); screenshots `ios-about-*`.
+
+**Note for the maintainer: intended differences from Android (About and update notice).**
+
+- The notice only says "Version X is available." (FR-5.102): iOS cannot install what a release
+  carries. Its action is "Open TestFlight" (iOS only, English in every language until it is
+  translated) instead of "Download", and it has no second line about the browser.
+- The TestFlight page comes from the build setting `MUMCORD_TESTFLIGHT_URL` (`project.yml`, empty
+  by default; only an `https` address counts), carried into the app as the Info.plist key
+  `MumcordTestFlightURL`. While it is empty the notice has only "Not now". The release build
+  must set it once TestFlight is set up (10.3); a debug launch takes `-mumcordTestFlight <url>`.
+- The update check compares with the tags of the mobile repository, which Android and iOS share:
+  a release tagged before its iOS build is in TestFlight is announced on iOS too.
+- There is no iOS release workflow yet that generates the complete notices (Rust crates and the
+  app's libraries); until 10.3 every iOS build carries the hand-written part with the note.
 
 ## Open tasks
 
@@ -388,8 +421,9 @@ for every iOS feature: the end-to-end half against the local test server (plan s
 
 ### 10.3 Release: TestFlight and About screen (FR-5.102)
 
-Signed build on a macOS runner, TestFlight upload, About screen with engine version and
-licences. Needs the Apple Developer account's signing certificate, provisioning profile and an
+Signed build on a macOS runner, TestFlight upload (the About screen with engine version and
+licences exists; the release build sets `MUMCORD_TESTFLIGHT_URL` for the update notice and
+`MUMCORD_NOTICES_FILE` for the complete notices). Needs the Apple Developer account's signing certificate, provisioning profile and an
 App Store Connect API key as GitHub secrets in a protected environment (like
 `android-release`), created by the product manager. CI so far only builds and tests the
 simulator app; linking for a real device is first proven here.
