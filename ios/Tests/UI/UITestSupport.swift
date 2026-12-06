@@ -515,3 +515,15 @@ extension XCTestCase {
         return "switch \(before) -> \(String(describing: toggle.value))"
     }
 }
+
+extension XCTestCase {
+    /// From a More screen: About Mumcord, then its saved crash reports (FR-5.100, FR-5.103).
+    func openCrashReports(in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        let about = app.element("more-about")
+        reveal(about, in: app, file: file, line: line)
+        about.tapCenter()
+        let reports = app.element("about-crash-reports")
+        reveal(reports, in: app, file: file, line: line)
+        reports.tapCenter()
+    }
+}

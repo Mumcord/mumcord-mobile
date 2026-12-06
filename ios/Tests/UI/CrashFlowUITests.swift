@@ -47,7 +47,7 @@ final class CrashFlowUITests: XCTestCase {
 
         // The list marks the report as sent.
         tapWhenReady(app.element("server-settings"))
-        tapWhenReady(app.element("more-crash-reports"))
+        openCrashReports(in: app)
         expectAppears(app.row("crash-report-row", containing: "App error · v0.8.0 · Uploaded"))
     }
 
@@ -62,7 +62,7 @@ final class CrashFlowUITests: XCTestCase {
         expectGone(app.element("crash-notice"))
 
         tapWhenReady(app.element("server-settings"))
-        tapWhenReady(app.element("more-crash-reports"))
+        openCrashReports(in: app)
         expectAppears(app.row("crash-report-row", containing: "App error · v0.8.0"))
         XCTAssertFalse(app.row("crash-report-row", containing: "App error · v0.8.0 · Uploaded").exists, "nothing was sent")
     }
@@ -85,14 +85,12 @@ final class CrashFlowUITests: XCTestCase {
         XCTAssertFalse(app.element("crash-notice").exists)
     }
 
-    func testSavedReportsAreListedOnTheMoreTabAndDeleted() {
+    func testSavedReportsAreListedUnderAboutAndDeleted() {
         let app = launchApp("servers,voice-server,crashes-seen")
         tapWhenReady(app.element("Connect to Nordlicht"))
         expectAppears(app.row("person-row", containing: "Jonas"))
         tapWhenReady(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "More")).firstMatch)
-        let row = app.element("more-crash-reports")
-        reveal(row, in: app)
-        row.tapCenter()
+        openCrashReports(in: app)
         expectAppears(app.element("crash-reports"))
         // The system ending the app is not listed: two of the three reports.
         expectAppears(app.row("crash-report-row", containing: "App error"))
@@ -112,6 +110,7 @@ final class CrashFlowUITests: XCTestCase {
         expectAppears(app.element(containing: "1 report will be removed from this phone."))
         tapWhenReady(app.element("crash-delete-confirm"))
         expectAppears(app.element(containing: "No crash reports"))
+        tapWhenReady(app.element("Back to About"))
         tapWhenReady(app.element("Back to More"))
         expectAppears(app.element("more-disconnect"))
     }
@@ -139,7 +138,7 @@ final class CrashFlowUITests: XCTestCase {
             app.element("crash-notice-dismiss").tapCenter()
         }
         tapWhenReady(app.element("server-settings"))
-        tapWhenReady(app.element("more-crash-reports"))
+        openCrashReports(in: app)
         let deleteAll = app.element("crash-delete-all")
         if deleteAll.waitForExistence(timeout: 3) {
             reveal(deleteAll, in: app)
@@ -192,7 +191,7 @@ final class CrashFlowUITests: XCTestCase {
         tapWhenReady(app.element("crash-upload-cancel"))
         tapWhenReady(app.element("crash-notice-dismiss"))
         tapWhenReady(app.element("server-settings"))
-        tapWhenReady(app.element("more-crash-reports"))
+        openCrashReports(in: app)
         expectAppears(app.element("crash-report-row"))
         XCTAssertEqual(
             app.descendants(matching: .any).matching(identifier: "crash-report-row").count, 1,

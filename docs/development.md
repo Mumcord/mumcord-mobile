@@ -509,9 +509,10 @@ about nine minutes of tests each, so that no CI job takes more than about fiftee
 | `camera-screens` | camera sharing screenshots, large text screenshots |
 | `moderation` | moderation flow, activity log flow, the server list's settings icon flow |
 | `crash-reports` | crash reports flow (two runs end the app on purpose) and its screenshots |
+| `about-update` | About and update notice flow and their screenshots |
 | `tablet` | the two-column iPad layout: its flow, its screenshots and its accessibility, on an iPad simulator ("iPad Air 11-inch (M3)", the size of the tablet mockups, else the newest iPad; created when there is none) |
 
-The organisation runs five macOS jobs at a time, so the sixteen groups run in about three rounds
+The organisation runs five macOS jobs at a time, so the seventeen groups run in about four rounds
 after the build. Fewer, longer groups would end about as late (the same test minutes on the same
 five runners, and each group adds about five minutes of start-up), but report a failure later
 and make a rerun of a failed group cost more; more groups would only add start-up time.

@@ -23,7 +23,7 @@ final class CrashScreenshotUITests: XCTestCase {
     /// The crash list, reached through the server list's settings icon.
     private func openList(_ app: XCUIApplication) {
         tapWhenReady(app.element("server-settings"))
-        tapWhenReady(app.element("more-crash-reports"))
+        openCrashReports(in: app)
         expectAppears(app.element("crash-report-row"))
     }
 
@@ -67,7 +67,7 @@ final class CrashScreenshotUITests: XCTestCase {
     private func empty(theme: String) {
         let app = launch("plain", theme: theme)
         tapWhenReady(app.element("server-settings"))
-        tapWhenReady(app.element("more-crash-reports"))
+        openCrashReports(in: app)
         expectAppears(app.element(containing: "No crash reports"))
         capture(app, "empty", theme: theme)
     }

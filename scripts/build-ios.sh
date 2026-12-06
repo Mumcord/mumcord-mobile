@@ -77,7 +77,7 @@ die() { printf 'error: %s\n' "$*" >&2; exit 1; }
 # start first.
 TEST_GROUPS=(core themes-language settings-output identities-screens camera-streams moderation-screens
   messages-screens messages-chat app-screens profile-screens voice-screens identities-accessibility
-  camera-screens moderation crash-reports tablet)
+  camera-screens moderation crash-reports about-update tablet)
 group_tests() {
   case "$1" in
     core)
@@ -115,6 +115,8 @@ group_tests() {
         MumcordUITests/ServerListMoreFlowUITests ;;
     crash-reports)
       printf '%s\n' MumcordUITests/CrashFlowUITests MumcordUITests/CrashScreenshotUITests ;;
+    about-update)
+      printf '%s\n' MumcordUITests/AboutFlowUITests MumcordUITests/AboutScreenshotUITests ;;
     tablet)
       printf '%s\n' MumcordUITests/TabletFlowUITests MumcordUITests/TabletScreenshotUITests \
         MumcordUITests/TabletAccessibilityUITests ;;
