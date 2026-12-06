@@ -39,6 +39,23 @@ final class StringsPluralTests: XCTestCase {
         XCTAssertEqual(try plural("pl", "channels_people_count", count: 22, 22), "22 osoby")
     }
 
+    /// Ukrainian has the forms of Polish, but 21, 31 … take the form for one.
+    func testUkrainianPicksAmongItsForms() throws {
+        XCTAssertEqual(try plural("uk", "channels_people_count", count: 1, 1), "1 людина")
+        XCTAssertEqual(try plural("uk", "channels_people_count", count: 3, 3), "3 людини")
+        XCTAssertEqual(try plural("uk", "channels_people_count", count: 5, 5), "5 людей")
+        XCTAssertEqual(try plural("uk", "channels_people_count", count: 21, 21), "21 людина")
+    }
+
+    /// Japanese, Korean, Chinese and Klingon have one form for every number.
+    func testALanguageWithOneFormUsesItForEveryNumber() throws {
+        XCTAssertEqual(try plural("ja", "channels_people_count", count: 1, 1), "1人")
+        XCTAssertEqual(try plural("ja", "channels_people_count", count: 2, 2), "2人")
+        XCTAssertEqual(try plural("zh-Hant", "channels_people_count", count: 1, 1), "1 人")
+        XCTAssertEqual(try plural("tlh", "channels_people_count", count: 1, 1), "1 nuv")
+        XCTAssertEqual(try plural("tlh", "channels_people_count", count: 5, 5), "5 nuv")
+    }
+
     /// The form follows the number passed as the count, not the first argument, and the other
     /// arguments stay in place.
     func testTheCountIsApartFromTheArguments() throws {
