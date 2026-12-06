@@ -29,6 +29,9 @@ final class VideoLayerViewTests: XCTestCase {
 
     func testNothingIsTakenOnceTheAppResignsActive() async throws {
         let (window, view) = try shownView()
+        // On a slow CI simulator the test host is not always active yet when the test starts, and
+        // an inactive app draws nothing. Start from an active app, which is what this test is about.
+        NotificationCenter.default.post(name: UIApplication.didBecomeActiveNotification, object: nil)
         await assertEventually("the waiting picture is taken at once") { self.frames.acquired > 0 }
 
         NotificationCenter.default.post(name: UIApplication.willResignActiveNotification, object: nil)
