@@ -107,11 +107,14 @@ private let accentEdge: CGFloat = 3
 private let quoteNameMaxWidth: CGFloat = 120
 private let pillHeight: CGFloat = 32
 private let gifStarSize: CGFloat = 28
+private let messageMoreSize: CGFloat = 28
 
 /// Chat message (`.msg`) with free `content` under the author line: text runs, a reply quote,
 /// images. With `showHeader` off the message continues the one above it: no avatar and no
 /// author line, the content stays in the same column. `highlighted` is the tinted row with the
-/// accent edge of a message that mentions the user (`.msg.is-mention`).
+/// accent edge of a message that mentions the user (`.msg.is-mention`). `edited` is the marker
+/// after the time of a message whose text was changed ("(edited)"). With `reservesMore` the
+/// content leaves room at its end for `MumcordMessageMoreButton`, laid over the row.
 struct MumcordMessage<Content: View>: View {
     private let author: String
     private let time: String
@@ -119,6 +122,8 @@ struct MumcordMessage<Content: View>: View {
     private let colorSlot: Int
     private let showHeader: Bool
     private let highlighted: Bool
+    private let edited: String?
+    private let reservesMore: Bool
     private let content: Content
     @Environment(\.mumcordTheme) private var theme
 
@@ -129,6 +134,8 @@ struct MumcordMessage<Content: View>: View {
         colorSlot: Int,
         showHeader: Bool = true,
         highlighted: Bool = false,
+        edited: String? = nil,
+        reservesMore: Bool = false,
         @ViewBuilder content: () -> Content
     ) {
         self.author = author
@@ -137,6 +144,8 @@ struct MumcordMessage<Content: View>: View {
         self.colorSlot = colorSlot
         self.showHeader = showHeader
         self.highlighted = highlighted
+        self.edited = edited
+        self.reservesMore = reservesMore
         self.content = content()
     }
 
@@ -156,11 +165,18 @@ struct MumcordMessage<Content: View>: View {
                         LineText(author, style: .bodyStrong, color: colors.text)
                         LineText(time, style: .caption, color: colors.textMuted)
                             .layoutPriority(1)
+                        if let edited {
+                            LineText(edited, style: .caption, color: colors.textMuted)
+                                .layoutPriority(1)
+                        }
                     }
                 }
                 content
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            if reservesMore {
+                Color.clear.frame(width: messageMoreSize, height: 1)
+            }
         }
         // The highlighted row is 8 pt wider on both sides; the others line up with it.
         .padding(.horizontal, MumcordSpace.s2)
@@ -172,6 +188,49 @@ struct MumcordMessage<Content: View>: View {
                     .clipShape(shape)
             }
         }
+    }
+}
+
+/// The small "more" button at the end of a message that opens its actions, so they are not
+/// reachable by holding the message alone. Drawn small, so the text keeps its width; the area
+/// that takes the touch is the full 44 pt around it. Laid over the top end of a
+/// `MumcordMessage` with `reservesMore`.
+struct MumcordMessageMoreButton: View {
+    let label: String
+    let action: () -> Void
+    @Environment(\.mumcordTheme) private var theme
+
+    var body: some View {
+        Button(action: action) {
+            MumcordIcon(icon: MumcordIcons.more, label: nil, tint: theme.colors.textMuted, size: MumcordSize.iconSm)
+                .frame(width: messageMoreSize, height: messageMoreSize)
+                .frame(width: MumcordSize.touchTargetIos, height: MumcordSize.touchTargetIos)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
+        // The 44 pt reach past the row's end into its margin, where the drawn button sits.
+        .padding(.trailing, MumcordSpace.s2 - (MumcordSize.touchTargetIos - messageMoreSize) / 2)
+        .padding(.top, -(MumcordSize.touchTargetIos - messageMoreSize) / 2)
+    }
+}
+
+/// What stands in place of a deleted message: a bin and `text` ("Message deleted") in italics
+/// and the muted colour, so it does not rely on colour alone.
+struct MumcordDeletedMessage: View {
+    let text: String
+    @Environment(\.mumcordTheme) private var theme
+    @ScaledMetric(relativeTo: .body) private var scale: CGFloat = 1
+
+    var body: some View {
+        let colors = theme.colors
+        HStack(spacing: MumcordSpace.s2) {
+            MumcordIcon(icon: MumcordIcons.trash, label: nil, tint: colors.textMuted, size: MumcordSize.iconSm)
+            Text(text)
+                .font(Font(MumcordFonts.slanted(MumcordFonts.font(.body, scale: scale))))
+                .foregroundStyle(colors.textMuted)
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -195,11 +254,14 @@ struct MumcordDaySeparator: View {
 }
 
 /// The quoted original above a reply (`.quote`): who wrote it and one line of it, with the
-/// accent edge. Both texts are plain.
+/// accent edge. Both texts are plain. `italic` is for words that are not the original's own,
+/// such as "Message deleted".
 struct MumcordReplyQuote: View {
     let name: String
     let text: String
+    var italic = false
     @Environment(\.mumcordTheme) private var theme
+    @ScaledMetric(relativeTo: .body) private var scale: CGFloat = 1
 
     var body: some View {
         let colors = theme.colors
@@ -209,7 +271,14 @@ struct MumcordReplyQuote: View {
                 .frame(maxWidth: quoteNameMaxWidth, alignment: .leading)
                 .fixedSize(horizontal: true, vertical: false)
                 .layoutPriority(1)
-            LineText(text, style: .small, color: colors.textSecondary)
+            if italic {
+                Text(text)
+                    .font(Font(MumcordFonts.slanted(MumcordFonts.font(.small, scale: scale))))
+                    .foregroundStyle(colors.textSecondary)
+                    .lineLimit(1)
+            } else {
+                LineText(text, style: .small, color: colors.textSecondary)
+            }
         }
         .padding(EdgeInsets(top: 6, leading: 10 + accentEdge, bottom: 6, trailing: 10))
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -263,6 +332,47 @@ struct MumcordReplyBar: View {
         }
         .padding(.leading, MumcordSpace.s4)
         .padding(.trailing, MumcordSpace.s1)
+        .background(colors.bgElevated)
+        .overlay(alignment: .leading) { colors.accent.frame(width: accentEdge) }
+    }
+}
+
+/// The bar above the input bar while an own message is being edited: `title` ("Editing
+/// message"), one line of the message as it was, and the two ways out, `cancelText` and
+/// `saveText`. The message field below holds the text.
+struct MumcordEditBar: View {
+    let title: String
+    let text: String
+    let cancelText: String
+    let cancelLabel: String
+    let saveText: String
+    let saveLabel: String
+    var saveEnabled = true
+    let onCancel: () -> Void
+    let onSave: () -> Void
+    @Environment(\.mumcordTheme) private var theme
+
+    var body: some View {
+        let colors = theme.colors
+        HStack(spacing: MumcordSpace.s2) {
+            MumcordIcon(icon: MumcordIcons.edit, label: nil, tint: colors.textSecondary, size: MumcordSize.iconSm)
+            VStack(alignment: .leading, spacing: 0) {
+                LineText(title, style: .smallStrong, color: colors.text)
+                LineText(text, style: .small, color: colors.textSecondary)
+            }
+            .padding(.vertical, MumcordSpace.s2)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityElement(children: .combine)
+            MumcordButton(text: cancelText, style: .ghost, small: true, action: onCancel)
+                .accessibilityLabel(cancelLabel)
+                .accessibilityIdentifier("chat-edit-cancel")
+            MumcordButton(text: saveText, small: true, icon: MumcordIcons.check, action: onSave)
+                .disabled(!saveEnabled)
+                .accessibilityLabel(saveLabel)
+                .accessibilityIdentifier("chat-edit-save")
+        }
+        .padding(.leading, MumcordSpace.s4)
+        .padding(.trailing, MumcordSpace.s2)
         .background(colors.bgElevated)
         .overlay(alignment: .leading) { colors.accent.frame(width: accentEdge) }
     }
