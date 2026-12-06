@@ -131,11 +131,29 @@ extension XCTestCase {
         }
     }
 
-    /// Waits for the field, taps it so it has the focus, and types.
+    /// Waits for the field, taps it so it has the focus, and types. A text that ends in "\n"
+    /// is typed without it, and Return follows once the field shows the text: typed in one go,
+    /// the last characters and Return reached the app within one frame on a slow machine, and
+    /// the field then kept the text of the frame before (seen on GitHub's macOS runners as
+    /// "Spam lin" for "Spam links").
     func typeText(_ text: String, into field: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
         expectAppears(field, file: file, line: line)
         field.tapCenter()
-        field.typeText(text)
+        guard text.hasSuffix("\n") else {
+            field.typeText(text)
+            return
+        }
+        let typed = String(text.dropLast())
+        field.typeText(typed)
+        let deadline = Date().addingTimeInterval(10)
+        while (field.value as? String)?.hasSuffix(typed) != true {
+            guard Date() < deadline else {
+                XCTFail("the field does not show what was typed: \(String(describing: field.value))", file: file, line: line)
+                return
+            }
+            Thread.sleep(forTimeInterval: 0.1)
+        }
+        field.typeText("\n")
     }
 
     /// Like `typeText`, but removes what the field holds first. Deleting a few keys too many is
