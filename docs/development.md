@@ -189,7 +189,10 @@ e2e/run.sh
 It builds the app and the tests, starts the test server and the emulator (without a window),
 installs the app afresh, runs the tests, and stops the server and the emulator again. A run
 takes about ten minutes once everything is built (the first build takes several minutes);
-`E2E_SCENARIO=<part of a test name>` runs only the matching scenarios. If an
+`E2E_SCENARIO=<part of a test name>` runs only the matching scenarios, `E2E_SHARD=<k>/<n>` only
+the k-th of n shares of them (CI runs three shares on three emulators; `E2E_LIST=1` prints the
+scenarios a run would take), and `E2E_BUILD=only` / `E2E_BUILD=skip` build once and run from that
+build later (see the top of `e2e/run.sh`). If an
 emulator is already running, the script uses it and leaves it running. The result is
 `e2e: PASSED` or `e2e: FAILED: …` and a matching exit code. The logs are in `e2e/build/`: the
 test output (`instrument.txt`), the device log (`logcat.txt`), the emulator log, what the other
@@ -376,30 +379,62 @@ only.
 
 ## Continuous integration
 
-`.github/workflows/ci-android.yml` runs on pull requests and on `main` whenever the Android
-app, the bridge, the end-to-end tests, the scripts or the pinned versions change. It has two
-jobs on GitHub's Linux runners, both using `scripts/setup-android.sh`, so CI builds with exactly
-the versions listed above:
+Every workflow runs only for the files it uses, and a pull request's checks run only for what it
+changes:
+
+| Change | Android | iOS | Rust | Shell lint | Release test build |
+| --- | --- | --- | --- | --- | --- |
+| docs, `*.md`, store graphics, `design/icon/` (source art) | – | – | – | – | – |
+| `scripts/setup-android.sh` | first job | – | – | ✓ | – |
+| `scripts/build-ios.sh` | – | all | – | ✓ | – |
+| release scripts (`scripts/sign-*.sh`, `release-*.sh`, …) | – | – | – | ✓ if `.sh` | ✓ |
+| `e2e/` | end-to-end tests | – | ✓ for its crates | ✓ if `.sh` | – |
+| translations (`i18n/`, `scripts/translations.py`) | first job | "Test groups" | – | – | – |
+| `android/` | all | – | – | – | some files |
+| `ios/` | – | all | – | – | – |
+| `bridge/`, `Cargo.*`, `engine.lock.toml`, `rust-toolchain.toml` | all | all | ✓ | – | – |
+| `design/tokens.json`, `design/icons.json`, `design/fonts/` | all | all | ✓ for `tokens.json` | – | – |
+
+A newer commit of a pull request cancels the runs of the commit before it, and the runs of a
+pull request still going when it is merged or closed are cancelled
+(`.github/workflows/cancel-closed.yml`). Pushes to `main`, tags and the release workflow are never
+cancelled. Caches are saved only by pushes to `main` and `feat/first-version` and restored by
+pull requests: a cache saved by a pull request is visible to that pull request alone, and the
+repository's 10 GB hold about one full set. A push to `feat/first-version` therefore only builds
+(it refreshes the caches); the tests of that branch run in its pull request into `main`.
+
+`.github/workflows/ci-android.yml` runs on GitHub's Linux runners, every job using
+`scripts/setup-android.sh`, so CI builds with exactly the versions listed above:
 
 - **Lint, test and build:** checks the translations (see "Translations"), then
   `./gradlew lint test assembleDebug` with the toolchain installed by
   `scripts/setup-android.sh --no-emulator`. The debug APK and the lint reports are attached to
   the run as artifacts.
-- **Emulator tests:** boots the `mumcord-test` emulator, runs
-  `./gradlew connectedDebugAndroidTest` and then `e2e/run.sh` against the test server in Docker
-  (also when an instrumented test failed, so one run shows everything that is broken). The
-  contents of `e2e/build/`, the device log of the instrumented tests among them, and the test
-  reports are attached to the run as `emulator-test-logs`, also when it fails. The end-to-end
-  step keeps each scenario's device log in `e2e/build/evidence/` (`E2E_EVIDENCE_DIR`), with the
-  test server's password and the transfer codes removed. Its summary table (one row per
-  scenario, retries marked) is the run's job summary, and every retry is also a warning on the
-  run. A green run of this job takes 35 to 50 minutes, of which the end-to-end tests take about
-  20; it runs on every push to a pull request, and by hand with "Run workflow" (it has a
-  `workflow_dispatch` trigger).
+- **Build for the end-to-end tests:** builds the app, the test APK and the other people of the
+  end-to-end tests once (`E2E_BUILD=only e2e/run.sh`) and hands them to the three end-to-end jobs
+  as the artifact `e2e-build`.
+- **Instrumented tests:** boots the `mumcord-test` emulator and runs
+  `./gradlew connectedDebugAndroidTest` (Gradle builds the APKs it installs itself). The device
+  log and the test reports are attached as `instrumented-test-logs`. About 20 minutes.
+- **End-to-end tests 1/3 to 3/3:** three emulators, each with its own test server in Docker,
+  each running a third of the scenarios (`E2E_SHARD`, `E2E_BUILD=skip`) from the shared build.
+  The contents of `e2e/build/` are attached as `e2e-logs-<share>`, also when a job fails; each
+  scenario's device log is in `e2e/build/evidence/` (`E2E_EVIDENCE_DIR`), with the test server's
+  password and the transfer codes removed. The summary table (one row per scenario, retries
+  marked) is the job summary, and every retry is also a warning on the run. About 20 minutes
+  each, after the build.
+- **Android:** passes when every job above passed or was not needed for the change; the one name
+  for branch protection.
+
+A change to the emulator part of `scripts/setup-android.sh` runs only the first job; start the
+workflow by hand ("Run workflow", it has a `workflow_dispatch` trigger) to try it in the
+emulator jobs too.
 
 The Rust build, the Gradle downloads, the toolchain and the video codecs are cached between
-runs. The emulator
-and its image are not (they are several GB) and are downloaded on every run.
+runs. The emulator and its image are not (they are several GB) and are downloaded on every run.
+
+`.github/workflows/ci-scripts.yml` checks the shell scripts a pull request changes with
+`bash -n` and a pinned ShellCheck release (warnings and errors).
 
 `.github/workflows/release.yml` builds the signed release APK for a version tag, and a test
 release with a throwaway key on pull requests that change the release pipeline; see
@@ -454,24 +489,37 @@ bridge, the app and the tests once (`--build-for-testing`) and uploads the test 
 and runs `--test-without-building <group>` on a fresh simulator. The job `iOS` needs all parts
 and is the one name for branch protection.
 
-The test groups are the list `group_tests` in `scripts/build-ios.sh`, balanced by run time:
+The test groups are the list `group_tests` in `scripts/build-ios.sh`, balanced by run time to
+about nine minutes of tests each, so that no CI job takes more than about fifteen minutes:
 
 | Group | Tests |
 | --- | --- |
-| `app-screens` | app screenshots, design reference, launch test, public server browser flow and its screenshots |
 | `core` | all unit tests (`MumcordTests`), app flow, voice flow |
-| `voice-chat-screens` | voice screenshots, chat screenshots, camera sharing flow and its screenshots |
-| `chat-flow` | chat flow, session-ended notice, moderation flow and its screenshots, activity log flow |
-| `messages` | messages flow, messages screenshots, streams flow and its screenshots |
-| `output-settings` | audio output flow, settings and "disconnect when alone" flow, their screenshots and those of More and the activity log |
-| `identities` | identities and "Scan from desktop app" flow, the server list's settings icon, the app in German, their screenshots |
-| `tablet` | the two-column iPad layout: its flow and its screenshots, on an iPad simulator ("iPad Air 11-inch (M3)", the size of the tablet mockups, else the newest iPad; created when there is none) |
+| `themes-language` | profile and themes flow, the app in German (flow and screenshots) |
+| `settings-output` | More screenshots, settings and "disconnect when alone" flow, audio output flow |
+| `identities-screens` | identities and "Scan from desktop app" screenshots, session-ended notice |
+| `camera-streams` | camera sharing flow, streams flow, public server browser flow |
+| `moderation-screens` | moderation screenshots, chat screenshots |
+| `messages-screens` | messages screenshots, public server browser screenshots |
+| `messages-chat` | messages flow, chat flow |
+| `app-screens` | app screenshots, design reference, launch test, the server list's settings icon screenshots |
+| `profile-screens` | profile and themes screenshots, phone screenshots |
+| `voice-screens` | voice screenshots, streams screenshots |
+| `identities-accessibility` | identities and "Scan from desktop app" flow, accessibility |
+| `camera-screens` | camera sharing screenshots, large text screenshots |
+| `moderation` | moderation flow, activity log flow, the server list's settings icon flow |
+| `tablet` | the two-column iPad layout: its flow, its screenshots and its accessibility, on an iPad simulator ("iPad Air 11-inch (M3)", the size of the tablet mockups, else the newest iPad; created when there is none) |
+
+The organisation runs five macOS jobs at a time, so the fifteen groups run in about three rounds
+after the build. Fewer, longer groups would end about as late (the same test minutes on the same
+five runners, and each group adds about five minutes of start-up), but report a failure later
+and make a rerun of a failed group cost more; more groups would only add start-up time.
 
 Before its tests each group starts the app once in the simulator and ends it again (about 20
 seconds), so the first UI test does not pay for the first start of the app in a cold simulator.
 
-Each group costs about five minutes of simulator start-up on top of its tests, so add a group
-only when the longest one exceeds the others by more than that.
+Each group costs about five minutes of runner and simulator start-up on top of its tests, so add
+a group only when the longest one grows past about ten minutes of tests.
 
 To add a UI test class, put it in `ios/Tests/UI` and add `MumcordUITests/<ClassName>` to the group
 with the shortest run time (see the Actions run) in `group_tests`; nothing else changes, the CI matrix is generated
