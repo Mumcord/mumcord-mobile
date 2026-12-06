@@ -1,11 +1,13 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-"""Writes the third-party notices of an Android release.
+"""Writes the third-party notices of an Android or iOS release.
 
-The file has three parts: THIRD_PARTY_NOTICES of the repository (fonts, icons and the C
-libraries built by scripts/build-codecs.sh, written by hand), the Rust crates of the engine
-library (cargo-about), and the Android libraries of the APK (the SBOM of the CycloneDX Gradle
-plugin, with the licence texts of their POM files). Each licence text is printed once, after
-the list of the components it covers. Run by scripts/generate-notices.sh.
+The file has these parts: THIRD_PARTY_NOTICES of the repository (fonts, icons and the C
+libraries built by scripts/build-codecs.sh, written by hand), the full texts of the font
+licences, the Rust crates of the engine library (cargo-about, for the platform's target), and
+on Android the libraries of the APK (the SBOM of the CycloneDX Gradle plugin, with the licence
+texts of their POM files). The iOS app has no third-party code besides these: no Swift packages
+and nothing vendored (ios/project.yml). Each licence text is printed once, after the list of
+the components it covers. Run by scripts/generate-notices.sh.
 
 Licence policy: a Rust crate must have a licence accepted in about.toml, or cargo-about fails.
 An Android library must have only accepted licences too, or this script fails, unless it is
@@ -112,29 +114,52 @@ def section(title, intro, groups):
     return out
 
 
+def font_groups(specs):
+    """(licence id, name, text, users) per font, from "<font name>=<path of its OFL.txt>": each
+    OFL.txt starts with the font's own copyright line, so every font keeps its own copy."""
+    groups = []
+    for spec in specs:
+        font, path = spec.split("=", 1)
+        with open(path, encoding="utf-8") as file:
+            groups.append(("OFL-1.1", "SIL Open Font License 1.1", normalise(file.read()), [font]))
+    return groups
+
+
+# What each platform calls the library the Rust crates are compiled into.
+RUST_LIBRARY = {
+    "android": "the engine library, libmumcord_mobile.so",
+    "ios": "the bridge framework, MumcordBridge.framework",
+}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--platform", required=True, choices=sorted(RUST_LIBRARY))
     parser.add_argument("--version", required=True)
     parser.add_argument("--static", required=True, help="THIRD_PARTY_NOTICES of the repository")
+    parser.add_argument("--font-licence", action="append", default=[], help="<font name>=<OFL.txt> of a bundled font")
     parser.add_argument("--about-config", required=True, help="about.toml")
     parser.add_argument("--rust", required=True, help="cargo about generate --format json")
-    parser.add_argument("--android", required=True, help="SBOM of the CycloneDX Gradle plugin")
+    parser.add_argument("--android", help="SBOM of the CycloneDX Gradle plugin (Android only)")
     parser.add_argument("--out", required=True)
     args = parser.parse_args()
+    if (args.platform == "android") != (args.android is not None):
+        parser.error("--android is required for the platform android and only allowed there")
+    if not args.font_licence:
+        parser.error("at least one --font-licence is required: both apps bundle the fonts")
 
     with open(args.about_config, "rb") as file:
         accepted = set(tomllib.load(file)["accepted"])
     about = load(args.rust)
     rust = rust_groups(about)
-    fallback = {}
-    for licence in about["licenses"]:
-        fallback.setdefault(licence["id"], licence["text"])
-    android = android_groups(load(args.android), accepted, fallback)
+    if not rust:
+        raise SystemExit("notices: cargo-about found no third-party Rust crates")
     with open(args.static, encoding="utf-8") as file:
         static = file.read().strip()
 
+    platform = {"android": "Android", "ios": "iOS"}[args.platform]
     out = [
-        f"Mumcord Mobile {args.version} for Android - Third-party notices",
+        f"Mumcord Mobile {args.version} for {platform} - Third-party notices",
         RULE,
         "",
         "Mumcord Mobile itself, the Mumcord engine and the bridge are licensed under the",
@@ -149,15 +174,24 @@ def main():
         "",
     ]
     out += section(
-        "RUST CRATES (compiled into the engine library, libmumcord_mobile.so)",
+        "FONT LICENCES",
+        "The full licence texts of the fonts above, as their projects ship them.",
+        font_groups(args.font_licence),
+    )
+    out += section(
+        f"RUST CRATES (compiled into {RUST_LIBRARY[args.platform]})",
         "libopus is compiled in by the opusic-sys crate and SQLite by libsqlite3-sys.",
         rust,
     )
-    out += section(
-        "ANDROID LIBRARIES",
-        "The Java and Kotlin libraries packaged in the APK, with the licence texts of their releases.",
-        android,
-    )
+    if args.platform == "android":
+        fallback = {}
+        for licence in about["licenses"]:
+            fallback.setdefault(licence["id"], licence["text"])
+        out += section(
+            "ANDROID LIBRARIES",
+            "The Java and Kotlin libraries packaged in the APK, with the licence texts of their releases.",
+            android_groups(load(args.android), accepted, fallback),
+        )
     text = re.sub(r"[^\S\n]+\n", "\n", "\n".join(out).rstrip() + "\n")
     with open(args.out, "w", encoding="utf-8") as file:
         file.write(text)

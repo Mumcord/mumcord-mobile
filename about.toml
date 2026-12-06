@@ -23,7 +23,8 @@ accepted = [
     "Unlicense",
     "CDLA-Permissive-2.0",
 ]
-# Only what the release APK contains: the bridge built for phones.
+# Only what the release APK contains: the bridge built for phones. The iOS notices pass
+# `--target aarch64-apple-ios` instead (scripts/generate-notices.sh --ios).
 targets = ["aarch64-linux-android"]
 ignore-build-dependencies = true
 ignore-dev-dependencies = true

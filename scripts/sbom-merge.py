@@ -1,11 +1,13 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-"""Merges the SBOMs of an Android release into one CycloneDX 1.6 document.
+"""Merges the SBOMs of an Android or iOS release into one CycloneDX 1.6 document.
 
-Inputs: the Android libraries of the APK (CycloneDX Gradle plugin, task :app:cyclonedxDirectBom),
-the Rust crates of the engine library (cargo-cyclonedx for the bridge and the phone target), and
-the C libraries built into the engine library that no package manager describes. The app is the
-document's main component; the bridge hangs below the Gradle module :engine, which packages it,
-and the C libraries below the bridge. Run by scripts/generate-sbom.sh.
+Inputs: on Android the libraries of the APK (CycloneDX Gradle plugin, task
+:app:cyclonedxDirectBom), the Rust crates of the engine library (cargo-cyclonedx for the bridge
+and the platform's phone target), and the C libraries built into the engine library that no
+package manager describes. The app is the document's main component. On Android the bridge hangs
+below the Gradle module :engine, which packages it; on iOS, which has no other third-party code
+(no Swift packages), directly below the app. The C libraries hang below the bridge. Run by
+scripts/generate-sbom.sh.
 """
 
 import argparse
@@ -66,6 +68,24 @@ def rust_part(bom, repo_root):
     return bom, bridge
 
 
+def keep_crates(bom, bridge, crates):
+    """Drops the crates the phone library does not compile (crates: "name@version" lines of
+    cargo tree), and every dependency edge to them."""
+    with open(crates, encoding="utf-8") as file:
+        wanted = set(file.read().split())
+    kept = [c for c in bom["components"] if f"{c['name']}@{c['version']}" in wanted]
+    found = {f"{c['name']}@{c['version']}" for c in kept} | {f"{bridge['name']}@{bridge['version']}"}
+    if wanted - found:
+        raise SystemExit(f"sbom-merge: cargo-cyclonedx lacks crates of the library: {sorted(wanted - found)[:5]}")
+    refs = {c["bom-ref"] for c in kept} | {bridge["bom-ref"]}
+    bom["components"] = kept
+    bom["dependencies"] = [
+        {"ref": d["ref"], "dependsOn": [ref for ref in d.get("dependsOn", []) if ref in refs]}
+        for d in bom.get("dependencies", [])
+        if d["ref"] in refs
+    ]
+
+
 def native_components(specs):
     components = []
     for spec in specs:
@@ -84,11 +104,28 @@ def native_components(specs):
     return components
 
 
+def ios_app(version):
+    """The iOS app as the main component: no tool describes it, as the Gradle plugin does on
+    Android."""
+    return {
+        "type": "application",
+        "bom-ref": f"app:mumcord-mobile-ios@{version}",
+        "group": "app.mumcord",
+        "name": "mumcord-mobile",
+        "version": version,
+        "description": "Mumcord for iOS",
+        "licenses": OWN_LICENCE,
+        "externalReferences": [{"type": "vcs", "url": "https://github.com/Mumcord/mumcord-mobile"}],
+    }
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--platform", required=True, choices=["android", "ios"])
     parser.add_argument("--version", required=True)
-    parser.add_argument("--android", required=True, help="SBOM of the Gradle plugin")
+    parser.add_argument("--android", help="SBOM of the Gradle plugin (Android only)")
     parser.add_argument("--rust", required=True, help="SBOM of cargo-cyclonedx for the bridge")
+    parser.add_argument("--crates", required=True, help="name@version of each crate in the library (cargo tree)")
     parser.add_argument("--repo-root", required=True)
     parser.add_argument(
         "--native",
@@ -98,28 +135,40 @@ def main():
     )
     parser.add_argument("--out", required=True)
     args = parser.parse_args()
+    if (args.platform == "android") != (args.android is not None):
+        parser.error("--android is required for the platform android and only allowed there")
 
-    android = android_part(load(args.android), args.version)
     rust, bridge = rust_part(load(args.rust), args.repo_root)
+    keep_crates(rust, bridge, args.crates)
     native = native_components(args.native)
-
-    app = android["metadata"]["component"]
-    app["version"] = args.version
-    app["licenses"] = OWN_LICENCE
-    app["description"] = "Mumcord for Android"
+    if args.platform == "android":
+        android = android_part(load(args.android), args.version)
+        app = android["metadata"]["component"]
+        app["version"] = args.version
+        app["licenses"] = OWN_LICENCE
+        app["description"] = "Mumcord for Android"
+        platform_components = android["components"]
+        platform_dependencies = android["dependencies"]
+        tools = ["cyclonedx-gradle-plugin", "cargo-cyclonedx"]
+    else:
+        app = ios_app(args.version)
+        platform_components = []
+        platform_dependencies = [{"ref": app["bom-ref"], "dependsOn": [bridge["bom-ref"]]}]
+        tools = ["cargo-cyclonedx"]
 
     components = {}
-    for component in android["components"] + [bridge] + rust["components"] + native:
+    for component in platform_components + [bridge] + rust["components"] + native:
         components.setdefault(component["bom-ref"], component)
 
     dependencies = {}
-    for dependency in android["dependencies"] + rust["dependencies"]:
+    for dependency in platform_dependencies + rust["dependencies"]:
         entry = dependencies.setdefault(dependency["ref"], {"ref": dependency["ref"], "dependsOn": []})
         for ref in dependency.get("dependsOn", []):
             if ref not in entry["dependsOn"]:
                 entry["dependsOn"].append(ref)
-    engine_module = next(ref for ref in dependencies if "project_path=%3Aengine" in ref)
-    dependencies[engine_module]["dependsOn"].append(bridge["bom-ref"])
+    if args.platform == "android":
+        engine_module = next(ref for ref in dependencies if "project_path=%3Aengine" in ref)
+        dependencies[engine_module]["dependsOn"].append(bridge["bom-ref"])
     bridge_entry = dependencies.setdefault(bridge["bom-ref"], {"ref": bridge["bom-ref"], "dependsOn": []})
     bridge_entry["dependsOn"].extend(component["bom-ref"] for component in native)
     for component in native:
@@ -141,12 +190,7 @@ def main():
         "version": 1,
         "metadata": {
             "timestamp": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-            "tools": {
-                "components": [
-                    {"type": "application", "name": "cyclonedx-gradle-plugin"},
-                    {"type": "application", "name": "cargo-cyclonedx"},
-                ]
-            },
+            "tools": {"components": [{"type": "application", "name": tool} for tool in tools]},
             "component": app,
         },
         "components": list(components.values()),
