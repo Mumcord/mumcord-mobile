@@ -189,6 +189,10 @@ targets:
       - path: Tests/UI
     dependencies:
       - target: Mumcord
+    settings:
+      base:
+        # Keeps a screenshot of a failure (Tests/UI/FailureEvidence.swift).
+        INFOPLIST_KEY_NSPrincipalClass: FailureEvidence
 
 schemes:
   Mumcord:
@@ -202,6 +206,14 @@ schemes:
       # the simulator's language is. (The UI tests pass the language to the app they start.)
       commandLineArguments:
         "-AppleLanguages (en)": true
+      # No automatic screen recording or screenshots: Xcode records a video of every UI test by
+      # default and throws it away when the test passes. On GitHub's macOS runners, which have no
+      # graphics hardware for the simulator, the recording took so much of the machine that
+      # every UI test ran several times slower and the simulator missed screenshot and
+      # accessibility requests. The tests attach their own screenshots; a failure keeps the
+      # view hierarchy (Xcode) and a picture of the screen (Tests/UI/FailureEvidence.swift).
+      captureScreenshotsAutomatically: false
+      preferredScreenCaptureFormat: screenshots
       targets:
         - MumcordTests
         - MumcordUITests
