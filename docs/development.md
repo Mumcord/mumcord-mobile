@@ -220,7 +220,10 @@ lists every scenario with its result, duration and attempts, and what the failed
   host (`e2e/voice-peer`); the notification question (allowed,
   and "not now"); the session's notification and its buttons; voice with the app in the
   background and the screen locked, with voice activity (three minutes) and with
-  push-to-talk (one minute, silent while locked); the audio output as the emulator has it
+  push-to-talk (one minute, silent while locked); "Always on", chosen in the voice view of a
+  phone that started in push-to-talk: heard without a button, a silent microphone still
+  counts as talking, a mute stops it, and it is heard for the whole minute the screen is
+  locked; the audio output as the emulator has it
   (a loudspeaker only: no earpiece, so the first-connect question never appears there, and
   no headset can be plugged in or paired) and a headset's button, pressed with
   `input keyevent` while the app is in the background and while the screen is off (the

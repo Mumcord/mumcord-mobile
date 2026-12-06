@@ -98,6 +98,8 @@ NOTIFICATION_PERMISSION="android.permission.POST_NOTIFICATIONS"
 # How long the push-to-talk scenario keeps the screen locked; the voice activity scenario uses
 # the test's own default of three minutes.
 LOCK_PTT_SECONDS=60
+# How long the "Always on" scenario keeps the screen locked.
+LOCK_ALWAYS_ON_SECONDS=60
 # The scenarios: "<local network permission> <microphone permission> <second person> <test>".
 # With "granted" a permission is given up front (most tests need the local network to reach the
 # server on the host, and are not about the microphone); with "ask" the app starts without it
@@ -105,7 +107,9 @@ LOCK_PTT_SECONDS=60
 # who else is on the server and what they have to report (see check_peers): "alone" nobody;
 # "peer" a second person who has to hear the app talk; "ptt" the same, and the app may be heard
 # only for as long as hold-to-talk was held; "mute" the same, heard three separate times;
-# "headset" the same as "mute", the gaps being a headset's button; "network" a second person
+# "headset" the same as "mute", the gaps being a headset's button; "alwayson" a second person
+# who has to hear the app three separate times (the gaps being a silent microphone and a
+# mute), the last of them for the whole time the screen was locked; "network" a second person
 # who has to hear the app before and after it changed from Wi-Fi to mobile data; "gap" nobody,
 # the phone loses every network for a while; "idle" nobody, and the picture of the warning
 # notification is fetched;
@@ -156,6 +160,7 @@ SCENARIOS=(
   "granted granted alone ${TEST_PACKAGE}.CallNotificationFlowTest"
   "granted granted lock ${TEST_PACKAGE}.BackgroundVoiceFlowTest#withVoiceActivityBothDirectionsKeepWorkingInTheBackgroundAndWhileLocked"
   "granted granted lockptt ${TEST_PACKAGE}.BackgroundVoiceFlowTest#withPushToTalkThePhoneStaysSilentWhileLockedAndStillPlaysTheOthers"
+  "granted granted alwayson ${TEST_PACKAGE}.BackgroundVoiceFlowTest#withAlwaysOnChosenInTheVoiceViewThePhoneIsHeardWithoutAButtonAlsoWhileLockedAndAMuteStopsIt"
   "granted granted call ${TEST_PACKAGE}.PhoneCallFlowTest"
   "granted granted chat ${TEST_PACKAGE}.ChatFlowTest#messagesOfOthersAppearAndThePhonesMessagesReachThem"
   "granted granted chat-restart ${TEST_PACKAGE}.ChatFlowTest#theHistoryIsStillThereAfterTheAppWasKilledAndStartedAgain"
@@ -455,6 +460,17 @@ check_peers() {
         "${held}" "${count}" "$(tr '\n' ' ' <<<"${spans}")" "${LOCK_PTT_SECONDS}"
       ((count == 1)) || die "the second person heard the app ${count} times instead of once, see ${peer_log}"
       ((spans < held + LOCK_PTT_SECONDS * 1000 / 2)) || die "the app was heard while the screen was locked"
+      ;;
+    alwayson)
+      held="$(sed -n 's/^lock: locked_ms=\([0-9]*\).*/\1/p' "${report}" | tr -d '\r')"
+      [[ -n "${held}" ]] || die "the test did not report how long the screen was locked"
+      longest="$(sort -n <<<"${spans}" | tail -n 1)"
+      printf 'e2e: always on: the second person heard the app %s times (ms: %s), locked for %s ms\n' \
+        "${count}" "$(tr '\n' ' ' <<<"${spans}")" "${held}"
+      # Before the microphone went silent, between that and the mute, and from unmuting on.
+      ((count == 3)) || die "the second person should have heard the app three separate times, see ${peer_log}"
+      ((${longest:-0} >= held)) \
+        || die "the second person did not hear the app for the whole time it was locked, see ${peer_log}"
       ;;
     ptt)
       held="$(sed -n 's/^ptt: held_ms=//p' "${report}" | tr -d '\r')"
@@ -840,6 +856,10 @@ run_scenario() {
       start_peer "${PEER_LOG}"
       [[ -z "${EVIDENCE_DIR}" ]] \
         || start_peer "${EVIDENCE_DIR}/voice-monitor-${peer}.log" --name "${MONITOR_NAME}" --listen-only
+      ;;
+    alwayson)
+      extra=(-e lockSeconds "${LOCK_ALWAYS_ON_SECONDS}")
+      start_peer "${PEER_LOG}"
       ;;
     call)
       [[ "${E2E_DROP_FIRST_ANSWER:-}" != 1 ]] || extra=(-e dropFirstAnswer true)
