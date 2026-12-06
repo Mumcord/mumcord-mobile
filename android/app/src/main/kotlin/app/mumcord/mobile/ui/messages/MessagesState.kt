@@ -58,6 +58,9 @@ sealed interface ConversationPreview {
     /** A picture without words. */
     data object Picture : ConversationPreview
 
+    /** The message was deleted; nothing of its text is left. */
+    data object Deleted : ConversationPreview
+
     data object Nothing : ConversationPreview
 }
 
@@ -255,6 +258,7 @@ private fun Conversation.toRow(server: ServerModel, unread: Map<ChatId, Int>): C
 private fun ChatMessage.preview(): ConversationPreview {
     val text = content.plainText()
     return when {
+        deleted -> ConversationPreview.Deleted
         text.isNotEmpty() -> ConversationPreview.Text(text)
         content.blocks.any { it is ContentBlock.Image } -> ConversationPreview.Picture
         else -> ConversationPreview.Nothing

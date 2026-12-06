@@ -36,6 +36,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -50,6 +51,7 @@ import app.mumcord.mobile.design.components.MumcordIconButton
 import app.mumcord.mobile.design.components.MumcordIconButtonStyle
 import app.mumcord.mobile.design.components.MumcordList
 import app.mumcord.mobile.design.components.MumcordListRow
+import app.mumcord.mobile.design.components.MumcordReplyQuote
 import app.mumcord.mobile.design.icons.MumcordIcons
 import app.mumcord.mobile.design.theme.MumcordTheme
 import app.mumcord.mobile.design.tokens.MumcordSpace
@@ -63,6 +65,11 @@ const val IMAGE_SOURCE_CAMERA_TEST_TAG = "image-source-camera"
 const val LINK_WARNING_TEST_TAG = "link-warning"
 const val LINK_WARNING_OPEN_TEST_TAG = "link-warning-open"
 const val IMAGE_VIEWER_TEST_TAG = "image-viewer"
+const val MESSAGE_ACTION_REPLY_TEST_TAG = "message-action-reply"
+const val MESSAGE_ACTION_EDIT_TEST_TAG = "message-action-edit"
+const val MESSAGE_ACTION_DELETE_TEST_TAG = "message-action-delete"
+const val MESSAGE_DELETE_CONFIRM_TEST_TAG = "message-delete-confirm"
+const val MESSAGE_DELETE_CANCEL_TEST_TAG = "message-delete-cancel"
 
 private const val MAX_ZOOM = 5f
 
@@ -99,6 +106,8 @@ fun ChatOverlays(
             bottomInsets = bottomInsets,
         )
         is ChatSheet.LinkWarning -> LinkWarningSheet(sheet, actions, topInsets, bottomInsets)
+        is ChatSheet.MessageActions -> MessageActionsSheet(sheet, actions, topInsets, bottomInsets)
+        is ChatSheet.DeleteMessage -> DeleteMessageSheet(sheet, actions, topInsets, bottomInsets)
         null -> Unit
     }
     state.viewer?.let { ImageViewer(it, loader, actions::closeViewer, topInsets, bottomInsets) }
@@ -217,6 +226,97 @@ private fun LinkWarningSheet(
             onClick = actions::confirmLink,
             style = MumcordButtonStyle.Secondary,
             modifier = Modifier.fillMaxWidth().testTag(LINK_WARNING_OPEN_TEST_TAG),
+        )
+    }
+}
+
+/**
+ * What can be done with one message: reply to it, and for an own one edit and delete it. "Edit"
+ * is left out when the message cannot be edited at all (sent too long ago, nothing but a
+ * picture) and stands there without function, with the reason, when the message field cannot
+ * express what the message holds.
+ */
+@Composable
+private fun MessageActionsSheet(
+    sheet: ChatSheet.MessageActions,
+    actions: ChatController,
+    topInsets: WindowInsets,
+    bottomInsets: WindowInsets,
+) {
+    val message = sheet.message
+    // The name is untrusted text and shown as plain characters.
+    SheetOverlay(stringResource(R.string.chat_actions_title, message.senderName), actions::dismissSheet, topInsets, bottomInsets) {
+        MumcordList(horizontalMargin = MumcordSpace.s1) {
+            MumcordListRow(
+                title = stringResource(R.string.chat_reply_action),
+                icon = MumcordIcons.Message,
+                onClick = { actions.startReply(message) },
+                modifier = Modifier.testTag(MESSAGE_ACTION_REPLY_TEST_TAG),
+            )
+            when (sheet.edit) {
+                EditAction.Offered -> MumcordListRow(
+                    title = stringResource(R.string.chat_edit),
+                    icon = MumcordIcons.Edit,
+                    divider = true,
+                    onClick = { actions.startEdit(message.id) },
+                    modifier = Modifier.testTag(MESSAGE_ACTION_EDIT_TEST_TAG),
+                )
+                EditAction.Unsupported -> MumcordListRow(
+                    title = stringResource(R.string.chat_edit),
+                    subtitle = stringResource(R.string.chat_edit_unsupported),
+                    icon = MumcordIcons.Edit,
+                    divider = true,
+                    modifier = Modifier.testTag(MESSAGE_ACTION_EDIT_TEST_TAG).semantics { disabled() },
+                )
+                EditAction.Hidden -> Unit
+            }
+            if (message.canDelete()) {
+                MumcordListRow(
+                    title = stringResource(R.string.chat_delete),
+                    icon = MumcordIcons.Trash,
+                    divider = true,
+                    onClick = { actions.askDelete(message.id) },
+                    modifier = Modifier.testTag(MESSAGE_ACTION_DELETE_TEST_TAG),
+                )
+            }
+        }
+    }
+}
+
+/**
+ * The question before an own message is deleted, asked every time: the message, what happens,
+ * and the honest limit of it. Deleting cannot be undone.
+ */
+@Composable
+private fun DeleteMessageSheet(
+    sheet: ChatSheet.DeleteMessage,
+    actions: ChatController,
+    topInsets: WindowInsets,
+    bottomInsets: WindowInsets,
+) {
+    val message = sheet.message
+    SheetOverlay(stringResource(R.string.chat_delete_title), actions::cancelDelete, topInsets, bottomInsets) {
+        // Both are untrusted text and shown as plain characters.
+        MumcordReplyQuote(message.senderName, message.quote.snippet.ifEmpty { stringResource(R.string.chat_image_word) })
+        Paragraph(stringResource(R.string.chat_delete_lead))
+        MumcordBanner(
+            text = stringResource(R.string.chat_delete_warning),
+            tone = MumcordBannerTone.Warning,
+            icon = MumcordIcons.Alert,
+            horizontalMargin = MumcordSpace.s1,
+        )
+        MumcordButton(
+            text = stringResource(R.string.action_cancel),
+            onClick = actions::cancelDelete,
+            style = MumcordButtonStyle.Secondary,
+            modifier = Modifier.fillMaxWidth().testTag(MESSAGE_DELETE_CANCEL_TEST_TAG),
+        )
+        MumcordButton(
+            text = stringResource(R.string.chat_delete),
+            onClick = actions::confirmDelete,
+            style = MumcordButtonStyle.Danger,
+            enabled = !sheet.busy,
+            modifier = Modifier.fillMaxWidth().testTag(MESSAGE_DELETE_CONFIRM_TEST_TAG),
         )
     }
 }

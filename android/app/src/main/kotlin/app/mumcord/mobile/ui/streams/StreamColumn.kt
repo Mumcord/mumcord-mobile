@@ -262,7 +262,11 @@ private fun ChatStrip(chat: ChatUiState, onShowChat: () -> Unit) {
 @Composable
 private fun StripMessage(message: ChatMessage) {
     val colors = MumcordTheme.colors
-    val text = message.quote.snippet.ifEmpty { stringResource(R.string.chat_image_word) }
+    val text = if (message.deleted) {
+        stringResource(R.string.chat_message_deleted)
+    } else {
+        message.quote.snippet.ifEmpty { stringResource(R.string.chat_image_word) }
+    }
     Row(
         horizontalArrangement = Arrangement.spacedBy(MumcordSpace.s3),
         verticalAlignment = Alignment.CenterVertically,

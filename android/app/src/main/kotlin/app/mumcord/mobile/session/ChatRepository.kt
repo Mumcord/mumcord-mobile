@@ -62,6 +62,17 @@ class ChatRepository internal constructor(
     /** Messages of others as they arrive. Own messages are returned by the send commands. */
     val incoming: SharedFlow<ChatMessage> = mutableIncoming.asSharedFlow()
 
+    private val mutableChanged = MutableSharedFlow<ChatMessage>(
+        extraBufferCapacity = INCOMING_BUFFER,
+        onBufferOverflow = BufferOverflow.DROP_OLDEST,
+    )
+
+    /**
+     * Messages that were edited or deleted, by their author on any device or by the user: each
+     * replaces the message with the same id wherever it is shown. Never a new message.
+     */
+    val changed: SharedFlow<ChatMessage> = mutableChanged.asSharedFlow()
+
     private val mutableNotifications = MutableSharedFlow<ChatNotification>(
         extraBufferCapacity = INCOMING_BUFFER,
         onBufferOverflow = BufferOverflow.DROP_OLDEST,
@@ -105,6 +116,11 @@ class ChatRepository internal constructor(
                 when (event) {
                     is BridgeEvent.ChatMessageReceived -> {
                         mutableIncoming.emit(event.message)
+                        if (event.message.chat !is ChatId.Channel) refreshConversations()
+                    }
+                    is BridgeEvent.ChatMessageChanged -> {
+                        mutableChanged.emit(event.message)
+                        // It may be the last message of a conversation in the list.
                         if (event.message.chat !is ChatId.Channel) refreshConversations()
                     }
                     is BridgeEvent.ChatUnreadChanged -> mutableUnread.update { it.withUnread(event.chat, event.count.toInt()) }
@@ -171,6 +187,22 @@ class ChatRepository internal constructor(
     private fun Outcome<ChatMessage>.sentTo(chat: ChatId): Outcome<ChatMessage> = also {
         if (it is Outcome.Ok && chat !is ChatId.Channel) refreshConversations()
     }
+
+    /** Replaces the text of an own message; the result is the message as it is now. */
+    suspend fun edit(chat: ChatId, messageId: String, text: String): Outcome<ChatMessage> =
+        session.call("edit message") { it.editMessage(chat, messageId, text) }
+
+    /** Deletes an own message; "Message deleted" stays in its place. */
+    suspend fun delete(chat: ChatId, messageId: String): Outcome<ChatMessage> =
+        session.call("delete message") { it.deleteMessage(chat, messageId) }
+
+    /** Sends an own change that is waiting or was refused once more. */
+    suspend fun retryChange(chat: ChatId, messageId: String): Outcome<ChatMessage> =
+        session.call("retry message change") { it.retryMessageChange(chat, messageId) }
+
+    /** Drops an edit that was not sent; the message shows what other people still see. */
+    suspend fun discardChange(chat: ChatId, messageId: String): Outcome<ChatMessage> =
+        session.call("discard message change") { it.discardMessageChange(chat, messageId) }
 
     /** The bytes of an image that was sent inside a message. */
     suspend fun image(chat: ChatId, messageId: String, imageId: String): ImageData? =

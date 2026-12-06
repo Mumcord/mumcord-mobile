@@ -43,6 +43,14 @@ object TestSettings {
     var banSeconds: UInt? = null
 
     /**
+     * An own message can be edited for 24 hours (FR-5.121, AC-5.45): when set, for this many
+     * milliseconds instead, so a test can wait until "Edit" is no longer offered. Read whenever
+     * the actions of a message open.
+     */
+    @Volatile
+    var editWindowMs: Long? = null
+
+    /**
      * The emulator's camera shows a scene nobody can check: when set, camera sharing uses this
      * camera instead (the end-to-end test's moving test pattern). Read whenever the camera opens.
      */

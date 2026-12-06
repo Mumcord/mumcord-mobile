@@ -92,5 +92,10 @@
   "servers_edit": "wizard:summary.editShort",
   "public_add": "chat:actions.addConfirm",
   "chat_loading": "chat:list.loading",
-  "camera_problem_not_connected": "follow:errors.notConnected"
+  "camera_problem_not_connected": "follow:errors.notConnected",
+  "chat_edit": "chat:edit.tooltip",
+  "chat_edit_save": "chat:edit.save",
+  "chat_delete": "chat:delete.tooltip",
+  "chat_change_not_connected": "chat:pending.notConnected",
+  "chat_change_dismiss": "chat:pending.dismiss"
 }

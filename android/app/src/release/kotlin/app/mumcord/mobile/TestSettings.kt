@@ -24,6 +24,9 @@ object TestSettings {
     /** A ban always lasts the chosen length. */
     val banSeconds: UInt? = null
 
+    /** An own message can always be edited for the engine's 24 hours. */
+    val editWindowMs: Long? = null
+
     /** The shared camera is always the phone's camera. */
     val cameraSource: TestCameraSource? = null
 }

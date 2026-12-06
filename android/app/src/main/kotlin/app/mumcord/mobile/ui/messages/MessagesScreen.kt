@@ -289,6 +289,7 @@ private fun ConversationAvatar(name: String, online: Boolean, size: MumcordAvata
 private fun ConversationPreview.text(): String = when (this) {
     is ConversationPreview.Text -> text
     ConversationPreview.Picture -> stringResource(R.string.messages_preview_picture)
+    ConversationPreview.Deleted -> stringResource(R.string.chat_message_deleted)
     ConversationPreview.Nothing -> ""
 }
 

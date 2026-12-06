@@ -24,6 +24,7 @@ import app.mumcord.mobile.bridge.ChatNotification
 import app.mumcord.mobile.bridge.ChatPage
 import app.mumcord.mobile.bridge.ChatUnread
 import app.mumcord.mobile.bridge.ContentBlock
+import app.mumcord.mobile.bridge.EditOffer
 import app.mumcord.mobile.bridge.Conversation
 import app.mumcord.mobile.bridge.GifFavourite
 import app.mumcord.mobile.bridge.ImageData
@@ -59,6 +60,9 @@ import app.mumcord.mobile.bridge.ConnectionState
 import app.mumcord.mobile.bridge.EngineListener
 import app.mumcord.mobile.bridge.MumcordEngineInterface
 import app.mumcord.mobile.bridge.PasswordInput
+import app.mumcord.mobile.bridge.PendingChange
+import app.mumcord.mobile.bridge.PendingChangeKind
+import app.mumcord.mobile.bridge.PendingChangeState
 import app.mumcord.mobile.bridge.SavedServer
 import app.mumcord.mobile.bridge.ServerInput
 import app.mumcord.mobile.bridge.ServerPing
@@ -221,6 +225,28 @@ class FakeEngine(
     /** When set, sending anything to a chat fails with it. */
     @Volatile
     var sendFailure: BridgeException? = null
+
+    /** When set, editing or deleting a message fails with it. */
+    @Volatile
+    var changeFailure: BridgeException? = null
+
+    /**
+     * The server is not reached: an edit or a deletion is shown at once, but waits as a change
+     * that was not sent until [retryMessageChange] is called with this off again.
+     */
+    @Volatile
+    var changesWait: Boolean = false
+
+    /** What the clock says when a message is edited. */
+    @Volatile
+    var editedAtMs: Long = 1_000
+
+    // What a message showed before an edit that was not sent, for "Discard edit".
+    private val beforePendingEdit = ConcurrentHashMap<String, ChatMessage>()
+
+    /** When own messages say they were sent. */
+    @Volatile
+    var ownSentAtMs: Long = 0
 
     @Volatile var openChat: ChatId? = null
         private set
@@ -724,7 +750,81 @@ class FakeEngine(
 
     override suspend fun sendMessage(chat: ChatId, text: String, replyTo: ReplyQuote?): ChatMessage {
         sendFailure?.let { throw it }
-        return appendOwn(chat, MessageContent(reply = replyTo, blocks = listOf(ContentBlock.Paragraph(listOf(span(text)))), truncated = false))
+        val content = MessageContent(reply = replyTo, blocks = listOf(ContentBlock.Paragraph(listOf(span(text)))), truncated = false)
+        return appendOwn(chat, content, text)
+    }
+
+    override suspend fun editMessage(chat: ChatId, messageId: String, text: String): ChatMessage {
+        changeFailure?.let { throw it }
+        val message = ownMessage(chat, messageId)
+        if (message.deleted) throw BridgeException.InvalidInput("the message is deleted")
+        val pictures = message.content.blocks.filterIsInstance<ContentBlock.Image>()
+        if (text.isBlank() && pictures.isEmpty()) throw BridgeException.InvalidInput("empty message")
+        // Text that says the same as before changes nothing.
+        if ((message.edit as? EditOffer.Text)?.text == text) return message
+        val words = if (text.isBlank()) emptyList() else listOf(ContentBlock.Paragraph(listOf(span(text))))
+        if (changesWait) beforePendingEdit.putIfAbsent(messageId, message)
+        return changed(
+            message.copy(
+                content = message.content.copy(blocks = words + pictures),
+                quote = message.quote.copy(snippet = text),
+                edit = if (text.isBlank()) EditOffer.NotOffered else EditOffer.Text(text),
+                editedAtMs = if (changesWait) message.editedAtMs else editedAtMs,
+                pendingChange = PendingChange(PendingChangeKind.EDIT, PendingChangeState.WAITING).takeIf { changesWait },
+            ),
+        )
+    }
+
+    override suspend fun deleteMessage(chat: ChatId, messageId: String): ChatMessage {
+        changeFailure?.let { throw it }
+        val message = ownMessage(chat, messageId)
+        beforePendingEdit.remove(messageId)
+        return changed(
+            message.copy(
+                content = MessageContent(reply = null, blocks = emptyList(), truncated = false),
+                quote = message.quote.copy(snippet = ""),
+                edit = EditOffer.NotOffered,
+                deleted = true,
+                pendingChange = PendingChange(PendingChangeKind.DELETE, PendingChangeState.WAITING).takeIf { changesWait },
+            ),
+        )
+    }
+
+    override suspend fun retryMessageChange(chat: ChatId, messageId: String): ChatMessage {
+        val message = ownMessage(chat, messageId)
+        val pending = message.pendingChange ?: throw BridgeException.NotFound("no pending change")
+        if (changesWait) throw BridgeException.NotConnected("not connected")
+        beforePendingEdit.remove(messageId)
+        return changed(
+            message.copy(
+                pendingChange = null,
+                editedAtMs = if (pending.kind == PendingChangeKind.EDIT) editedAtMs else message.editedAtMs,
+            ),
+        )
+    }
+
+    override suspend fun discardMessageChange(chat: ChatId, messageId: String): ChatMessage {
+        val message = ownMessage(chat, messageId)
+        if (message.pendingChange?.kind != PendingChangeKind.EDIT) throw BridgeException.InvalidInput("no pending edit")
+        return changed(beforePendingEdit.remove(messageId) ?: message.copy(pendingChange = null))
+    }
+
+    private fun ownMessage(chat: ChatId, messageId: String): ChatMessage {
+        val message = messages[chat].orEmpty().firstOrNull { it.id == messageId }
+            ?: throw BridgeException.NotFound("unknown message")
+        if (!message.own) throw BridgeException.PermissionDenied("only own messages can be changed")
+        return message
+    }
+
+    /**
+     * A message was edited or deleted, by the user or (called by a test) by its author
+     * elsewhere: it takes the place of the stored one and is reported. It is never a new message.
+     */
+    fun changed(message: ChatMessage): ChatMessage {
+        messages[message.chat]?.replaceAll { if (it.id == message.id) message else it }
+        conversations.replaceAll { if (it.last.id == message.id) it.copy(last = message) else it }
+        emit(BridgeEvent.ChatMessageChanged(message))
+        return message
     }
 
     override suspend fun sendImage(chat: ChatId, bytes: ByteArray, mime: String): ChatMessage {
@@ -1218,13 +1318,16 @@ class FakeEngine(
     // Crash reports are not part of the session yet; the fake never sends anything.
     override suspend fun crashUpload(id: String, comment: String) {}
 
-    private fun appendOwn(chat: ChatId, content: MessageContent): ChatMessage {
+    /** [text] is what "Edit" loads into the message field; null for a message without text. */
+    private fun appendOwn(chat: ChatId, content: MessageContent, text: String? = null): ChatMessage {
         val message = chatMessage(
             id = "own-${nextMessageId++}",
             chat = chat,
             own = true,
+            sentAtMs = ownSentAtMs,
             content = content,
-        )
+            edit = text?.let { EditOffer.Text(it) } ?: EditOffer.NotOffered,
+        ).let { it.copy(quote = it.quote.copy(snippet = text.orEmpty())) }
         messages.getOrPut(chat) { CopyOnWriteArrayList() } += message
         listConversation(message, peerName = null, peerSession = null)
         return message

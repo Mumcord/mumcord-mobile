@@ -8,6 +8,7 @@ import app.mumcord.mobile.bridge.ChatLimits
 import app.mumcord.mobile.bridge.ChatMessage
 import app.mumcord.mobile.bridge.ChatPage
 import app.mumcord.mobile.bridge.ConnectionState
+import app.mumcord.mobile.bridge.EditOffer
 import app.mumcord.mobile.bridge.LinkKind
 import app.mumcord.mobile.bridge.SafeLink
 import app.mumcord.mobile.session.MOCKUP_GAMING
@@ -16,6 +17,7 @@ import app.mumcord.mobile.session.SessionState
 import app.mumcord.mobile.session.UnsupportedHint
 import app.mumcord.mobile.session.UnsupportedKind
 import app.mumcord.mobile.session.chatMessage
+import app.mumcord.mobile.session.messageContent
 import app.mumcord.mobile.session.fold
 import app.mumcord.mobile.session.mockupServer
 import app.mumcord.mobile.session.withHint
@@ -294,5 +296,123 @@ class ChatStateTest {
         assertEquals(60f, fitted(100, 400).first, 0.01f)
         assertEquals(240f, fitted(100, 400).second, 0.01f)
         assertEquals("an unknown size gets the 16:9 frame of the mockup", 112.5f, fitted(0, 0).second, 0.01f)
+    }
+
+    // ----- editing and deleting own messages -----
+
+    private val hour = 60 * 60 * 1000L
+    private val window = 24 * hour
+
+    private fun own(id: String, text: String = "the crahs", sentAtMs: Long = at(18, 0)): ChatMessage =
+        chatMessage(id, lobby, "Lea", own = true, sentAtMs = sentAtMs, content = messageContent(text), edit = EditOffer.Text(text))
+
+    @Test
+    fun editIsOfferedOnOwnMessagesForTheTimeAnEditIsPossible() {
+        val sent = at(18, 0)
+        assertEquals(EditAction.Offered, editAction(own("1"), sent + window - 1, window))
+        assertEquals("after 24 hours it is gone", EditAction.Hidden, editAction(own("1"), sent + window, window))
+        assertEquals("a shortened time for tests", EditAction.Hidden, editAction(own("1"), sent + 2_000, 2_000))
+        assertEquals("the rules are not known yet", EditAction.Hidden, editAction(own("1"), sent, null))
+        assertEquals("never on messages of others", EditAction.Hidden, editAction(message("2"), sent, window))
+        // What the field cannot express is shown without function, with the reason.
+        val foreign = own("3").copy(edit = EditOffer.Unsupported)
+        assertEquals(EditAction.Unsupported, editAction(foreign, sent, window))
+        assertEquals(EditAction.Hidden, editAction(foreign, sent + window, window))
+        // Nothing but a picture, and a deleted message, have nothing to edit.
+        assertEquals(EditAction.Hidden, editAction(own("4").copy(edit = EditOffer.NotOffered), sent, window))
+        assertEquals(EditAction.Hidden, editAction(own("5").copy(deleted = true), sent, window))
+    }
+
+    @Test
+    fun deleteIsForOwnMessagesAndADeletedMessageOffersNothing() {
+        assertTrue(own("1").canDelete())
+        assertFalse(message("2").canDelete())
+        assertTrue("reply is on every message", message("2").hasActions())
+        val deleted = own("3").copy(deleted = true)
+        assertFalse(deleted.canDelete())
+        assertFalse(deleted.hasActions())
+    }
+
+    @Test
+    fun aChangedMessageTakesThePlaceOfTheOneWithItsIdAndIsNoNewMessage() {
+        val local = ChatLocal(chat = lobby, messages = listOf(message("1"), message("2")), atBottom = false, visible = true)
+        val edited = message("1").copy(content = messageContent("fixed"), editedAtMs = 5)
+        val after = local.changed(edited)
+        assertEquals(listOf(edited, message("2")), after.messages)
+        assertEquals(0, after.newBelow)
+        assertEquals(local.scrollToken, after.scrollToken)
+        assertEquals("a message that is not shown changes nothing", local, local.changed(message("9")))
+    }
+
+    @Test
+    fun editingPutsWhatWasTypedAsideAndBringsItBackWhenItEnds() {
+        val local = ChatLocal(chat = lobby, messages = listOf(own("1"), own("2", "second")), draft = "typed", cursor = 3)
+            .copy(reply = ReplyTarget("1", own("1").quote), actions = MessageActions("1", EditAction.Offered))
+        val editing = local.editing(own("1"))
+        assertEquals("the crahs", editing.draft)
+        assertEquals(9, editing.cursor)
+        assertEquals(EditTarget("1", "the crahs", putAside = "typed", putAsideCursor = 3), editing.edit)
+        assertNull(editing.reply)
+        assertNull(editing.actions)
+        assertTrue("the field takes the text over", editing.draftRevision > local.draftRevision)
+        // Editing another message instead keeps what was typed before the first.
+        val other = editing.copy(draft = "half changed").editing(own("2", "second"))
+        assertEquals("second", other.draft)
+        assertEquals("typed", other.edit?.putAside)
+        val ended = other.editEnded()
+        assertNull(ended.edit)
+        assertEquals("typed", ended.draft)
+        assertEquals(3, ended.cursor)
+        // A message without text to edit cannot be edited.
+        assertEquals(local, local.editing(message("9")))
+    }
+
+    @Test
+    fun deletingAMessageEndsWhatWasOpenAboutIt() {
+        val gone = own("1").copy(deleted = true, content = messageContent(blocks = emptyList()), edit = EditOffer.NotOffered)
+        val editing = ChatLocal(chat = lobby, messages = listOf(own("1")), draft = "typed").editing(own("1"))
+        val afterEdit = editing.changed(gone)
+        assertNull("editing ends", afterEdit.edit)
+        assertEquals("what was typed before is back", "typed", afterEdit.draft)
+
+        val open = ChatLocal(chat = lobby, messages = listOf(own("1"), own("2")))
+            .copy(reply = ReplyTarget("1", own("1").quote), actions = MessageActions("1", EditAction.Offered), deleteAsk = "1")
+        val closed = open.changed(gone)
+        assertNull(closed.reply)
+        assertNull(closed.actions)
+        assertNull(closed.deleteAsk)
+        // What is open about another message stays.
+        val other = open.copy(reply = ReplyTarget("2", own("2").quote), actions = null, deleteAsk = "2").changed(gone)
+        assertEquals("2", other.reply?.messageId)
+        assertEquals("2", other.deleteAsk)
+    }
+
+    @Test
+    fun aReplyShowsWhatBecameOfTheMessageItAnswers() {
+        val original = own("1").copy(quoteKeys = listOf("k1"), quote = own("1").quote.copy(snippet = "the crash"), editedAtMs = 5)
+        val reply = message("2").copy(replyKey = "k1")
+        val untouched = message("3").copy(replyKey = "k9")
+        val shown = rows(original, reply, untouched).filterIsInstance<ChatRow.Message>()
+        assertNull(shown[0].original)
+        assertEquals(ReplyOriginal.Edited("the crash"), shown[1].original)
+        assertNull("its original is as it was: the quoted words stand", shown[2].original)
+        val deleted = rows(original.copy(deleted = true), reply).filterIsInstance<ChatRow.Message>()
+        assertEquals(ReplyOriginal.Deleted, deleted[1].original)
+    }
+
+    @Test
+    fun theMessageBeingEditedIsMarkedInTheList() {
+        val shown = chatRows(listOf(own("1"), own("2")), emptyList(), emptyList(), ZoneOffset.UTC, editingId = "2")
+            .filterIsInstance<ChatRow.Message>()
+        assertEquals(listOf(false, true), shown.map { it.editing })
+    }
+
+    @Test
+    fun anEditCanBeSavedWithinTheLimitAlsoWithoutText() {
+        val limits = ChatLimits(text = 5u, image = 0u, allowHtml = true)
+        assertTrue(canSave("12345", limits))
+        assertFalse(canSave("123456", limits))
+        assertTrue("no text asks about deleting", canSave("", limits))
+        assertFalse(canSend("", limits))
     }
 }

@@ -88,6 +88,7 @@ class SessionRepository(
                 when (event) {
                     is BridgeEvent.InputLevelChanged -> mutableInputLevel.value = event.percent.toInt()
                     is BridgeEvent.ChatMessageReceived,
+                    is BridgeEvent.ChatMessageChanged,
                     is BridgeEvent.ChatUnreadChanged,
                     is BridgeEvent.ChatNotification,
                     is BridgeEvent.MessageRequestsChanged,

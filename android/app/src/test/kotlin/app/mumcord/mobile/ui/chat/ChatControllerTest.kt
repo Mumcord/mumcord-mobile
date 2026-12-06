@@ -8,6 +8,7 @@ import app.mumcord.mobile.bridge.ChatMessage
 import app.mumcord.mobile.bridge.GifFavourite
 import app.mumcord.mobile.bridge.LinkKind
 import app.mumcord.mobile.bridge.MentionCandidate
+import app.mumcord.mobile.bridge.PendingChangeKind
 import app.mumcord.mobile.bridge.ReplyQuote
 import app.mumcord.mobile.bridge.SafeLink
 import app.mumcord.mobile.session.FakeEngine
@@ -517,5 +518,235 @@ class ChatControllerTest {
         assertNull(viewModel.chatLocal.chat)
         assertNull(engine.openChat)
         assertEquals(0, viewModel.chatBadge.value)
+    }
+
+    // ----- editing and deleting own messages -----
+
+    /** An own message that was just sent, and the view model that shows it. */
+    private fun TestScope.withOwnMessage(text: String = "the crahs", configure: (FakeEngine) -> Unit = {}): Pair<AppViewModel, ChatMessage> {
+        val viewModel = connected {
+            it.ownSentAtMs = System.currentTimeMillis()
+            configure(it)
+        }
+        openChatTab(viewModel)
+        viewModel.chat.changeDraft(text, text.length)
+        viewModel.chat.send()
+        runCurrent()
+        return viewModel to viewModel.chatLocal.messages.single()
+    }
+
+    private fun AppViewModel.shown(id: String) = chatLocal.messages.first { it.id == id }
+
+    @Test
+    fun theActionsOfAnOwnMessageOfferEditAndDeleteThoseOfOthersOnlyReply() = runTest(dispatcher) {
+        val (viewModel, own) = withOwnMessage()
+        viewModel.chat.openActions(own)
+        runCurrent()
+        val sheet = viewModel.chatUi.sheet as ChatSheet.MessageActions
+        assertEquals(own.id, sheet.message.id)
+        assertEquals(EditAction.Offered, sheet.edit)
+        assertTrue(sheet.message.canDelete())
+
+        engine.receive(incoming("theirs"))
+        runCurrent()
+        viewModel.chat.openActions(viewModel.shown("theirs"))
+        runCurrent()
+        val theirs = viewModel.chatUi.sheet as ChatSheet.MessageActions
+        assertEquals(EditAction.Hidden, theirs.edit)
+        assertFalse(theirs.message.canDelete())
+        // Reply is on the sheet of every message.
+        viewModel.chat.startReply(theirs.message)
+        runCurrent()
+        assertNull("the sheet closes", viewModel.chatUi.sheet)
+        assertEquals("theirs", viewModel.chatUi.reply?.messageId)
+    }
+
+    @Test
+    fun editLoadsTheTextIntoTheFieldAndSaveShowsTheMessageAsEdited() = runTest(dispatcher) {
+        val (viewModel, own) = withOwnMessage()
+        viewModel.chat.changeDraft("typed before", 12)
+        viewModel.chat.startReply(own)
+        viewModel.chat.openActions(own)
+        viewModel.chat.startEdit(own.id)
+        runCurrent()
+        assertEquals("the crahs", viewModel.chatUi.draft)
+        assertEquals(own.id, viewModel.chatUi.edit?.messageId)
+        assertNull("replying and editing exclude each other", viewModel.chatUi.reply)
+        assertNull("the sheet closes", viewModel.chatUi.sheet)
+        assertTrue(viewModel.chatUi.rows.filterIsInstance<ChatRow.Message>().single().editing)
+
+        viewModel.chat.changeDraft("the crash", 9)
+        viewModel.chat.send()
+        runCurrent()
+        val edited = viewModel.shown(own.id)
+        assertEquals("the crash", edited.content.plainText())
+        assertEquals(engine.editedAtMs, edited.editedAtMs)
+        assertEquals("one message, not a new one", 1, engine.messages[lobby]?.size)
+        assertNull(viewModel.chatUi.edit)
+        assertEquals("what was typed before comes back", "typed before", viewModel.chatUi.draft)
+        assertEquals(ChatAnnouncement.Edited, viewModel.chatUi.announcement)
+    }
+
+    @Test
+    fun cancelAndUnchangedTextEndEditingWithoutChangingTheMessage() = runTest(dispatcher) {
+        val (viewModel, own) = withOwnMessage()
+        viewModel.chat.startEdit(own.id)
+        viewModel.chat.changeDraft("something else", 14)
+        viewModel.chat.cancelEdit()
+        runCurrent()
+        assertNull(viewModel.chatUi.edit)
+        assertEquals("", viewModel.chatUi.draft)
+
+        viewModel.chat.startEdit(own.id)
+        viewModel.chat.changeDraft("the crahs  ", 11)
+        viewModel.chat.send()
+        runCurrent()
+        assertNull(viewModel.chatUi.edit)
+        assertNull("no marker", viewModel.shown(own.id).editedAtMs)
+        assertNull("no word about it", viewModel.chatUi.announcement)
+    }
+
+    @Test
+    fun savingNoTextAsksAboutDeletingAndNoGoesBackToEditing() = runTest(dispatcher) {
+        val (viewModel, own) = withOwnMessage()
+        viewModel.chat.startEdit(own.id)
+        viewModel.chat.changeDraft("", 0)
+        runCurrent()
+        assertTrue("no text can be saved: it asks", viewModel.chatUi.canSend)
+        viewModel.chat.send()
+        runCurrent()
+        assertEquals(own.id, (viewModel.chatUi.sheet as ChatSheet.DeleteMessage).message.id)
+        viewModel.chat.cancelDelete()
+        runCurrent()
+        assertNull(viewModel.chatUi.sheet)
+        assertEquals("editing goes on", own.id, viewModel.chatUi.edit?.messageId)
+        assertFalse(viewModel.shown(own.id).deleted)
+
+        viewModel.chat.send()
+        runCurrent()
+        viewModel.chat.confirmDelete()
+        runCurrent()
+        assertTrue(viewModel.shown(own.id).deleted)
+        assertNull("editing ended with the message", viewModel.chatUi.edit)
+    }
+
+    @Test
+    fun deleteAsksFirstAndLeavesThePlaceholderInPlaceOfTheMessage() = runTest(dispatcher) {
+        val (viewModel, own) = withOwnMessage()
+        viewModel.chat.openActions(own)
+        viewModel.chat.askDelete(own.id)
+        runCurrent()
+        assertEquals(own.id, (viewModel.chatUi.sheet as ChatSheet.DeleteMessage).message.id)
+        assertFalse("nothing happens before the answer", engine.messages[lobby]!!.single().deleted)
+
+        viewModel.chat.confirmDelete()
+        runCurrent()
+        val placeholder = viewModel.shown(own.id)
+        assertTrue(placeholder.deleted)
+        assertEquals("", placeholder.content.plainText())
+        assertNull(viewModel.chatUi.sheet)
+        assertEquals(ChatAnnouncement.Deleted, viewModel.chatUi.announcement)
+        // The placeholder offers nothing.
+        viewModel.chat.openActions(placeholder)
+        viewModel.chat.startReply(placeholder)
+        runCurrent()
+        assertNull(viewModel.chatUi.sheet)
+        assertNull(viewModel.chatUi.reply)
+    }
+
+    @Test
+    fun editIsNoLongerOfferedOnceTheTimeForEditingIsOver() = runTest(dispatcher) {
+        val (viewModel, own) = withOwnMessage { it.ownSentAtMs = System.currentTimeMillis() - 25 * 60 * 60 * 1000L }
+        viewModel.chat.openActions(own)
+        runCurrent()
+        val sheet = viewModel.chatUi.sheet as ChatSheet.MessageActions
+        assertEquals(EditAction.Hidden, sheet.edit)
+        assertTrue("deleting has no time limit", sheet.message.canDelete())
+        viewModel.chat.startEdit(own.id)
+        runCurrent()
+        assertNull(viewModel.chatUi.edit)
+    }
+
+    @Test
+    fun aMessageChangedBySomebodyElseIsReplacedAndNeverCountsAsNew() = runTest(dispatcher) {
+        val viewModel = connected()
+        openChatTab(viewModel)
+        engine.receive(incoming("a1"))
+        runCurrent()
+        viewModel.chat.setAtBottom(false)
+        val scroll = viewModel.chatUi.scrollToken
+
+        engine.changed(incoming("a1").copy(content = app.mumcord.mobile.session.messageContent("fixed"), editedAtMs = 5))
+        runCurrent()
+        assertEquals("fixed", viewModel.shown("a1").content.plainText())
+        assertEquals(5L, viewModel.shown("a1").editedAtMs)
+        assertEquals(1, viewModel.chatLocal.messages.size)
+        assertEquals(0, viewModel.chatUi.newMessages)
+        assertEquals(scroll, viewModel.chatUi.scrollToken)
+
+        // Deleted while the user was answering it: nothing of its text stays in the reply bar.
+        viewModel.chat.startReply(viewModel.shown("a1"))
+        runCurrent()
+        engine.changed(incoming("a1").copy(deleted = true))
+        runCurrent()
+        assertTrue(viewModel.shown("a1").deleted)
+        assertNull(viewModel.chatUi.reply)
+    }
+
+    @Test
+    fun anEditThatFailsKeepsTheTextInTheFieldAndSaysSo() = runTest(dispatcher) {
+        val (viewModel, own) = withOwnMessage()
+        engine.changeFailure = BridgeException.Internal("no")
+        viewModel.chat.startEdit(own.id)
+        viewModel.chat.changeDraft("the crash", 9)
+        viewModel.chat.send()
+        runCurrent()
+        assertEquals(ChatNotice.ChangeFailed, viewModel.chatUi.notice)
+        assertEquals("the crash", viewModel.chatUi.draft)
+        assertEquals(own.id, viewModel.chatUi.edit?.messageId)
+        assertTrue("it can be saved again", viewModel.chatUi.canSend)
+
+        viewModel.chat.cancelEdit()
+        viewModel.chat.askDelete(own.id)
+        viewModel.chat.confirmDelete()
+        runCurrent()
+        assertEquals(ChatNotice.DeleteFailed, viewModel.chatUi.notice)
+        assertFalse(viewModel.shown(own.id).deleted)
+        assertNull(viewModel.chatUi.sheet)
+    }
+
+    @Test
+    fun aChangeThatWasNotSentCanBeTriedAgainOrDiscarded() = runTest(dispatcher) {
+        val (viewModel, own) = withOwnMessage { it.changesWait = true }
+        viewModel.chat.startEdit(own.id)
+        viewModel.chat.changeDraft("the crash", 9)
+        viewModel.chat.send()
+        runCurrent()
+        val waiting = viewModel.shown(own.id)
+        assertEquals("the new text shows at once", "the crash", waiting.content.plainText())
+        assertEquals(PendingChangeKind.EDIT, waiting.pendingChange?.kind)
+        assertNull("not edited for other people yet", waiting.editedAtMs)
+        assertEquals(ChatAnnouncement.EditNotSent, viewModel.chatUi.announcement)
+
+        // Still no connection: trying again says so and the change keeps waiting.
+        viewModel.chat.retryChange(own.id)
+        runCurrent()
+        assertEquals(ChatNotice.ChangeFailed, viewModel.chatUi.notice)
+        assertEquals(PendingChangeKind.EDIT, viewModel.shown(own.id).pendingChange?.kind)
+
+        viewModel.chat.discardChange(own.id)
+        runCurrent()
+        assertEquals("the original again", "the crahs", viewModel.shown(own.id).content.plainText())
+        assertNull(viewModel.shown(own.id).pendingChange)
+
+        viewModel.chat.startEdit(own.id)
+        viewModel.chat.changeDraft("the crash", 9)
+        viewModel.chat.send()
+        runCurrent()
+        engine.changesWait = false
+        viewModel.chat.retryChange(own.id)
+        runCurrent()
+        assertNull(viewModel.shown(own.id).pendingChange)
+        assertEquals(engine.editedAtMs, viewModel.shown(own.id).editedAtMs)
     }
 }

@@ -94,6 +94,7 @@ fun SessionState.fold(event: BridgeEvent): SessionState = when (event) {
     // Chat phase (tasks 5.2/5.3): the state does not follow chat yet.
     is BridgeEvent.BlockedPeopleChanged,
     is BridgeEvent.ChatMessageReceived,
+    is BridgeEvent.ChatMessageChanged,
     is BridgeEvent.ChatNotification,
     is BridgeEvent.ChatUnreadChanged,
     is BridgeEvent.MessageRequestsChanged -> this

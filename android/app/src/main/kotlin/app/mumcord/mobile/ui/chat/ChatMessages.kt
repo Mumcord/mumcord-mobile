@@ -18,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -47,12 +48,17 @@ import androidx.compose.ui.unit.dp
 import app.mumcord.mobile.R
 import app.mumcord.mobile.bridge.ChatMessage
 import app.mumcord.mobile.bridge.ContentBlock
+import app.mumcord.mobile.bridge.EditOffer
 import app.mumcord.mobile.bridge.ImageRef
 import app.mumcord.mobile.bridge.LinkKind
+import app.mumcord.mobile.bridge.PendingChange
+import app.mumcord.mobile.bridge.PendingChangeKind
+import app.mumcord.mobile.bridge.PendingChangeState
 import app.mumcord.mobile.bridge.SafeLink
 import app.mumcord.mobile.bridge.Span
 import app.mumcord.mobile.design.components.MumcordButton
 import app.mumcord.mobile.design.components.MumcordButtonStyle
+import app.mumcord.mobile.design.components.MumcordDeletedMessage
 import app.mumcord.mobile.design.components.MumcordMessageRow
 import app.mumcord.mobile.design.components.MumcordReplyQuote
 import app.mumcord.mobile.design.theme.MumcordTheme
@@ -66,6 +72,10 @@ const val CHAT_MESSAGE_TEST_TAG = "chat-message"
 const val CHAT_PENDING_TEST_TAG = "chat-pending"
 const val CHAT_RETRY_TEST_TAG = "chat-retry"
 const val CHAT_IMAGE_TEST_TAG = "chat-image"
+const val CHAT_DELETED_TEST_TAG = "chat-deleted"
+const val CHAT_CHANGE_PENDING_TEST_TAG = "chat-change-pending"
+const val CHAT_CHANGE_RETRY_TEST_TAG = "chat-change-retry"
+const val CHAT_CHANGE_DISCARD_TEST_TAG = "chat-change-discard"
 
 private const val MENTION_TINT = 0.28f
 private val MENTION_RADIUS = 6.dp
@@ -87,16 +97,23 @@ private fun chatTextStyles(): ChatTextStyles {
 }
 
 /**
- * One message of somebody (or an own one that is out). Holding it starts a reply; screen
- * readers get the same as an action of the row.
+ * One message of somebody (or an own one that is out). Holding it opens its actions (reply,
+ * and for an own one edit and delete); the small "more" button at its end does the same, and
+ * screen readers get the actions on the row. A deleted message keeps its place with name and
+ * time and offers nothing.
  */
 @Composable
 fun MessageItem(row: ChatRow.Message, actions: ChatController, loader: ChatImageLoader, clock: ChatClock) {
-    val message = row.message
+    // The gesture below outlives a change of the message; it must always act on the current one.
+    val message by rememberUpdatedState(row.message)
     val haptics = LocalHapticFeedback.current
     val replyLabel = stringResource(R.string.chat_reply_action)
+    val editLabel = stringResource(R.string.chat_edit_action)
+    val deleteLabel = stringResource(R.string.chat_delete_action)
     val mentionWords = stringResource(R.string.chat_mentions_you)
-    val highlighted = message.mentionsMe && !message.own
+    val mentioned = message.mentionsMe && !message.own
+    val edited = stringResource(R.string.chat_edited).takeIf { message.editedAtMs != null && !message.deleted }
+    val offersActions = message.hasActions()
     MumcordMessageRow(
         // The name is untrusted text and shown as plain characters.
         author = message.senderName,
@@ -104,43 +121,83 @@ fun MessageItem(row: ChatRow.Message, actions: ChatController, loader: ChatImage
         initials = message.senderName.initials(1),
         colorSlot = avatarSlot(message.senderName),
         showHeader = row.showHeader,
-        highlighted = highlighted,
+        highlighted = mentioned || row.editing,
+        edited = edited,
+        moreContentDescription = stringResource(R.string.chat_message_actions),
+        onMore = if (offersActions) ({ actions.openActions(message) }) else null,
         modifier = Modifier
             .testTag(CHAT_MESSAGE_TEST_TAG)
             .pointerInput(message.id) {
                 detectTapGestures(
                     onLongPress = {
-                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                        actions.startReply(message)
+                        if (message.hasActions()) {
+                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                            actions.openActions(message)
+                        }
                     },
                 )
             }
             .semantics(mergeDescendants = true) {
-                if (highlighted) stateDescription = mentionWords
-                customActions = listOf(
+                if (mentioned) stateDescription = mentionWords
+                customActions = listOfNotNull(
                     CustomAccessibilityAction(replyLabel) {
                         actions.startReply(message)
                         true
-                    },
+                    }.takeIf { offersActions },
+                    CustomAccessibilityAction(editLabel) {
+                        actions.startEdit(message.id)
+                        true
+                    }.takeIf { message.own && message.edit is EditOffer.Text },
+                    CustomAccessibilityAction(deleteLabel) {
+                        actions.askDelete(message.id)
+                        true
+                    }.takeIf { message.canDelete() },
                 )
             },
     ) {
-        MessageBody(message, actions, loader)
+        if (message.deleted) {
+            MumcordDeletedMessage(stringResource(R.string.chat_message_deleted), Modifier.testTag(CHAT_DELETED_TEST_TAG))
+        } else {
+            // In a message without the line of name and time, the marker ends the text.
+            MessageBody(row, edited.takeIf { !row.showHeader }, actions, loader)
+        }
+        message.pendingChange?.let { PendingChangeLines(message.id, it, actions) }
     }
 }
 
 @Composable
-private fun ColumnScope.MessageBody(message: ChatMessage, actions: ChatController, loader: ChatImageLoader) {
+private fun ColumnScope.MessageBody(row: ChatRow.Message, edited: String?, actions: ChatController, loader: ChatImageLoader) {
+    val message = row.message
     val colors = MumcordTheme.colors
     val onLink = remember(actions) { { link: SafeLink -> actions.tapLink(link) } }
-    message.content.reply?.let { reply ->
-        // Both are untrusted text and shown as plain characters.
-        MumcordReplyQuote(reply.name, reply.snippet.ifEmpty { stringResource(R.string.chat_image_word) })
+    // An edit that other people have not received yet is greyed like a message on its way.
+    val textColor = if (message.pendingChange?.state == PendingChangeState.EXPIRED || message.pendingChange == null) {
+        colors.text
+    } else {
+        colors.textSecondary
     }
-    for (block in message.content.blocks) {
+    message.content.reply?.let { reply ->
+        // Both are untrusted text and shown as plain characters. Once the original was edited
+        // or deleted, the words quoted from it are not shown any more.
+        val original = row.original
+        MumcordReplyQuote(
+            name = reply.name,
+            text = when (original) {
+                ReplyOriginal.Deleted -> stringResource(R.string.chat_message_deleted)
+                is ReplyOriginal.Edited -> original.snippet
+                null -> reply.snippet
+            }.ifEmpty { stringResource(R.string.chat_image_word) },
+            italic = original == ReplyOriginal.Deleted,
+        )
+    }
+    val blocks = message.content.blocks
+    val markerInText = edited != null && (blocks.lastOrNull() as? ContentBlock.Paragraph)?.spans?.any { it.text.isNotEmpty() } == true
+    blocks.forEachIndexed { index, block ->
         when (block) {
             is ContentBlock.Paragraph -> {
-                if (block.spans.any { it.text.isNotEmpty() }) ChatParagraph(block.spans, onLink)
+                if (block.spans.any { it.text.isNotEmpty() }) {
+                    ChatParagraph(block.spans, onLink, color = textColor, marker = edited.takeIf { markerInText && index == blocks.lastIndex })
+                }
                 for (link in block.spans.inlineMedia()) {
                     InlineImage(ChatImageSource.Remote(link.url, gif = link.kind == LinkKind.GIF), actions, loader)
                 }
@@ -157,7 +214,7 @@ private fun ColumnScope.MessageBody(message: ChatMessage, actions: ChatControlle
             is ContentBlock.Code -> BasicText(
                 // Shown exactly as it was sent.
                 text = block.text,
-                style = MumcordTheme.typography.small.copy(color = colors.text, fontFamily = FontFamily.Monospace),
+                style = MumcordTheme.typography.small.copy(color = textColor, fontFamily = FontFamily.Monospace),
                 softWrap = false,
                 modifier = Modifier
                     .padding(vertical = 2.dp)
@@ -170,12 +227,69 @@ private fun ColumnScope.MessageBody(message: ChatMessage, actions: ChatControlle
             is ContentBlock.Image -> InlineImage(message.imageSource(block.image), actions, loader)
         }
     }
+    if (edited != null && !markerInText) {
+        BasicText(edited, style = MumcordTheme.typography.caption.copy(color = colors.textMuted))
+    }
     if (message.content.truncated) {
         BasicText(
             text = stringResource(R.string.chat_truncated),
             style = MumcordTheme.typography.caption.copy(color = colors.textMuted),
             modifier = Modifier.padding(top = 2.dp),
         )
+    }
+}
+
+/**
+ * Under an own message whose edit or deletion other people have not received yet: what is the
+ * matter, and what can be done about it.
+ */
+@Composable
+private fun PendingChangeLines(messageId: String, pending: PendingChange, actions: ChatController) {
+    val colors = MumcordTheme.colors
+    val reason = stringResource(
+        if (pending.state == PendingChangeState.REFUSED) R.string.chat_change_refused else R.string.chat_change_not_connected,
+    )
+    val words = when {
+        pending.state == PendingChangeState.EXPIRED -> stringResource(R.string.chat_edit_expired)
+        pending.kind == PendingChangeKind.DELETE -> stringResource(R.string.chat_not_deleted_yet) + " " + reason
+        else -> listOf(
+            stringResource(R.string.chat_edit_not_sent),
+            reason,
+            stringResource(R.string.chat_change_others_original),
+        ).joinToString(" ")
+    }
+    BasicText(
+        text = words,
+        style = MumcordTheme.typography.caption.copy(color = colors.danger),
+        modifier = Modifier.padding(top = 2.dp).testTag(CHAT_CHANGE_PENDING_TEST_TAG),
+    )
+    Row(horizontalArrangement = Arrangement.spacedBy(MumcordSpace.s2), modifier = Modifier.padding(top = MumcordSpace.s1)) {
+        if (pending.state == PendingChangeState.EXPIRED) {
+            MumcordButton(
+                text = stringResource(R.string.chat_change_dismiss),
+                onClick = { actions.discardChange(messageId) },
+                style = MumcordButtonStyle.Ghost,
+                small = true,
+            )
+        } else {
+            MumcordButton(
+                text = stringResource(R.string.chat_retry),
+                onClick = { actions.retryChange(messageId) },
+                style = MumcordButtonStyle.Secondary,
+                small = true,
+                modifier = Modifier.testTag(CHAT_CHANGE_RETRY_TEST_TAG),
+            )
+            // A deletion that waits has erased the text already; there is nothing to go back to.
+            if (pending.kind == PendingChangeKind.EDIT) {
+                MumcordButton(
+                    text = stringResource(R.string.chat_edit_discard),
+                    onClick = { actions.discardChange(messageId) },
+                    style = MumcordButtonStyle.Ghost,
+                    small = true,
+                    modifier = Modifier.testTag(CHAT_CHANGE_DISCARD_TEST_TAG),
+                )
+            }
+        }
     }
 }
 
@@ -235,9 +349,15 @@ private fun ChatParagraph(
     onLink: (SafeLink) -> Unit,
     modifier: Modifier = Modifier,
     color: Color = MumcordTheme.colors.text,
+    marker: String? = null,
 ) {
     val styles = chatTextStyles()
-    val text = remember(spans, styles, onLink) { spans.toAnnotatedString(styles, onLink) }
+    val markerStyle = MumcordTheme.typography.caption.toSpanStyle().copy(color = MumcordTheme.colors.textMuted)
+    val text = remember(spans, styles, onLink, marker, markerStyle) {
+        val shown = spans.toAnnotatedString(styles, onLink)
+        // "(edited)" in the style of the time, at the end of the text.
+        if (marker == null) shown else shown + AnnotatedString(" $marker", markerStyle)
+    }
     val tint = MumcordTheme.colors.accent.copy(alpha = MENTION_TINT)
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
     BasicText(

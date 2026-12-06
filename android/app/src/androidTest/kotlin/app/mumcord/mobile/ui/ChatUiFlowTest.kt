@@ -25,6 +25,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performFirstLinkClick
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.espresso.Espresso
 import app.mumcord.mobile.bridge.BridgeException
@@ -48,6 +49,7 @@ import app.mumcord.mobile.session.savedServer
 import app.mumcord.mobile.session.span
 import app.mumcord.mobile.ui.chat.CHAT_GIF_BUTTON_TEST_TAG
 import app.mumcord.mobile.ui.chat.CHAT_IMAGE_BUTTON_TEST_TAG
+import app.mumcord.mobile.ui.chat.CHAT_MESSAGE_TEST_TAG
 import app.mumcord.mobile.ui.chat.CHAT_IMAGE_TEST_TAG
 import app.mumcord.mobile.ui.chat.CHAT_LIST_TEST_TAG
 import app.mumcord.mobile.ui.chat.CHAT_MENTION_TEST_TAG
@@ -57,6 +59,16 @@ import app.mumcord.mobile.ui.chat.CHAT_RETRY_TEST_TAG
 import app.mumcord.mobile.ui.chat.CHAT_SCREEN_TEST_TAG
 import app.mumcord.mobile.ui.chat.CHAT_SEND_TEST_TAG
 import app.mumcord.mobile.ui.chat.ChatImageLoader
+import app.mumcord.mobile.TestSettings
+import app.mumcord.mobile.ui.chat.CHAT_DELETED_TEST_TAG
+import app.mumcord.mobile.ui.chat.CHAT_EDIT_BAR_TEST_TAG
+import app.mumcord.mobile.ui.chat.CHAT_EDIT_CANCEL_TEST_TAG
+import app.mumcord.mobile.ui.chat.CHAT_EDIT_SAVE_TEST_TAG
+import app.mumcord.mobile.ui.chat.MESSAGE_ACTION_DELETE_TEST_TAG
+import app.mumcord.mobile.ui.chat.MESSAGE_ACTION_EDIT_TEST_TAG
+import app.mumcord.mobile.ui.chat.MESSAGE_ACTION_REPLY_TEST_TAG
+import app.mumcord.mobile.ui.chat.MESSAGE_DELETE_CANCEL_TEST_TAG
+import app.mumcord.mobile.ui.chat.MESSAGE_DELETE_CONFIRM_TEST_TAG
 import app.mumcord.mobile.ui.chat.ChatImageSystem
 import app.mumcord.mobile.ui.chat.GIF_TILE_TEST_TAG
 import app.mumcord.mobile.ui.chat.IMAGE_SOURCE_CAMERA_TEST_TAG
@@ -199,26 +211,132 @@ class ChatUiFlowTest {
     }
 
     @Test
-    fun holdingAMessageStartsAReplyThatCarriesItsQuote() {
+    fun theActionsOfAMessageStartAReplyThatCarriesItsQuote() {
         openChat {
             it.messages[lobby] = mutableListOf(
                 from("m1", "can you host the first round?").copy(quote = ReplyQuote("Anna", "can you host the first round?")),
             )
         }
+        // Holding the message opens its actions.
         compose.onNodeWithText("can you host the first round?").performTouchInput { longClick() }
+        await { shown(MESSAGE_ACTION_REPLY_TEST_TAG) }
+        compose.onNodeWithText("Message from Anna").assertIsDisplayed()
+        // A message of somebody else offers neither "Edit" nor "Delete".
+        assertTrue(!shown(MESSAGE_ACTION_EDIT_TEST_TAG) && !shown(MESSAGE_ACTION_DELETE_TEST_TAG))
+        compose.onNodeWithTag(MESSAGE_ACTION_REPLY_TEST_TAG).performClick()
         await { shown(CHAT_REPLY_BAR_TEST_TAG) }
         compose.onNodeWithText("Replying to Anna").assertIsDisplayed()
 
         compose.onNodeWithContentDescription("Cancel reply").performClick()
         await { !shown(CHAT_REPLY_BAR_TEST_TAG) }
 
-        compose.onNodeWithText("can you host the first round?").performTouchInput { longClick() }
+        // The button at the end of the message does the same without holding.
+        compose.onNodeWithContentDescription("Message actions").performClick()
+        await { shown(MESSAGE_ACTION_REPLY_TEST_TAG) }
+        compose.onNodeWithTag(MESSAGE_ACTION_REPLY_TEST_TAG).performClick()
         await { shown(CHAT_REPLY_BAR_TEST_TAG) }
         type("Sure")
         compose.onNodeWithTag(CHAT_SEND_TEST_TAG).press()
         await { own().size == 1 }
         assertEquals(ReplyQuote("Anna", "can you host the first round?"), own().single().content.reply)
         await { !shown(CHAT_REPLY_BAR_TEST_TAG) }
+    }
+
+    /** Sends [text] as the user, a moment ago, so it can still be edited. */
+    private fun sendOwn(text: String) {
+        engine.ownSentAtMs = System.currentTimeMillis()
+        type(text)
+        compose.onNodeWithTag(CHAT_SEND_TEST_TAG).press()
+        await { own().size == 1 && exists(text) }
+    }
+
+    @Test
+    fun anOwnMessageIsEditedInTheMessageFieldAndThenShowsEdited() {
+        openChat()
+        sendOwn("the crahs")
+        type("typed before")
+        compose.onNodeWithText("the crahs").performTouchInput { longClick() }
+        await { shown(MESSAGE_ACTION_EDIT_TEST_TAG) }
+        compose.onNodeWithTag(MESSAGE_ACTION_EDIT_TEST_TAG).performClick()
+        await { shown(CHAT_EDIT_BAR_TEST_TAG) }
+        compose.onNodeWithText("Editing message").assertIsDisplayed()
+        compose.onNode(hasSetTextAction() and hasText("the crahs")).assertIsDisplayed()
+        // Pictures cannot be added by editing, and nothing is sent as a new message.
+        assertTrue(!shown(CHAT_IMAGE_BUTTON_TEST_TAG) && !shown(CHAT_SEND_TEST_TAG))
+
+        // "Cancel" leaves the message as it was and brings back what was typed before.
+        compose.onNodeWithTag(CHAT_EDIT_CANCEL_TEST_TAG).performClick()
+        await { !shown(CHAT_EDIT_BAR_TEST_TAG) }
+        compose.onNode(hasSetTextAction() and hasText("typed before")).assertIsDisplayed()
+        assertNull(own().single().editedAtMs)
+
+        compose.onNodeWithContentDescription("Message actions").performClick()
+        await { shown(MESSAGE_ACTION_EDIT_TEST_TAG) }
+        compose.onNodeWithTag(MESSAGE_ACTION_EDIT_TEST_TAG).performClick()
+        await { shown(CHAT_EDIT_BAR_TEST_TAG) }
+        compose.onNode(hasSetTextAction()).performTextReplacement("the crash")
+        compose.onNodeWithTag(CHAT_EDIT_SAVE_TEST_TAG).performClick()
+        await { !shown(CHAT_EDIT_BAR_TEST_TAG) && exists("the crash") }
+        awaitDisplayed("(edited)")
+        assertEquals("the crash", own().single().content.plainText())
+        assertEquals("still one message", 1, engine.messages[lobby]?.size)
+        compose.onNode(hasSetTextAction() and hasText("typed before")).assertIsDisplayed()
+    }
+
+    @Test
+    fun anOwnMessageIsDeletedAfterTheQuestionAndLeavesMessageDeleted() {
+        openChat()
+        sendOwn("wrong channel, sorry")
+        compose.onNodeWithContentDescription("Message actions").performClick()
+        await { shown(MESSAGE_ACTION_DELETE_TEST_TAG) }
+        compose.onNodeWithTag(MESSAGE_ACTION_DELETE_TEST_TAG).performClick()
+        awaitDisplayed("Delete this message?")
+        compose.onNodeWithText("It will be removed for everyone who uses Mumcord.").assertIsDisplayed()
+        // "Cancel" changes nothing.
+        compose.onNodeWithTag(MESSAGE_DELETE_CANCEL_TEST_TAG).performClick()
+        await { !shown(MESSAGE_DELETE_CONFIRM_TEST_TAG) }
+        assertTrue(!own().single().deleted)
+
+        compose.onNodeWithText("wrong channel, sorry").performTouchInput { longClick() }
+        await { shown(MESSAGE_ACTION_DELETE_TEST_TAG) }
+        compose.onNodeWithTag(MESSAGE_ACTION_DELETE_TEST_TAG).performClick()
+        await { shown(MESSAGE_DELETE_CONFIRM_TEST_TAG) }
+        compose.onNodeWithTag(MESSAGE_DELETE_CONFIRM_TEST_TAG).performClick()
+        await { shown(CHAT_DELETED_TEST_TAG) && !exists("wrong channel, sorry") }
+        awaitDisplayed("Message deleted")
+        assertTrue(own().single().deleted)
+        // The placeholder keeps the place of the message and offers nothing.
+        compose.onNodeWithTag(CHAT_MESSAGE_TEST_TAG).performTouchInput { longClick() }
+        compose.waitForIdle()
+        assertTrue(!shown(MESSAGE_ACTION_REPLY_TEST_TAG))
+        compose.onNodeWithContentDescription("Message actions").assertDoesNotExist()
+    }
+
+    @Test
+    fun aMessageSomebodyElseEditsOrDeletesChangesInPlace() {
+        openChat { it.messages[lobby] = mutableListOf(from("m1", "see you at 8")) }
+        awaitDisplayed("see you at 8")
+        engine.changed(from("m1", "see you at 9").copy(editedAtMs = 5))
+        await { exists("see you at 9") && !exists("see you at 8") }
+        awaitDisplayed("(edited)")
+        engine.changed(from("m1", "").copy(deleted = true, content = messageContent(blocks = emptyList())))
+        await { shown(CHAT_DELETED_TEST_TAG) && !exists("see you at 9") }
+        assertEquals("the message keeps its place", 1, compose.onAllNodesWithTag(CHAT_MESSAGE_TEST_TAG).fetchSemanticsNodes().size)
+    }
+
+    @Test
+    fun editIsNotOfferedOnAMessageSentTooLongAgo() {
+        openChat()
+        sendOwn("yesterday's news")
+        // The test setting that shortens the 24 hours an edit is possible.
+        TestSettings.editWindowMs = 1
+        try {
+            compose.onNodeWithContentDescription("Message actions").performClick()
+            await { shown(MESSAGE_ACTION_DELETE_TEST_TAG) }
+            assertTrue("deleting has no time limit, editing has", !shown(MESSAGE_ACTION_EDIT_TEST_TAG))
+        } finally {
+            TestSettings.editWindowMs = null
+        }
     }
 
     @Test

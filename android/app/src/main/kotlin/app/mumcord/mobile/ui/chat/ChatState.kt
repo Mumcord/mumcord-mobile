@@ -6,6 +6,7 @@ import app.mumcord.mobile.bridge.ChatId
 import app.mumcord.mobile.bridge.ChatLimits
 import app.mumcord.mobile.bridge.ChatMessage
 import app.mumcord.mobile.bridge.ChatPage
+import app.mumcord.mobile.bridge.EditOffer
 import app.mumcord.mobile.bridge.GifFavourite
 import app.mumcord.mobile.bridge.MentionCandidate
 import app.mumcord.mobile.bridge.ReplyQuote
@@ -64,7 +65,35 @@ sealed interface ChatImageSource {
 
 enum class ChatSheetKind { Gifs, ImageSource }
 
-enum class ChatNotice { GifSaved, GifNotSaved, ImageUnreadable }
+enum class ChatNotice { GifSaved, GifNotSaved, ImageUnreadable, ChangeFailed, DeleteFailed }
+
+/** The own message whose text is in the message field for editing. */
+data class EditTarget(
+    val messageId: String,
+    /** The text that was loaded into the field; saving it unchanged changes nothing. */
+    val original: String,
+    /** What was typed before editing began; it comes back when editing ends. */
+    val putAside: String,
+    val putAsideCursor: Int,
+    /** The edit is on its way to the engine. */
+    val saving: Boolean = false,
+)
+
+/** What "Edit" is on a message when its actions are opened. */
+enum class EditAction {
+    /** Not offered: not an own message, nothing to edit, or sent too long ago. */
+    Hidden,
+
+    /** Shown without function: the message field cannot express what the message holds. */
+    Unsupported,
+    Offered,
+}
+
+/** The actions of one message, as they were when the user asked for them. */
+data class MessageActions(val messageId: String, val edit: EditAction)
+
+/** What the user just did to an own message, said to a screen reader. */
+enum class ChatAnnouncement { Edited, Deleted, EditNotSent, NotDeletedYet }
 
 /**
  * Everything the chat screen remembers about the chat that is open. It is replaced when
@@ -106,6 +135,14 @@ data class ChatLocal(
     val urlToOpen: String? = null,
     val viewer: ChatImageSource? = null,
     val notice: ChatNotice? = null,
+    val edit: EditTarget? = null,
+    /** The message whose actions are open. */
+    val actions: MessageActions? = null,
+    /** The id of the message the user is asked about deleting. */
+    val deleteAsk: String? = null,
+    /** The deletion is on its way to the engine. */
+    val deleting: Boolean = false,
+    val announcement: ChatAnnouncement? = null,
 )
 
 /** The first page of a chat arrived. */
@@ -151,6 +188,76 @@ fun ChatLocal.sent(pendingId: Long, message: ChatMessage): ChatLocal =
 fun ChatLocal.sendFailed(pendingId: Long, failure: SendFailure): ChatLocal =
     copy(pending = pending.map { if (it.id == pendingId) it.copy(failure = failure) else it })
 
+// ----- changing own messages -----
+
+/** A deleted message offers nothing: no reply, no edit, no delete. */
+fun ChatMessage.hasActions(): Boolean = !deleted
+
+fun ChatMessage.canDelete(): Boolean = own && !deleted
+
+/**
+ * What "Edit" is for [message] at [nowMs]. Editing is possible for [windowMs] after the message
+ * was sent (24 hours); after that it is not offered any more, and it never is on messages of
+ * other people. Null while the server's rules are not known yet.
+ */
+fun editAction(message: ChatMessage, nowMs: Long, windowMs: Long?): EditAction {
+    if (!message.own || message.deleted || windowMs == null) return EditAction.Hidden
+    if (nowMs - message.sentAtMs >= windowMs) return EditAction.Hidden
+    return when (message.edit) {
+        is EditOffer.Text -> EditAction.Offered
+        EditOffer.Unsupported -> EditAction.Unsupported
+        EditOffer.NotOffered -> EditAction.Hidden
+    }
+}
+
+/**
+ * A message was edited or deleted, here or by its author elsewhere: it takes the place of the
+ * one with the same id. It is no new message, so the list does not move and nothing is counted.
+ * What was open about a message that is deleted now (its actions, the question, a reply to it,
+ * editing it) ends, and nothing of its text stays behind.
+ */
+fun ChatLocal.changed(message: ChatMessage): ChatLocal {
+    if (messages.none { it.id == message.id }) return this
+    val replaced = copy(messages = messages.map { if (it.id == message.id) message else it })
+    if (!message.deleted) return replaced
+    val closed = replaced.copy(
+        actions = actions?.takeUnless { it.messageId == message.id },
+        deleteAsk = deleteAsk.takeUnless { it == message.id },
+        reply = reply?.takeUnless { it.messageId == message.id },
+    )
+    return if (edit?.messageId == message.id) closed.editEnded() else closed
+}
+
+/**
+ * Editing [message] begins: its text goes into the message field and what was typed there is
+ * put aside. Replying and editing exclude each other.
+ */
+fun ChatLocal.editing(message: ChatMessage): ChatLocal {
+    val text = (message.edit as? EditOffer.Text)?.text ?: return this
+    val before = editEnded()
+    return before.copy(
+        edit = EditTarget(message.id, text, putAside = before.draft, putAsideCursor = before.cursor),
+        draft = text,
+        cursor = text.length,
+        draftRevision = before.draftRevision + 1,
+        reply = null,
+        mentions = emptyList(),
+        actions = null,
+    )
+}
+
+/** Editing ends, saved or given up: the field shows again what was typed before it began. */
+fun ChatLocal.editEnded(): ChatLocal {
+    val target = edit ?: return this
+    return copy(
+        edit = null,
+        draft = target.putAside,
+        cursor = target.putAsideCursor,
+        draftRevision = draftRevision + 1,
+        mentions = emptyList(),
+    )
+}
+
 /** The user scrolled; reaching the newest message puts the pill away. */
 fun ChatLocal.scrolled(atBottom: Boolean): ChatLocal =
     copy(atBottom = atBottom, newBelow = if (atBottom) 0 else newBelow)
@@ -169,8 +276,17 @@ sealed interface ChatRow {
         override val key = "day-$day"
     }
 
-    /** [showHeader] is false for a message that continues the group of the one above it. */
-    data class Message(val message: ChatMessage, val showHeader: Boolean) : ChatRow {
+    /**
+     * [showHeader] is false for a message that continues the group of the one above it;
+     * [editing] marks the message whose text is in the message field; [original] is set for a
+     * reply to a message that was edited or deleted since.
+     */
+    data class Message(
+        val message: ChatMessage,
+        val showHeader: Boolean,
+        val editing: Boolean = false,
+        val original: ReplyOriginal? = null,
+    ) : ChatRow {
         override val key = "message-${message.id}"
     }
 
@@ -184,16 +300,30 @@ sealed interface ChatRow {
 }
 
 /**
+ * What a reply shows of the message it answers once that one was edited or deleted. The reply
+ * carries the words it quoted inside itself; they are not shown any more.
+ */
+sealed interface ReplyOriginal {
+    data object Deleted : ReplyOriginal
+
+    /** [snippet] is the start of the current text; empty for a message without text. */
+    data class Edited(val snippet: String) : ReplyOriginal
+}
+
+/**
  * The rows of a chat, oldest first: a separator before the first message of each day, the
  * messages (those of blocked people are left out), the own messages still on their way, and
- * the calm hints for things this app cannot show.
+ * the calm hints for things this app cannot show. [editingId] is the message being edited.
  */
 fun chatRows(
     messages: List<ChatMessage>,
     pending: List<PendingSend>,
     hints: List<UnsupportedHint>,
     zone: ZoneId,
+    editingId: String? = null,
 ): List<ChatRow> = buildList {
+    // An edited or deleted message keeps the keys of what replies quoted from it before.
+    val changed = buildMap { for (message in messages) message.quoteKeys.forEach { put(it, message) } }
     var previous: ChatMessage? = null
     for (message in messages) {
         if (message.blocked) continue
@@ -203,7 +333,10 @@ fun chatRows(
         if (newDay) add(ChatRow.Day(day))
         val grouped = before != null && !newDay && before.sameSender(message) &&
             message.sentAtMs - before.sentAtMs <= GROUP_GAP_MS
-        add(ChatRow.Message(message, showHeader = !grouped))
+        val original = message.replyKey?.let(changed::get)?.let {
+            if (it.deleted) ReplyOriginal.Deleted else ReplyOriginal.Edited(it.quote.snippet)
+        }
+        add(ChatRow.Message(message, showHeader = !grouped, editing = message.id == editingId, original = original))
         previous = message
     }
     pending.forEachIndexed { index, send ->
@@ -269,8 +402,13 @@ fun charactersLeft(text: String, limits: ChatLimits?): Int? {
     return (limit - length).takeIf { length >= limit * COUNTER_FROM }
 }
 
-fun canSend(text: String, limits: ChatLimits?): Boolean {
-    if (text.isBlank()) return false
+fun canSend(text: String, limits: ChatLimits?): Boolean = text.isNotBlank() && canSave(text, limits)
+
+/**
+ * Whether an edit can be saved: within the server's limit, as a new message. No text at all is
+ * allowed; it asks about deleting the message, or leaves a picture without its caption.
+ */
+fun canSave(text: String, limits: ChatLimits?): Boolean {
     val limit = limits?.text?.toInt() ?: 0
     return limit <= 0 || text.codePointCount(0, text.length) <= limit
 }
@@ -284,6 +422,12 @@ sealed interface ChatSheet {
     data object ImageSource : ChatSheet
 
     data class LinkWarning(val link: SafeLink) : ChatSheet
+
+    /** What can be done with [message]: reply, and for an own one edit and delete. */
+    data class MessageActions(val message: ChatMessage, val edit: EditAction) : ChatSheet
+
+    /** The question before [message] is deleted; [busy] while the deletion is on its way. */
+    data class DeleteMessage(val message: ChatMessage, val busy: Boolean) : ChatSheet
 }
 
 /** The other person of a private conversation; [online] while they are on the server. */
@@ -310,8 +454,12 @@ data class ChatUiState(
     val cursor: Int,
     val draftRevision: Int,
     val charactersLeft: Int?,
+    /** While a message is being edited: whether the edit can be saved. */
     val canSend: Boolean,
     val reply: ReplyTarget?,
+    /** The message being edited; the message field then holds its text. */
+    val edit: EditTarget?,
+    val announcement: ChatAnnouncement?,
     val mentions: List<MentionCandidate>,
     val newMessages: Int,
     val scrollToken: Int,
@@ -388,13 +536,16 @@ private fun chatUiState(
     peer: ChatPeer?,
 ): ChatUiState {
     val linkWarning = local.linkWarning
+    val edit = local.edit
+    val deleteAsk = local.deleteAsk?.let { id -> local.messages.firstOrNull { it.id == id } }
+    val actionsOf = local.actions?.let { open -> local.messages.firstOrNull { it.id == open.messageId }?.to(open.edit) }
     return ChatUiState(
         chat = chat,
         title = title,
         people = people,
         serverName = serverName,
         selfName = server.people[server.selfSession]?.name.orEmpty(),
-        rows = chatRows(local.messages, local.pending, session.hints, zone),
+        rows = chatRows(local.messages, local.pending, session.hints, zone, edit?.messageId),
         loading = local.loading,
         loadingOlder = local.loadingOlder,
         loadFailed = local.loadFailed,
@@ -404,13 +555,17 @@ private fun chatUiState(
         cursor = local.cursor,
         draftRevision = local.draftRevision,
         charactersLeft = charactersLeft(local.draft, local.limits),
-        canSend = canSend(local.draft, local.limits),
+        canSend = if (edit == null) canSend(local.draft, local.limits) else !edit.saving && canSave(local.draft, local.limits),
         reply = local.reply,
+        edit = edit,
+        announcement = local.announcement,
         mentions = local.mentions,
         newMessages = local.newBelow,
         scrollToken = local.scrollToken,
         sheet = when {
             linkWarning != null -> ChatSheet.LinkWarning(linkWarning)
+            deleteAsk != null -> ChatSheet.DeleteMessage(deleteAsk, local.deleting)
+            actionsOf != null -> ChatSheet.MessageActions(actionsOf.first, actionsOf.second)
             local.sheet == ChatSheetKind.Gifs -> ChatSheet.Gifs(local.gifs)
             local.sheet == ChatSheetKind.ImageSource -> ChatSheet.ImageSource
             else -> null

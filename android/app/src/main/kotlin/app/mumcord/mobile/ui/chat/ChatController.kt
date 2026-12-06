@@ -25,6 +25,8 @@ import kotlinx.coroutines.launch
  * It follows [openChat] (the chat to show, or null) and [shown] (its screen is the one the user
  * looks at), so the same controller serves the channel chat and a private conversation.
  *
+ * @param editWindowMs how long an own message can be edited, when a test shortens it; the
+ *   product takes the time from the engine (24 hours).
  * @param keepDraft what was typed stays when another chat is opened. Right for the channel
  *   chat, which follows the user from channel to channel; a private conversation must not hand
  *   its text to the next person.
@@ -35,6 +37,8 @@ class ChatController(
     shown: Flow<Boolean>,
     private val scope: CoroutineScope,
     private val keepDraft: Boolean = true,
+    private val now: () -> Long = System::currentTimeMillis,
+    private val editWindowMs: () -> Long? = { null },
 ) {
     private val mutableLocal = MutableStateFlow(ChatLocal())
     val local: StateFlow<ChatLocal> = mutableLocal.asStateFlow()
@@ -53,6 +57,7 @@ class ChatController(
                 markSeen()
             }
         }
+        scope.launch { chats.changed.collect { message -> mutableLocal.update { it.changed(message) } } }
         scope.launch {
             combine(shown, resumed) { tab, front -> tab && front }.distinctUntilChanged().collect { visible ->
                 mutableLocal.update { it.copy(visible = visible) }
@@ -66,7 +71,9 @@ class ChatController(
     private fun open(chat: ChatId?) {
         pageJob?.cancel()
         mentionJob?.cancel()
-        mutableLocal.update {
+        mutableLocal.update { before ->
+            // An edit belongs to the chat that is left; what was typed before it comes back.
+            val it = before.editEnded()
             // What was typed is kept: joining another channel must not throw a text away.
             val keep = keepDraft || it.chat == chat
             ChatLocal(
@@ -176,14 +183,21 @@ class ChatController(
         }
     }
 
-    fun startReply(message: ChatMessage) =
-        mutableLocal.update { it.copy(reply = ReplyTarget(message.id, message.quote)) }
+    /** Replying and editing exclude each other: a reply ends an edit that was begun. */
+    fun startReply(message: ChatMessage) {
+        if (!message.hasActions()) return
+        mutableLocal.update { it.editEnded().copy(reply = ReplyTarget(message.id, message.quote), actions = null) }
+    }
 
     fun cancelReply() = mutableLocal.update { it.copy(reply = null) }
 
     /** Sends what was typed. The text leaves the field at once and stays visible until it is out. */
     fun send() {
         val state = mutableLocal.value
+        if (state.edit != null) {
+            save()
+            return
+        }
         if (state.chat == null || !canSend(state.draft, state.limits)) return
         mentionJob?.cancel()
         mutableLocal.update {
@@ -247,6 +261,124 @@ class ChatController(
         else -> SendFailure.NotSent
     }
 
+    // ----- changing own messages -----
+
+    private fun editWindow(state: ChatLocal): Long? = editWindowMs() ?: state.limits?.editWindowMs
+
+    /** The actions of a message, asked for by holding it or with its "more" button. */
+    fun openActions(message: ChatMessage) {
+        if (!message.hasActions()) return
+        mutableLocal.update { it.copy(actions = MessageActions(message.id, editAction(message, now(), editWindow(it)))) }
+    }
+
+    /** "Edit": the text of the message goes into the message field. */
+    fun startEdit(messageId: String) = mutableLocal.update { state ->
+        val message = state.messages.firstOrNull { it.id == messageId }
+        // The time for editing may have run out while the actions were open.
+        if (message != null && editAction(message, now(), editWindow(state)) == EditAction.Offered) {
+            state.editing(message)
+        } else {
+            state.copy(actions = null)
+        }
+    }
+
+    fun cancelEdit() = mutableLocal.update { if (it.edit?.saving == true) it else it.editEnded() }
+
+    /**
+     * "Save": the message gets the text of the field. Text that was not changed ends editing
+     * without a word. No text at all would leave nothing of the message, which is a deletion and
+     * asks first; a message with a picture keeps the picture and loses its caption.
+     */
+    private fun save() {
+        val state = mutableLocal.value
+        val chat = state.chat ?: return
+        val edit = state.edit ?: return
+        if (edit.saving || !canSave(state.draft, state.limits)) return
+        val text = state.draft.trim()
+        if (text == edit.original) {
+            mutableLocal.update { it.editEnded() }
+            return
+        }
+        mentionJob?.cancel()
+        mutableLocal.update { it.copy(edit = edit.copy(saving = true), mentions = emptyList()) }
+        scope.launch {
+            val result = chats.edit(chat, edit.messageId, text)
+            mutableLocal.update { state ->
+                // Not when the message was deleted elsewhere meanwhile: editing ended with that.
+                val editing = state.edit?.messageId == edit.messageId
+                when {
+                    result is Outcome.Ok -> state.changed(result.value)
+                        .let { if (editing) it.editEnded() else it }
+                        .copy(announcement = result.value.editAnnouncement())
+                    !editing -> state
+                    text.isEmpty() && result is Outcome.Failed && result.error == ConnectionError.InvalidInput ->
+                        state.copy(edit = edit, deleteAsk = edit.messageId)
+                    // The text stays in the field: nothing the user typed is lost.
+                    else -> state.copy(edit = edit, notice = ChatNotice.ChangeFailed)
+                }
+            }
+        }
+    }
+
+    private fun ChatMessage.editAnnouncement(): ChatAnnouncement? = when {
+        pendingChange != null -> ChatAnnouncement.EditNotSent
+        // Text that says the same as before changed nothing.
+        editedAtMs == null -> null
+        else -> ChatAnnouncement.Edited
+    }
+
+    /** "Delete": asks first, every time. */
+    fun askDelete(messageId: String) = mutableLocal.update { it.copy(actions = null, deleteAsk = messageId) }
+
+    /** The answer was no. An edit that led to the question goes on. */
+    fun cancelDelete() = mutableLocal.update { if (it.deleting) it else it.copy(deleteAsk = null) }
+
+    fun confirmDelete() {
+        val state = mutableLocal.value
+        val chat = state.chat ?: return
+        val messageId = state.deleteAsk ?: return
+        if (state.deleting) return
+        mutableLocal.update { it.copy(deleting = true) }
+        scope.launch {
+            val result = chats.delete(chat, messageId)
+            mutableLocal.update {
+                val closed = it.copy(deleting = false, deleteAsk = null)
+                when (result) {
+                    is Outcome.Ok -> closed.changed(result.value).copy(
+                        announcement = if (result.value.pendingChange == null) {
+                            ChatAnnouncement.Deleted
+                        } else {
+                            ChatAnnouncement.NotDeletedYet
+                        },
+                    )
+                    is Outcome.Failed -> closed.copy(notice = ChatNotice.DeleteFailed)
+                }
+            }
+        }
+    }
+
+    /** "Try again" on a change that was not sent. */
+    fun retryChange(messageId: String) = change { chat -> chats.retryChange(chat, messageId) }
+
+    /** "Discard edit" and "Dismiss": the message shows what other people see. */
+    fun discardChange(messageId: String) = change { chat -> chats.discardChange(chat, messageId) }
+
+    private fun change(command: suspend (ChatId) -> Outcome<ChatMessage>) {
+        val chat = mutableLocal.value.chat ?: return
+        scope.launch {
+            val result = command(chat)
+            mutableLocal.update {
+                when (result) {
+                    is Outcome.Ok -> it.changed(result.value)
+                    is Outcome.Failed -> it.copy(notice = ChatNotice.ChangeFailed)
+                }
+            }
+        }
+    }
+
+    /** The screen reader was given the words. */
+    fun announced() = mutableLocal.update { it.copy(announcement = null) }
+
     // ----- sheets, links, pictures -----
 
     fun openImageSources() = mutableLocal.update { it.copy(sheet = ChatSheetKind.ImageSource) }
@@ -302,5 +434,7 @@ class ChatController(
     fun closeViewer() = mutableLocal.update { it.copy(viewer = null) }
 
     /** Closes whichever sheet is open. */
-    fun dismissSheet() = mutableLocal.update { it.copy(sheet = null, linkWarning = null) }
+    fun dismissSheet() = mutableLocal.update {
+        it.copy(sheet = null, linkWarning = null, actions = null, deleteAsk = it.deleteAsk.takeIf { _ -> it.deleting })
+    }
 }

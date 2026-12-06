@@ -10,6 +10,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import app.mumcord.mobile.MumcordApplication
+import app.mumcord.mobile.TestSettings
 import app.mumcord.mobile.bridge.ChatId
 import app.mumcord.mobile.bridge.SavedServer
 import app.mumcord.mobile.bridge.TalkMode
@@ -243,6 +244,7 @@ class AppViewModel(
         },
         shown = connected.local.map { it.showsChannelChat && !it.voiceOpen },
         scope = viewModelScope,
+        editWindowMs = { TestSettings.editWindowMs },
     )
 
     /** Its own flow: a busy chat does not rebuild the channel list, and the other way round. */
@@ -354,6 +356,7 @@ class AppViewModel(
             connectedLocal.tab == ConnectedTab.Messages && !connectedLocal.voiceOpen && messagesLocal.open != null
         },
         scope = viewModelScope,
+        editWindowMs = { TestSettings.editWindowMs },
         keepDraft = false,
     )
 

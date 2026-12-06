@@ -8,6 +8,8 @@ import app.mumcord.mobile.bridge.ChannelPermissions
 import app.mumcord.mobile.bridge.ChatId
 import app.mumcord.mobile.bridge.ChatMessage
 import app.mumcord.mobile.bridge.ContentBlock
+import app.mumcord.mobile.bridge.EditOffer
+import app.mumcord.mobile.bridge.PendingChange
 import app.mumcord.mobile.bridge.Conversation
 import app.mumcord.mobile.bridge.MessageContent
 import app.mumcord.mobile.bridge.MessageRequest
@@ -122,6 +124,12 @@ fun chatMessage(
     own: Boolean = false,
     sentAtMs: Long = 0,
     content: MessageContent = messageContent(),
+    edit: EditOffer = EditOffer.NotOffered,
+    editedAtMs: Long? = null,
+    deleted: Boolean = false,
+    pendingChange: PendingChange? = null,
+    quoteKeys: List<String> = emptyList(),
+    replyKey: String? = null,
 ) = ChatMessage(
     id = id,
     chat = chat,
@@ -134,6 +142,12 @@ fun chatMessage(
     mentionsMe = false,
     content = content,
     quote = ReplyQuote(name = senderName, snippet = ""),
+    edit = edit,
+    editedAtMs = editedAtMs,
+    deleted = deleted,
+    pendingChange = pendingChange,
+    quoteKeys = quoteKeys,
+    replyKey = replyKey,
 )
 
 fun conversation(

@@ -431,5 +431,6 @@
   "talking_announcement_more_one": "{{arg1}} und {{arg2}} weitere Person sprechen",
   "talking_announcement_more_other": "{{arg1}} und {{arg2}} weitere Personen sprechen",
   "crash_report_label": "Absturz vom {{arg1}} melden…",
-  "crash_delete_label": "Absturzbericht vom {{arg1}} löschen"
+  "crash_delete_label": "Absturzbericht vom {{arg1}} löschen",
+  "chat_message_actions": "Nachrichtenaktionen"
 }

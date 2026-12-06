@@ -13,10 +13,14 @@ import app.mumcord.mobile.bridge.ChatId
 import app.mumcord.mobile.bridge.ChatMessage
 import app.mumcord.mobile.bridge.ConnectionState
 import app.mumcord.mobile.bridge.ContentBlock
+import app.mumcord.mobile.bridge.EditOffer
 import app.mumcord.mobile.bridge.GifFavourite
 import app.mumcord.mobile.bridge.ImageRef
 import app.mumcord.mobile.bridge.LinkKind
 import app.mumcord.mobile.bridge.MentionCandidate
+import app.mumcord.mobile.bridge.PendingChange
+import app.mumcord.mobile.bridge.PendingChangeKind
+import app.mumcord.mobile.bridge.PendingChangeState
 import app.mumcord.mobile.bridge.ReplyQuote
 import app.mumcord.mobile.bridge.SafeLink
 import app.mumcord.mobile.design.theme.MumcordTheme
@@ -38,6 +42,9 @@ import app.mumcord.mobile.session.withHint
 import app.mumcord.mobile.ui.chat.ChatImageLoader
 import app.mumcord.mobile.ui.chat.ChatImageSource
 import app.mumcord.mobile.ui.chat.ChatLocal
+import app.mumcord.mobile.ui.chat.EditAction
+import app.mumcord.mobile.ui.chat.MessageActions
+import app.mumcord.mobile.ui.chat.editing
 import app.mumcord.mobile.ui.chat.ChatOverlays
 import app.mumcord.mobile.ui.chat.ChatSheetKind
 import app.mumcord.mobile.ui.chat.LoadedImage
@@ -166,6 +173,46 @@ class ChatScreenshotTest {
 
     private val chat = ChatLocal(chat = lobby, messages = messages)
 
+    // Edited and deleted messages (FR-5.121): an edit by somebody else, a deleted message with a
+    // reply to it, an own edited message and an own edit that was not sent yet.
+    private val ownEdited = chatMessage(
+        "m5",
+        lobby,
+        "Lea",
+        own = true,
+        sentAtMs = at(18, 49),
+        content = messageContent("Sure, give me ten minutes."),
+        edit = EditOffer.Text("Sure, give me ten minutes."),
+        editedAtMs = at(18, 50),
+    ).let { it.copy(content = it.content.copy(reply = annaAsks.quote), quote = ReplyQuote("Lea", "Sure, give me ten minutes.")) }
+
+    private val changes = ChatLocal(
+        chat = lobby,
+        messages = listOf(
+            messages[0].copy(editedAtMs = at(18, 43)),
+            message("m2", "Ben", MOCKUP_BEN, 44, "").copy(
+                deleted = true,
+                content = messageContent(blocks = emptyList()),
+                quoteKeys = listOf("ben-map"),
+            ),
+            message("m3", "Mira", MOCKUP_MIRA, 46, "Looks good to me.").let {
+                it.copy(content = it.content.copy(reply = ReplyQuote("Ben", "Always. Here is the map we picked:")), replyKey = "ben-map")
+            },
+            annaAsks,
+            ownEdited,
+            chatMessage(
+                "m6",
+                lobby,
+                "Lea",
+                own = true,
+                sentAtMs = at(18, 51),
+                content = messageContent("We start at nine."),
+                edit = EditOffer.Text("We start at nine."),
+                pendingChange = PendingChange(PendingChangeKind.EDIT, PendingChangeState.WAITING),
+            ),
+        ),
+    )
+
     @After
     fun tearDown() = scope.cancel()
 
@@ -242,6 +289,31 @@ class ChatScreenshotTest {
 
     private fun empty(dark: Boolean) =
         capture("android-chat-empty", dark, ChatLocal(chat = lobby), session.copy(hints = emptyList()))
+
+    private fun changes(dark: Boolean) = capture("android-chat-changes", dark, changes)
+
+    private fun messageActions(dark: Boolean) =
+        capture("android-chat-message-actions", dark, changes.copy(actions = MessageActions(ownEdited.id, EditAction.Offered)))
+
+    private fun editing(dark: Boolean) = capture("android-chat-editing", dark, changes.editing(ownEdited))
+
+    private fun deleteQuestion(dark: Boolean) = capture("android-chat-delete", dark, changes.copy(deleteAsk = ownEdited.id))
+
+    @Test fun changesDark() = changes(dark = true)
+
+    @Test fun changesLight() = changes(dark = false)
+
+    @Test fun messageActionsDark() = messageActions(dark = true)
+
+    @Test fun messageActionsLight() = messageActions(dark = false)
+
+    @Test fun editingDark() = editing(dark = true)
+
+    @Test fun editingLight() = editing(dark = false)
+
+    @Test fun deleteQuestionDark() = deleteQuestion(dark = true)
+
+    @Test fun deleteQuestionLight() = deleteQuestion(dark = false)
 
     @Test fun chatDark() = chat(dark = true)
 

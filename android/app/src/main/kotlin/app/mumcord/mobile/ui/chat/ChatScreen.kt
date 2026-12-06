@@ -68,6 +68,7 @@ import app.mumcord.mobile.design.components.MumcordButtonStyle
 import app.mumcord.mobile.design.components.MumcordChatHint
 import app.mumcord.mobile.design.components.MumcordDaySeparator
 import app.mumcord.mobile.design.components.MumcordDot
+import app.mumcord.mobile.design.components.MumcordEditBar
 import app.mumcord.mobile.design.components.MumcordIconButton
 import app.mumcord.mobile.design.components.MumcordIconButtonStyle
 import app.mumcord.mobile.design.components.MumcordInputBar
@@ -97,6 +98,9 @@ const val CHAT_IMAGE_BUTTON_TEST_TAG = "chat-add-image"
 const val CHAT_GIF_BUTTON_TEST_TAG = "chat-add-gif"
 const val CHAT_NEW_MESSAGES_TEST_TAG = "chat-new-messages"
 const val CHAT_REPLY_BAR_TEST_TAG = "chat-reply-bar"
+const val CHAT_EDIT_BAR_TEST_TAG = "chat-edit-bar"
+const val CHAT_EDIT_SAVE_TEST_TAG = "chat-edit-save"
+const val CHAT_EDIT_CANCEL_TEST_TAG = "chat-edit-cancel"
 const val CHAT_MENTION_TEST_TAG = "chat-mention"
 const val CHAT_EMPTY_TEST_TAG = "chat-empty"
 const val CHAT_NOTICE_TEST_TAG = "chat-notice"
@@ -125,6 +129,7 @@ private val ROW_GAP = 12.dp
 private val MENTION_LIST_MAX_HEIGHT = 216.dp
 private const val LOAD_OLDER_WITHIN_ROWS = 6
 private const val NOTICE_MILLIS = 4_000L
+private const val ANNOUNCEMENT_MILLIS = 2_000L
 
 /**
  * The chat of one channel or person: header, the messages with the newest at the bottom, and
@@ -204,6 +209,7 @@ fun ChatScreen(
                 )
             }
             NewMessageAnnouncement(state)
+            OwnChangeAnnouncement(state.announcement, actions::announced)
         }
         ChatComposer(state, actions)
     }
@@ -213,6 +219,8 @@ private fun ChatNotice.text(): Int = when (this) {
     ChatNotice.GifSaved -> R.string.gif_saved
     ChatNotice.GifNotSaved -> R.string.gif_not_saved
     ChatNotice.ImageUnreadable -> R.string.chat_image_unreadable
+    ChatNotice.ChangeFailed -> R.string.chat_change_failed
+    ChatNotice.DeleteFailed -> R.string.chat_delete_failed
 }
 
 @Composable
@@ -229,11 +237,41 @@ private fun CenteredNote(text: String, modifier: Modifier = Modifier) {
 @Composable
 private fun NewMessageAnnouncement(state: ChatUiState) {
     val newest = state.rows.lastOrNull { it is ChatRow.Message && !it.message.own } as? ChatRow.Message ?: return
-    val words = stringResource(
+    // A message that somebody else deleted is not announced, and nothing of it is said.
+    if (newest.message.deleted) return
+    val said = stringResource(
         R.string.chat_announce,
         newest.message.senderName,
         newest.message.content.plainText().ifEmpty { stringResource(R.string.chat_image_word) },
     )
+    // The words stay those of the message as it arrived: an edit by somebody else is not announced.
+    val words = remember(newest.message.id) { said }
+    Box(
+        Modifier.size(1.dp).semantics {
+            liveRegion = LiveRegionMode.Polite
+            contentDescription = words
+        },
+    )
+}
+
+/**
+ * Confirms to a screen reader, politely, what the user just did to an own message. Changes by
+ * other people are not announced. Nothing is drawn.
+ */
+@Composable
+private fun OwnChangeAnnouncement(announcement: ChatAnnouncement?, onSaid: () -> Unit) {
+    val words = when (announcement) {
+        ChatAnnouncement.Edited -> stringResource(R.string.chat_edit_announce)
+        ChatAnnouncement.Deleted -> stringResource(R.string.chat_message_deleted)
+        ChatAnnouncement.EditNotSent -> stringResource(R.string.chat_edit_not_sent_label)
+        ChatAnnouncement.NotDeletedYet -> stringResource(R.string.chat_not_deleted_yet_label)
+        null -> return
+    }
+    // Put away again, so the same words are said the next time too.
+    LaunchedEffect(announcement) {
+        delay(ANNOUNCEMENT_MILLIS)
+        onSaid()
+    }
     Box(
         Modifier.size(1.dp).semantics {
             liveRegion = LiveRegionMode.Polite
@@ -304,13 +342,31 @@ private fun HistoryNote(text: String) {
 }
 
 /**
- * The reply bar, the `@` suggestions, the counter and the input bar; also under a stream in the
- * right column of two columns.
+ * The reply bar or the edit bar, the `@` suggestions, the counter and the input bar; also under
+ * a stream in the right column of two columns. While a message is being edited the field holds
+ * its text and the bar above it saves or gives up; pictures cannot be added by editing.
  */
 @Composable
 internal fun ChatComposer(state: ChatUiState, actions: ChatController) {
     val colors = MumcordTheme.colors
-    state.reply?.let { reply ->
+    val edit = state.edit
+    if (edit != null) {
+        val cancelLabel = stringResource(R.string.chat_edit_cancel)
+        val saveLabel = stringResource(R.string.chat_edit_save)
+        MumcordEditBar(
+            title = stringResource(R.string.chat_editing),
+            text = edit.original.lineSequence().firstOrNull().orEmpty(),
+            cancelText = stringResource(R.string.action_cancel),
+            saveText = stringResource(R.string.chat_edit_save_short),
+            onCancel = actions::cancelEdit,
+            onSave = actions::send,
+            saveEnabled = state.canSend,
+            modifier = Modifier.testTag(CHAT_EDIT_BAR_TEST_TAG),
+            cancelModifier = Modifier.testTag(CHAT_EDIT_CANCEL_TEST_TAG).semantics { contentDescription = cancelLabel },
+            saveModifier = Modifier.testTag(CHAT_EDIT_SAVE_TEST_TAG).semantics { contentDescription = saveLabel },
+        )
+    }
+    state.reply?.takeIf { edit == null }?.let { reply ->
         MumcordReplyBar(
             title = stringResource(R.string.chat_replying_to, reply.quote.name),
             text = reply.quote.snippet.ifEmpty { stringResource(R.string.chat_image_word) },
@@ -353,6 +409,7 @@ internal fun ChatComposer(state: ChatUiState, actions: ChatController) {
         placeholder = stringResource(R.string.chat_placeholder, state.title),
         modifier = Modifier.testTag(CHAT_INPUT_TEST_TAG).sendOnHardwareEnter(actions::send),
         leading = {
+            if (edit != null) return@MumcordInputBar
             MumcordIconButton(
                 MumcordIcons.Image,
                 stringResource(R.string.chat_add_image),
@@ -367,6 +424,7 @@ internal fun ChatComposer(state: ChatUiState, actions: ChatController) {
             )
         },
         trailing = {
+            if (edit != null) return@MumcordInputBar
             MumcordIconButton(
                 MumcordIcons.Send,
                 stringResource(R.string.chat_send),

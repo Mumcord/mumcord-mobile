@@ -173,6 +173,7 @@
   "chat_truncated": "This message was shortened.",
   "chat_refused": "Not sent: the server did not accept this message.",
   "chat_image_refused": "Not sent: this picture is too large for the server or cannot be sent here.",
+  "chat_message_actions": "Message actions",
   "chat_characters_left_one": "{{arg1}} character left",
   "chat_characters_left_other": "{{arg1}} characters left",
   "chat_characters_over_one": "{{arg1}} character too long",
