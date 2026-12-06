@@ -39,11 +39,9 @@ on:
       - "scripts/test_translations.py"
       - ".github/workflows/ci-android.yml"
       - ".github/actions/start-emulator/**"
-  # main gets a complete run of every commit. A push to feat/first-version only builds: it saves
-  # the caches every pull request into it starts from (see "Caches" below), and its pull request
-  # into main runs the tests.
+  # main gets a complete run of every commit. feat/first-version is tested by its pull request.
   push:
-    branches: [main, feat/first-version]
+    branches: [main]
     paths: *paths
   # On demand, for example to run the end-to-end tests again on a branch without a new commit.
   workflow_dispatch:
@@ -52,19 +50,21 @@ permissions:
   contents: read
 
 # A newer commit of a pull request cancels the run of the commit before it: that result is out
-# of date, and the run would hold runners the new one needs. Pushes (main, feat/first-version)
-# and manual runs are never cancelled: each of their commits gets a complete run of its own.
+# of date, and the run would hold runners the new one needs. Pushes to main and manual runs are
+# never cancelled: each of their commits gets a complete run of its own.
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   CARGO_TERM_COLOR: always
-  # Caches: only pushes save them; pull requests restore them. A cache saved by a pull request is
-  # visible to that pull request alone, and the repository's 10 GB hold about one full set, so
-  # caches saved by pull requests pushed out the shared ones and the next pull request started
-  # with a cold Rust build.
-  SAVE_CACHES: ${{ github.event_name == 'push' }}
+  # Caches are saved where they are read. A run can restore the caches of its own branch (for a
+  # pull request: of the pull request) and of main, and the repository's 10 GB hold about one
+  # full set. So pushes to main save them for every pull request, and the one pull request of
+  # the first version (feat/first-version into main) saves its own: caches saved by pushes to
+  # feat/first-version were invisible to it, so each of its runs started cold and resolved
+  # every Gradle plugin over the network.
+  SAVE_CACHES: ${{ github.event_name == 'push' || github.head_ref == 'feat/first-version' }}
 
 jobs:
   changes:
@@ -88,11 +88,7 @@ jobs:
         run: |
           lint=false instrumented=false e2e=false
           if [[ "${GITHUB_EVENT_NAME}" != pull_request ]]; then
-            lint=true
-            # A push to feat/first-version only refreshes the caches.
-            if [[ "${GITHUB_EVENT_NAME}" != push || "${GITHUB_REF}" != refs/heads/feat/first-version ]]; then
-              instrumented=true e2e=true
-            fi
+            lint=true instrumented=true e2e=true
           else
             # Old and new names of every changed file. The list ends at 3000 files; a change
             # that large is checked in full.

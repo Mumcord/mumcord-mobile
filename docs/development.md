@@ -398,10 +398,11 @@ changes:
 A newer commit of a pull request cancels the runs of the commit before it, and the runs of a
 pull request still going when it is merged or closed are cancelled
 (`.github/workflows/cancel-closed.yml`). Pushes to `main`, tags and the release workflow are never
-cancelled. Caches are saved only by pushes to `main` and `feat/first-version` and restored by
-pull requests: a cache saved by a pull request is visible to that pull request alone, and the
-repository's 10 GB hold about one full set. A push to `feat/first-version` therefore only builds
-(it refreshes the caches); the tests of that branch run in its pull request into `main`.
+cancelled. Caches are saved where they are read: a run restores the caches of its own branch
+(for a pull request, of the pull request) and of `main`, and the repository's 10 GB hold about one
+full set. Pushes to `main` save them for every pull request, and the one pull request of the first
+version (`feat/first-version` into `main`) saves its own. Pushes to `feat/first-version` start no
+CI run: its pull request tests every commit.
 
 `.github/workflows/ci-android.yml` runs on GitHub's Linux runners, every job using
 `scripts/setup-android.sh`, so CI builds with exactly the versions listed above:

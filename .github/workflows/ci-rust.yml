@@ -16,17 +16,16 @@ on:
       - "engine.lock.toml"
       - "rust-toolchain.toml"
       - ".github/workflows/ci-rust.yml"
-  # feat/first-version too: its runs save the cache every pull request into it starts from.
   push:
-    branches: [main, feat/first-version]
+    branches: [main]
     paths: *paths
 
 permissions:
   contents: read
 
 # A newer commit of a pull request cancels the run of the commit before it: that result is out
-# of date. Pushes (main, feat/first-version) are never cancelled: each of their commits gets a
-# complete run of its own.
+# of date. Pushes to main are never cancelled: each of their commits gets a complete run of its
+# own.
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -54,11 +53,11 @@ jobs:
       - name: Install the Rust toolchain
         run: rustup toolchain install
 
-      # Saved by pushes only, as in ci-android.yml: a cache saved by a pull request is visible to
-      # that pull request alone and pushes the shared ones out of the repository's 10 GB.
+      # Saved by pushes to main and by the pull request of feat/first-version, where it is read
+      # (see SAVE_CACHES in ci-android.yml).
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
-          save-if: ${{ github.event_name == 'push' }}
+          save-if: ${{ github.event_name == 'push' || github.head_ref == 'feat/first-version' }}
 
       - name: Check formatting
         run: cargo fmt --all --check

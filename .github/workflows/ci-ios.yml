@@ -30,11 +30,9 @@ on:
       - "scripts/test_translations.py"
       - "scripts/testenv.sh"
       - ".github/workflows/ci-ios.yml"
-  # main gets a complete run of every commit. A push to feat/first-version only builds: it saves
-  # the caches every pull request into it starts from (see "Caches" below), and its pull request
-  # into main runs the tests.
+  # main gets a complete run of every commit. feat/first-version is tested by its pull request.
   push:
-    branches: [main, feat/first-version]
+    branches: [main]
     paths: *ios-paths
 
 permissions:
@@ -42,8 +40,8 @@ permissions:
 
 # A newer commit of a pull request cancels the run of the commit before it: that result is out
 # of date, and the run would hold macOS runners (five at a time for the whole organisation) that
-# the new one needs. Pushes (main, feat/first-version) are never cancelled: each of their
-# commits gets a complete run of its own.
+# the new one needs. Pushes to main are never cancelled: each of their commits gets a complete
+# run of its own.
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -55,11 +53,13 @@ defaults:
 
 env:
   CARGO_TERM_COLOR: always
-  # Caches: only pushes save them; pull requests restore them. A cache saved by a pull request is
-  # visible to that pull request alone, and the repository's 10 GB hold about one full set, so
-  # caches saved by pull requests pushed out the shared ones and the next build started cold
-  # (28 instead of 8 minutes, nearly all of it the Rust bridge).
-  SAVE_CACHES: ${{ github.event_name == 'push' }}
+  # Caches are saved where they are read. A run can restore the caches of its own branch (for a
+  # pull request: of the pull request) and of main, and the repository's 10 GB hold about one
+  # full set. So pushes to main save them for every pull request, and the one pull request of
+  # the first version (feat/first-version into main) saves its own: caches saved by pushes to
+  # feat/first-version were invisible to it, so each of its runs started cold and built
+  # the Rust bridge from scratch.
+  SAVE_CACHES: ${{ github.event_name == 'push' || github.head_ref == 'feat/first-version' }}
   # No IOS_SIMULATOR: scripts/build-ios.sh takes "iPhone 17" when the runner has it and another
   # available iPhone simulator when not; a fixed name would fail on a runner without it. The test
   # group "tablet" runs on an iPad simulator, which the script picks (or creates) the same way.
@@ -85,8 +85,6 @@ jobs:
           build=false test=false
           if [[ "${GITHUB_EVENT_NAME}" != pull_request ]]; then
             build=true test=true
-            # A push to feat/first-version only refreshes the caches.
-            [[ "${GITHUB_REF}" != refs/heads/feat/first-version ]] || test=false
           else
             # Old and new names of every changed file. The list ends at 3000 files; a change
             # that large is checked in full.
