@@ -37,6 +37,9 @@ final class AppModel {
     @ObservationIgnored let messages: MessagesController
     /// The More tab: the activity log and the settings. Read only by its own views.
     @ObservationIgnored let more: MoreController
+    /// Crash reports (FR-5.103): the notice on the server list, the list on the More screens and
+    /// the upload sheet. Read only by the crash views.
+    @ObservationIgnored let crashes: CrashController
     /// The identity screens and "Scan from desktop app".
     @ObservationIgnored let identities: IdentitiesController
     /// The public server browser. Read only by its own screen.
@@ -94,7 +97,8 @@ final class AppModel {
         network: NetworkMonitor? = nil,
         streamVideo: StreamVideo = .none,
         cameraShare: CameraShare? = nil,
-        languages: AppLanguages = .phoneOnly
+        languages: AppLanguages = .phoneOnly,
+        crashSource: CrashSource = NoCrashes()
     ) {
         self.store = store
         self.setupStore = setupStore
@@ -114,6 +118,7 @@ final class AppModel {
         conversation = ChatController(chats: chatStore, keepDraft: false)
         messages = MessagesController(store: store, chats: chatStore)
         more = MoreController(store: store, messageSettings: messageSettings, languages: languages)
+        crashes = CrashController(source: crashSource, log: AppLog.write)
         self.camera = camera
         self.qrSource = qrSource
         identities = IdentitiesController(store: store, camera: camera)
@@ -475,6 +480,12 @@ final class AppModel {
     func openMore() {
         local.editing = false
         local.moreOpen = true
+    }
+
+    /// The saved crash reports, read afresh each time they open.
+    func openCrashReports() {
+        crashes.loadReports()
+        more.openCrashReports()
     }
 
     func closeMore() {

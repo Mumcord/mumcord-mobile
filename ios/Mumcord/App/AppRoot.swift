@@ -69,6 +69,7 @@ struct AppContent: View {
 
     var body: some View {
         let prompt = uiState.session.certificatePrompt
+        let crashes = model.crashes.local
         // Questions wait until the first-start setup is done.
         let overlay = uiState.setupDone ? uiState.overlay : nil
         let connectedSheet = uiState.connected?.sheet
@@ -85,7 +86,7 @@ struct AppContent: View {
         let cameraPermission = camera?.question
         // The camera runs only while the user sees it: its preview is the sheet shown below (the
         // sheets before it in the chain take its place), or the "Camera on" bar is on screen.
-        let previewShown = cameraSheet != nil && prompt == nil && overlay == nil && identitySheet == nil
+        let previewShown = cameraSheet != nil && prompt == nil && !crashes.sheetOpen && overlay == nil && identitySheet == nil
             && !cameraQuestion && !directQuestion && cameraPermission == nil
         let cameraShown = previewShown || camera?.uiState.sharing != nil
         ZStack {
@@ -101,6 +102,9 @@ struct AppContent: View {
                     onTrust: { model.answerCertificatePrompt(fingerprint: prompt.fingerprint, trust: true) },
                     onReject: { model.answerCertificatePrompt(fingerprint: prompt.fingerprint, trust: false) }
                 )
+            } else if crashes.sheetOpen {
+                // Opened by the user on the server list or on the crash list.
+                CrashSheetHost(state: crashes, actions: model.crashes, clock: CrashClock())
             } else if let overlay {
                 sheet(for: overlay)
             } else if let serverThemeSheet {
@@ -205,7 +209,10 @@ struct AppContent: View {
                 onOpenSettings: model.openSettings,
                 onMore: model.openMore,
                 onScan: model.identities.openScan,
-                onBrowsePublic: model.openPublicServers
+                onBrowsePublic: model.openPublicServers,
+                crashNotice: model.crashes.local.notice,
+                onReportCrash: model.crashes.openUpload,
+                onDismissCrash: model.crashes.dismissNotice
             )
         case .publicServers:
             PublicServersHost(model: model)

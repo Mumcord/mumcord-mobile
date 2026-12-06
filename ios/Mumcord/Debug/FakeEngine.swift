@@ -467,6 +467,9 @@ final class FakeEngine: EngineClient, @unchecked Sendable {
         )
     }
 
+    // The app's crash reports go through `CrashSource`; the fake engine never sends anything.
+    func crashUpload(id: String, comment: String) async throws {}
+
     func pingPublicServer(host: String, port: UInt16) async throws -> ServerPing? {
         let delay = locked {
             _publicPingRequests.append("\(host):\(port)")

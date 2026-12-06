@@ -32,6 +32,13 @@ struct MoreTab: View {
                     if let themes = state.themes {
                         ThemesScreen(state: themes, actions: model.more.themes, onBack: model.more.back)
                     }
+                case .crashReports:
+                    CrashReportsScreen(
+                        state: model.crashes.local,
+                        actions: model.crashes,
+                        onBack: model.more.back,
+                        clock: CrashClock()
+                    )
                 case .main:
                     MoreBlockedHost(model: model) {
                         MoreScreen(
@@ -39,6 +46,7 @@ struct MoreTab: View {
                             actions: model.more,
                             onBlocked: model.messages.openBlocked,
                             onIdentities: model.identities.open,
+                            onCrashReports: model.openCrashReports,
                             onDisconnect: onDisconnect,
                             onBack: onBack
                         )

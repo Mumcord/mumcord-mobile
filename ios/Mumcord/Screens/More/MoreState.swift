@@ -9,6 +9,8 @@ enum MorePage: Equatable {
     case settings
     case editProfile
     case themes
+    /// The saved crash reports (FR-5.103); `CrashController` holds what they show.
+    case crashReports
 }
 
 /// The choices of the settings that open a sheet.

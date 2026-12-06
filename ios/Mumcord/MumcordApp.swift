@@ -23,6 +23,7 @@ struct MumcordApp: App {
         #if DEBUG
         // Debug builds can be started on a screen of the design system (see DesignDebugLaunch)
         // or against the fake engine (see AppDebugLaunch).
+        DebugCrash.scheduleFromLaunchArguments()
         designLaunch = DesignDebugLaunch.fromLaunchArguments()
         let launch = designLaunch == nil ? AppDebugLaunch.fromLaunchArguments() : nil
         splitWidth = launch?.splitWidth
@@ -133,7 +134,8 @@ extension AppModel {
             network: network,
             streamVideo: StreamVideo(frames: EngineVideoFrames(handle: { store.videoHandle() })),
             cameraShare: cameraShare,
-            languages: .system
+            languages: .system,
+            crashSource: BridgeCrashSource(store: store)
         )
         model.more.openLanguageSettings = openSystemSettings
         notifier.onOpen { [weak model] key in

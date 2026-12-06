@@ -105,6 +105,11 @@ final class MoreController {
         local.page = .themes
     }
 
+    /// The crash reports; the caller has them read (`AppModel.openCrashReports`).
+    func openCrashReports() {
+        local.page = .crashReports
+    }
+
     // MARK: Activity
 
     func openActivity() {
@@ -121,7 +126,7 @@ final class MoreController {
         switch local.page {
         case .themes: themes.reset()
         case .editProfile: profile.discard()
-        case .main, .activity, .settings: break
+        case .main, .activity, .settings, .crashReports: break
         }
         if local.page == .activity { local.seenActivityId = newestActivity }
         local.page = .main

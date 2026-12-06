@@ -94,6 +94,15 @@ import UIKit
 ///         profile-short-limit the server takes comments of at most 20 characters
 ///         own-theme        the user has a theme of their own, "From the desktop"
 ///         theme-ocean      the app theme is the built-in "Deep Ocean"
+///         crashes          crash reports of `CrashMockup` (an app error, a native crash and the
+///                          system ending the app), all new, so the server list shows the notice
+///         crashes-seen     the same reports, but the notice was shown in an earlier run
+///         crash-upload-fails sending a crash report fails
+///         crashes-real     the crash reports the engine saved on this simulator, as in the app;
+///                          sending one is refused instead of contacting the crash server
+///     -mumcordCrash swift|exception  a second after the start the app ends with a Swift runtime
+///                                    failure or an uncaught Objective-C exception, to try the
+///                                    crash reports (AC-5.40)
 ///     -mumcordIdentities <preset>    put the identity screens into a state (`IdentitiesPreset`)
 ///     -mumcordSplitWidth <points>    in portrait the app gets only this width of the screen, as
 ///                                    in a narrow Split View on an iPad; in landscape the whole
@@ -517,7 +526,8 @@ extension AppDebugLaunch {
             network: monitor,
             streamVideo: streamVideo,
             cameraShare: cameraShare,
-            languages: .system
+            languages: .system,
+            crashSource: crashSource(store)
         )
         // The real settings app, so that a test sees the language row leave the app.
         model.more.openLanguageSettings = AppModel.openSystemSettings
@@ -538,6 +548,18 @@ extension AppDebugLaunch {
             reportLiveActivity(model, engine)
         }
         return model
+    }
+
+    /// The crash reports as the options describe them; none when they say nothing.
+    private func crashSource(_ store: SessionStore) -> CrashSource {
+        if options.contains("crashes-real") { return RealCrashesWithoutUpload() }
+        let all = [CrashMockup.panic, CrashMockup.native, CrashMockup.killed]
+        if options.contains("crashes") || options.contains("crashes-seen") {
+            let source = FakeCrashSource(all, unseen: options.contains("crashes-seen") ? [] : all)
+            source.uploadWorks = !options.contains("crash-upload-fails")
+            return source
+        }
+        return NoCrashes()
     }
 
     /// Runs `change` as soon as the own camera is shared.

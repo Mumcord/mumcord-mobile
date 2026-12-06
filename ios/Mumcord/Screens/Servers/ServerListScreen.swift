@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import MumcordBridge
 import SwiftUI
 
 /// Room to scroll the last row out from under the add button.
@@ -9,7 +10,8 @@ private let fabClearance: CGFloat = 84
 /// connect. While `editing`, every row offers Edit and Remove instead of Connect. "Find more"
 /// leads to the public server browser, the settings icon (mockup `01-server-list`) to what works
 /// without a connection: identities, themes and settings. The mockup's search icon is left out
-/// until searching the list exists.
+/// until searching the list exists. After a crash in an earlier run the list says so
+/// (`crashNotice`, FR-5.103; no mockup), as on Android.
 struct ServerListScreen: View {
     let rows: [ServerRow]
     let loaded: Bool
@@ -27,6 +29,9 @@ struct ServerListScreen: View {
     let onMore: () -> Void
     var onScan: () -> Void = {}
     var onBrowsePublic: () -> Void = {}
+    var crashNotice: CrashNotice?
+    var onReportCrash: (CrashReport) -> Void = { _ in }
+    var onDismissCrash: () -> Void = {}
     @Environment(\.mumcordTheme) private var theme
 
     var body: some View {
@@ -37,6 +42,9 @@ struct ServerListScreen: View {
             }
             if let failure {
                 FailureBanner(failure: failure, onRetry: onRetry, onDismiss: onDismissError, onOpenSettings: onOpenSettings)
+            }
+            if let crashNotice {
+                CrashNoticeBanner(notice: crashNotice, onReport: onReportCrash, onDismiss: onDismissCrash)
             }
             // Nothing to show before the list is read; an empty state would flash by.
             if loaded {

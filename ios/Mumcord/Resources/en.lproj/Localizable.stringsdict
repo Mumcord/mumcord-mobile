@@ -436,5 +436,21 @@
             <string>%1$@ of %2$@ characters</string>
         </dict>
     </dict>
+    <key>crash_delete_all_text</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%2$#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>ld</string>
+            <key>one</key>
+            <string>%1$ld report will be removed from this phone.</string>
+            <key>other</key>
+            <string>%1$ld reports will be removed from this phone.</string>
+        </dict>
+    </dict>
 </dict>
 </plist>

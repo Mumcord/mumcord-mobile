@@ -739,6 +739,48 @@ enum Strings {
     static var settingsLanguage: String { text("settings_language") }
     static var settingsLanguageSystem: String { text("settings_language_system") }
 
+    static var crashNoticeTitle: String { text("crash_notice_title") }
+    static var crashNoticeText: String { text("crash_notice_text") }
+    static var crashNoticeReport: String { text("crash_notice_report") }
+    static var crashNoticeDismiss: String { text("crash_notice_dismiss") }
+    static var crashNoticeSent: String { text("crash_notice_sent") }
+    static var crashReportsTitle: String { text("crash_reports_title") }
+    static var crashReportsInfo: String { text("crash_reports_info") }
+    static var crashReportsEmptyTitle: String { text("crash_reports_empty_title") }
+    static var crashReportsEmptyText: String { text("crash_reports_empty_text") }
+    static var crashReportsFailed: String { text("crash_reports_failed") }
+    static var crashReportsRetry: String { text("crash_reports_retry") }
+    static var crashKindPanic: String { text("crash_kind_panic") }
+    static var crashKindNative: String { text("crash_kind_native") }
+    static var crashKindUnexpected: String { text("crash_kind_unexpected") }
+    static var crashUploaded: String { text("crash_uploaded") }
+    static func crashRowDetails(_ p1: String, _ p2: String) -> String { format("crash_row_details", p1, p2) }
+    static var crashReport: String { text("crash_report") }
+    static var crashDelete: String { text("crash_delete") }
+    static func crashReportLabel(_ p1: String) -> String { format("crash_report_label", p1) }
+    static func crashDeleteLabel(_ p1: String) -> String { format("crash_delete_label", p1) }
+    static var crashDeleteAll: String { text("crash_delete_all") }
+    static var crashStatusSent: String { text("crash_status_sent") }
+    static var crashStatusDeleted: String { text("crash_status_deleted") }
+    static var crashStatusDeletedAll: String { text("crash_status_deleted_all") }
+    static var crashStatusFailed: String { text("crash_status_failed") }
+    static var crashDeleteTitle: String { text("crash_delete_title") }
+    static func crashDeleteText(_ p1: String) -> String { format("crash_delete_text", p1) }
+    static var crashDeleteAllTitle: String { text("crash_delete_all_title") }
+    static func crashDeleteAllText(_ p1: Int) -> String {
+        plural("crash_delete_all_text", count: p1, p1)
+    }
+    static var crashUploadTitle: String { text("crash_upload_title") }
+    static var crashUploadWhat: String { text("crash_upload_what") }
+    static var crashUploadComment: String { text("crash_upload_comment") }
+    static var crashUploadCommentPlaceholder: String { text("crash_upload_comment_placeholder") }
+    static var crashUploadWhere: String { text("crash_upload_where") }
+    static var crashUploadShared: String { text("crash_upload_shared") }
+    static var crashUploadSend: String { text("crash_upload_send") }
+    static var crashUploadSending: String { text("crash_upload_sending") }
+    static var crashUploadFailed: String { text("crash_upload_failed") }
+    static var crashUploadUnreadable: String { text("crash_upload_unreadable") }
+
     private static func text(_ key: String) -> String {
         NSLocalizedString(key, comment: "")
     }

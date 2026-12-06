@@ -134,6 +134,10 @@ protocol EngineClient: AnyObject, Sendable {
     func stopCamera() async throws
     /// The app's camera stopped by itself; sharing ends with the reason.
     func cameraCaptureFailed(failure: CaptureFailure)
+
+    /// Sends one saved crash report with the user's comment (FR-5.103), exactly as
+    /// `crashUploadPreview` shows it. Only after the user confirmed it in the upload sheet.
+    func crashUpload(id: String, comment: String) async throws
 }
 
 /// The bridge's side of one "Send to your phone" scan (`TransferScan`), as the app uses it, so
