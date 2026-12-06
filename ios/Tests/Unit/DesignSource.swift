@@ -5,18 +5,17 @@ import UIKit
 import XCTest
 
 /// The shared design source (`design/` in the repository), read independently of the generated
-/// Swift code. The simulator runs on the computer that built the tests, so the files are read
-/// from where the repository is checked out.
+/// Swift code. ios/project.yml copies its JSON files into the test bundle, so the tests also
+/// run from test products built on another machine (as in CI).
 enum DesignSource {
-    static let directory = URL(fileURLWithPath: #filePath)
-        .deletingLastPathComponent() // Unit
-        .deletingLastPathComponent() // Tests
-        .deletingLastPathComponent() // ios
-        .deletingLastPathComponent() // repository
-        .appendingPathComponent("design")
+    private final class BundleMarker {}
 
     static func object(_ file: String) throws -> [String: Any] {
-        let data = try Data(contentsOf: directory.appendingPathComponent(file))
+        let url = try XCTUnwrap(
+            Bundle(for: BundleMarker.self).url(forResource: file, withExtension: nil),
+            "\(file) is not in the test bundle (ios/project.yml)"
+        )
+        let data = try Data(contentsOf: url)
         return try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any], "\(file) is not a JSON object")
     }
 

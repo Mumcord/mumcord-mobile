@@ -169,6 +169,12 @@ targets:
     platform: iOS
     sources:
       - path: Tests/Unit
+      # The design source the token and icon tests compare the generated code with, inside the
+      # test bundle: CI runs the tests on another machine than the one that built them.
+      - path: ../design/tokens.json
+        buildPhase: resources
+      - path: ../design/icons.json
+        buildPhase: resources
     dependencies:
       - target: Mumcord
     settings:
