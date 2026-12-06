@@ -144,6 +144,7 @@ protocol MessageNotifier: AnyObject, Sendable {
 ///   chat that is not on screen gets its notification also while the app is in front.
 /// - One notification per conversation, with its latest messages; with "Show sender only" the
 ///   text is left out.
+/// - A message that is deleted leaves its notification; an edited one changes nothing.
 /// - A conversation's notification goes away when the chat is opened or read, and all of them
 ///   when the connection ends. What an earlier run of the app left behind is removed at once.
 ///
@@ -160,8 +161,14 @@ final class MessageNotificationCenter: @unchecked Sendable {
     private let permitted: @Sendable () -> Bool
     private let now: @Sendable () -> Int64
     private let lock = NSLock()
-    /// The lines of every notification that is shown, by its key.
-    private var shown: [String: [MessageNotice.Line]] = [:]
+    /// A notification that is shown, with the id of the message of each of its lines.
+    private struct Shown {
+        let notice: MessageNotice
+        let messageIds: [String]
+    }
+
+    /// Every notification that is shown, by its key.
+    private var shown: [String: Shown] = [:]
     private var lastUnread: [ChatId: Int] = [:]
 
     /// - Parameters:
@@ -195,6 +202,12 @@ final class MessageNotificationCenter: @unchecked Sendable {
                 self?.notify(notification)
             }
         }
+        let changed = chats.changed()
+        Task.detached { [weak self] in
+            for await message in changed {
+                self?.onChanged(message)
+            }
+        }
         let unreadStates = chats.unreadStates()
         Task.detached { [weak self] in
             for await unread in unreadStates {
@@ -223,16 +236,43 @@ final class MessageNotificationCenter: @unchecked Sendable {
         }
         lock.lock()
         defer { lock.unlock() }
-        let lines = Array(((shown[key] ?? []) + [line]).suffix(Self.maxLines))
-        shown[key] = lines
-        notifier.show(
-            MessageNotice(
-                key: key,
-                title: channelName ?? notification.senderName,
-                group: notification.kind == .mention,
-                lines: lines
-            )
+        let before = shown[key]
+        let lines = Array(((before?.notice.lines ?? []) + [line]).suffix(Self.maxLines))
+        let messageIds = Array(((before?.messageIds ?? []) + [notification.messageId]).suffix(Self.maxLines))
+        let notice = MessageNotice(
+            key: key,
+            title: channelName ?? notification.senderName,
+            group: notification.kind == .mention,
+            lines: lines
         )
+        shown[key] = Shown(notice: notice, messageIds: messageIds)
+        notifier.show(notice)
+    }
+
+    /// A message that was deleted leaves the notification that shows it, so nothing of its text
+    /// stays on the phone; the notification goes away with its last message. An edit changes
+    /// nothing here: it never notifies.
+    private func onChanged(_ message: ChatMessage) {
+        guard message.deleted else { return }
+        let key = message.chat.notificationKey
+        lock.lock()
+        defer { lock.unlock() }
+        guard let before = shown[key] else { return }
+        let kept = before.messageIds.indices.filter { before.messageIds[$0] != message.id }
+        if kept.count == before.messageIds.count { return }
+        if kept.isEmpty {
+            shown[key] = nil
+            notifier.cancel(key)
+            return
+        }
+        let notice = MessageNotice(
+            key: key,
+            title: before.notice.title,
+            group: before.notice.group,
+            lines: kept.map { before.notice.lines[$0] }
+        )
+        shown[key] = Shown(notice: notice, messageIds: kept.map { before.messageIds[$0] })
+        notifier.show(notice)
     }
 
     /// A chat whose unread count went back to nothing was read, here or on the chat's screen.
