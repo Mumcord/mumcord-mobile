@@ -89,6 +89,28 @@ class MessageNotificationCenterTest {
     }
 
     @Test
+    fun aDeletedMessageLeavesItsNotificationAndAnEditedOneChangesNothing() = runTest(dispatcher) {
+        connected()
+        engine.receive(privateMessage("m1", "the door code is 4711"))
+        engine.receive(privateMessage("m2", "see you there"))
+        runCurrent()
+        val posts = shade.posts
+
+        // An edit never notifies; what is shown stays as it was.
+        engine.changed(privateMessage("m2", "see you there at 8").copy(editedAtMs = 6_000))
+        runCurrent()
+        assertEquals(posts, shade.posts)
+
+        engine.changed(privateMessage("m1", "").copy(deleted = true, content = messageContent(blocks = emptyList())))
+        runCurrent()
+        assertEquals("nothing of the deleted text is left", listOf(line("see you there")), shade.shown.values.single().lines)
+
+        engine.changed(privateMessage("m2", "").copy(deleted = true, content = messageContent(blocks = emptyList())))
+        runCurrent()
+        assertTrue("the notification goes with its last message", shade.shown.isEmpty())
+    }
+
+    @Test
     fun withShowSenderOnlyTheTextIsLeftOut() = runTest(dispatcher) {
         connected()
         settings.setSenderOnly(true)

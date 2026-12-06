@@ -4,6 +4,7 @@ package app.mumcord.mobile.session
 import android.content.Context
 import androidx.core.content.edit
 import app.mumcord.mobile.bridge.ChatId
+import app.mumcord.mobile.bridge.ChatMessage
 import app.mumcord.mobile.bridge.ChatNotification
 import app.mumcord.mobile.bridge.NotificationKind
 import app.mumcord.mobile.platform.notify.MessageNotice
@@ -123,6 +124,7 @@ private const val KEY_SESSION = "s:"
  *   chat that is not on screen gets its notification also while the app is in front.
  * - One notification per conversation, with its latest messages; with "Show sender only" the
  *   text is left out.
+ * - A message that is deleted leaves its notification; an edited one changes nothing.
  * - A conversation's notification goes away when the chat is opened or read, and all of them
  *   when the connection ends. What an earlier run of the app left behind is removed at once.
  *
@@ -142,8 +144,10 @@ class MessageNotificationCenter(
 ) {
     private val chats = repository.chat
 
-    /** The lines of every notification that is shown, by its key. */
-    private val shown = HashMap<String, List<MessageNotice.Line>>()
+    /** A notification that is shown, with the id of the message of each of its lines. */
+    private class Shown(val notice: MessageNotice, val messageIds: List<String>)
+
+    private val shown = HashMap<String, Shown>()
     private var lastUnread: Map<ChatId, Int> = emptyMap()
 
     init {
@@ -153,6 +157,7 @@ class MessageNotificationCenter(
             }
         }
         scope.launch { chats.notifications.collect(::notify) }
+        scope.launch { chats.changed.collect(::onChanged) }
         scope.launch { chats.unread.collect(::onUnread) }
         scope.launch { chats.openChat.collect { chat -> if (chat != null) clear(chat) } }
     }
@@ -170,17 +175,43 @@ class MessageNotificationCenter(
             text = notification.preview.takeIf { it.isNotEmpty() && !settings.senderOnly.value },
             atMillis = now(),
         )
-        val lines = (shown[key].orEmpty() + line).takeLast(MAX_LINES)
-        shown[key] = lines
+        val before = shown[key]
+        val lines = (before?.notice?.lines.orEmpty() + line).takeLast(MAX_LINES)
+        val messageIds = (before?.messageIds.orEmpty() + notification.messageId).takeLast(MAX_LINES)
         val channelName = (chat as? ChatId.Channel)?.let { server.channels[it.channelId]?.name.orEmpty() }
-        notifier.show(
-            MessageNotice(
-                key = key,
-                title = channelName ?: notification.senderName,
-                group = notification.kind == NotificationKind.MENTION,
-                lines = lines,
-            ),
+        val notice = MessageNotice(
+            key = key,
+            title = channelName ?: notification.senderName,
+            group = notification.kind == NotificationKind.MENTION,
+            lines = lines,
         )
+        shown[key] = Shown(notice, messageIds)
+        notifier.show(notice)
+    }
+
+    /**
+     * A message that was deleted leaves the notification that shows it, so nothing of its text
+     * stays on the phone; the notification goes away with its last message. An edit changes
+     * nothing here: it never notifies.
+     */
+    @Synchronized
+    private fun onChanged(message: ChatMessage) {
+        if (!message.deleted) return
+        val key = message.chat.notificationKey()
+        val before = shown[key] ?: return
+        val kept = before.messageIds.indices.filter { before.messageIds[it] != message.id }
+        when {
+            kept.size == before.messageIds.size -> return
+            kept.isEmpty() -> {
+                shown.remove(key)
+                notifier.cancel(key)
+            }
+            else -> {
+                val notice = before.notice.copy(lines = kept.map(before.notice.lines::get))
+                shown[key] = Shown(notice, kept.map(before.messageIds::get))
+                notifier.show(notice)
+            }
+        }
     }
 
     /** A chat whose unread count went back to nothing was read, here or on the chat's screen. */
