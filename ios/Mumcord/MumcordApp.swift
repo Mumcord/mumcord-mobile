@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import MumcordBridge
 import os
 import SwiftUI
 import UIKit
@@ -116,6 +117,7 @@ extension AppModel {
         let cameraShare = CameraShare(store: store) { onTrouble in
             AVCameraSource(frames: cameraFrames, onTrouble: onTrouble, log: AppLog.write)
         }
+        let info = AppInfo.ofThisBuild()
         let model = AppModel(
             store: store,
             setupStore: UserDefaultsSetupStore(),
@@ -135,7 +137,14 @@ extension AppModel {
             streamVideo: StreamVideo(frames: EngineVideoFrames(handle: { store.videoHandle() })),
             cameraShare: cameraShare,
             languages: .system,
-            crashSource: BridgeCrashSource(store: store)
+            crashSource: BridgeCrashSource(store: store),
+            appInfo: info,
+            updates: UpdateChecker(
+                info: info,
+                source: GitHubReleaseSource(),
+                store: UserDefaultsUpdateStore(),
+                log: AppLog.write
+            )
         )
         model.more.openLanguageSettings = openSystemSettings
         notifier.onOpen { [weak model] key in
@@ -163,6 +172,24 @@ extension AppModel {
 
     /// Lives as long as the process: it follows the phone's network for the session.
     @MainActor private static var networkSession: NetworkSession?
+}
+
+extension AppInfo {
+    /// The version, engine and TestFlight page of the running build. Debug builds never check
+    /// for updates.
+    static func ofThisBuild(_ bundle: Bundle = .main) -> AppInfo {
+        #if DEBUG
+        let debuggable = true
+        #else
+        let debuggable = false
+        #endif
+        return AppInfo(
+            appVersion: bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "",
+            engineVersion: MumcordBridge.engineVersion(),
+            debuggable: debuggable,
+            testFlightURL: testFlightURL(bundle.object(forInfoDictionaryKey: testFlightKey))
+        )
+    }
 }
 
 /// The app's technical log. Messages never contain names, addresses or other personal data.

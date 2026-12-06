@@ -32,6 +32,16 @@ struct MoreTab: View {
                     if let themes = state.themes {
                         ThemesScreen(state: themes, actions: model.more.themes, onBack: model.more.back)
                     }
+                case .about:
+                    AboutScreen(
+                        state: model.about.uiState,
+                        onBack: model.more.back,
+                        onLicences: model.openLicences,
+                        onCrashReports: model.openCrashReports,
+                        onDismissUpdate: model.about.dismissUpdate
+                    )
+                case .licences:
+                    LicencesScreen(licences: model.about.licences, onBack: model.more.back, onRetry: model.about.loadLicences)
                 case .crashReports:
                     CrashReportsScreen(
                         state: model.crashes.local,
@@ -46,7 +56,8 @@ struct MoreTab: View {
                             actions: model.more,
                             onBlocked: model.messages.openBlocked,
                             onIdentities: model.identities.open,
-                            onCrashReports: model.openCrashReports,
+                            appVersion: model.about.info.appVersion,
+                            onAbout: model.more.openAbout,
                             onDisconnect: onDisconnect,
                             onBack: onBack
                         )

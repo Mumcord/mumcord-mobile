@@ -37,9 +37,12 @@ final class AppModel {
     @ObservationIgnored let messages: MessagesController
     /// The More tab: the activity log and the settings. Read only by its own views.
     @ObservationIgnored let more: MoreController
-    /// Crash reports (FR-5.103): the notice on the server list, the list on the More screens and
-    /// the upload sheet. Read only by the crash views.
+    /// Crash reports (FR-5.103): the notice on the server list, the list under About and the
+    /// upload sheet. Read only by the crash views.
     @ObservationIgnored let crashes: CrashController
+    /// About Mumcord, its licences and the update notice (FR-5.100, FR-5.102). Read only by
+    /// their views.
+    @ObservationIgnored let about: AboutController
     /// The identity screens and "Scan from desktop app".
     @ObservationIgnored let identities: IdentitiesController
     /// The public server browser. Read only by its own screen.
@@ -98,7 +101,10 @@ final class AppModel {
         streamVideo: StreamVideo = .none,
         cameraShare: CameraShare? = nil,
         languages: AppLanguages = .phoneOnly,
-        crashSource: CrashSource = NoCrashes()
+        crashSource: CrashSource = NoCrashes(),
+        appInfo: AppInfo = AppInfo(appVersion: "0.0.0", engineVersion: "", debuggable: true),
+        updates: UpdateChecker? = nil,
+        notices: NoticesSource = BundledNotices()
     ) {
         self.store = store
         self.setupStore = setupStore
@@ -119,6 +125,7 @@ final class AppModel {
         messages = MessagesController(store: store, chats: chatStore)
         more = MoreController(store: store, messageSettings: messageSettings, languages: languages)
         crashes = CrashController(source: crashSource, log: AppLog.write)
+        about = AboutController(info: appInfo, updates: updates, store: store, notices: notices, log: AppLog.write)
         self.camera = camera
         self.qrSource = qrSource
         identities = IdentitiesController(store: store, camera: camera)
@@ -480,6 +487,12 @@ final class AppModel {
     func openMore() {
         local.editing = false
         local.moreOpen = true
+    }
+
+    /// The third-party licences, read the first time they open.
+    func openLicences() {
+        about.loadLicences()
+        more.openLicences()
     }
 
     /// The saved crash reports, read afresh each time they open.

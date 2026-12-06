@@ -7,13 +7,12 @@ private let maxBadge = 99
 
 /// The More tab (mockup `15-more`): the user's own profile with "Edit profile", the activity
 /// log, the identities, the themes, the blocked people (not in the mockup; it has no other
-/// place), the settings, the saved crash reports (FR-5.103; on Android they are under About,
-/// which iOS does not have yet), and leaving the server. Left out until their features exist:
-/// "About Mumcord" and "Server information".
+/// place), the settings, "About Mumcord" with the app's version (FR-5.100; the saved crash
+/// reports are there, as on Android), and leaving the server. Left out until its feature exists:
+/// "Server information".
 ///
 /// Without a connection (`state.connected` false) it is the screen behind the server list's
-/// settings icon, with a back button and only the identities, the themes, the settings and the
-/// crash reports:
+/// settings icon, with a back button and only the identities, the themes, the settings and About:
 /// the profile, the activity log and Disconnect belong to a server, and the blocked people
 /// are the ones of the identity used on the connection.
 struct MoreScreen: View {
@@ -21,7 +20,9 @@ struct MoreScreen: View {
     let actions: MoreController
     let onBlocked: () -> Void
     let onIdentities: () -> Void
-    let onCrashReports: () -> Void
+    /// The version the About row names.
+    let appVersion: String
+    let onAbout: () -> Void
     let onDisconnect: () -> Void
     /// Back to the server list; only without a connection.
     var onBack: (() -> Void)?
@@ -78,14 +79,18 @@ struct MoreScreen: View {
                             trailing: { chevron }
                         )
                         .accessibilityIdentifier("more-settings")
+                    }
+                    MumcordList {
                         MumcordListRow(
-                            title: Strings.crashReportsTitle,
-                            icon: MumcordIcons.alert,
-                            divider: true,
-                            action: onCrashReports,
-                            trailing: { chevron }
+                            title: Strings.moreAbout,
+                            icon: MumcordIcons.star,
+                            action: onAbout,
+                            trailing: {
+                                MumcordListRowValue(text: appVersion)
+                                chevron
+                            }
                         )
-                        .accessibilityIdentifier("more-crash-reports")
+                        .accessibilityIdentifier("more-about")
                     }
                     if state.connected {
                         MumcordList {

@@ -105,6 +105,15 @@ final class MoreController {
         local.page = .themes
     }
 
+    func openAbout() {
+        local.page = .about
+    }
+
+    /// The licences; the caller has them read (`AppModel.openLicences`).
+    func openLicences() {
+        local.page = .licences
+    }
+
     /// The crash reports; the caller has them read (`AppModel.openCrashReports`).
     func openCrashReports() {
         local.page = .crashReports
@@ -121,12 +130,16 @@ final class MoreController {
         local.filter = filter
     }
 
-    /// Back to the list of the More tab; what was in the log until now counts as seen.
+    /// Back to the list of the More tab, or to About from the screens it leads to; what was in
+    /// the log until now counts as seen.
     func back() {
         switch local.page {
         case .themes: themes.reset()
         case .editProfile: profile.discard()
-        case .main, .activity, .settings, .crashReports: break
+        case .licences, .crashReports:
+            local.page = .about
+            return
+        case .main, .activity, .settings, .about: break
         }
         if local.page == .activity { local.seenActivityId = newestActivity }
         local.page = .main

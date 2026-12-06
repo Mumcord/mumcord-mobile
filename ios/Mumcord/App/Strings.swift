@@ -810,6 +810,30 @@ enum Strings {
     static var crashUploadSending: String { text("crash_upload_sending") }
     static var crashUploadFailed: String { text("crash_upload_failed") }
     static var crashUploadUnreadable: String { text("crash_upload_unreadable") }
+    static var crashReportsBack: String { text("crash_reports_back") }
+
+    // MARK: About and updates (FR-5.100, FR-5.102)
+
+    static var moreAbout: String { text("more_about") }
+    static var aboutTitle: String { text("about_title") }
+    static var aboutBack: String { text("about_back") }
+    static var aboutVersion: String { text("about_version") }
+    static var aboutEngine: String { text("about_engine") }
+    static var aboutLicences: String { text("about_licences") }
+    static var aboutSource: String { text("about_source") }
+    static var aboutSourceSub: String { text("about_source_sub") }
+    static var aboutLicenceText: String { text("about_licence_text") }
+    static var aboutPrivacyText: String { text("about_privacy_text") }
+    static var aboutCrashReports: String { text("about_crash_reports") }
+    static var licencesBack: String { text("licences_back") }
+    static var licencesFailed: String { text("licences_failed") }
+    static var licencesRetry: String { text("licences_retry") }
+    static func updateAvailable(_ p1: String) -> String { format("update_available", p1) }
+    static var updateTestFlight: String { text("update_testflight") }
+    static var updateNotNow: String { text("update_not_now") }
+    static var settingsSectionUpdates: String { text("settings_section_updates") }
+    static var settingsUpdateCheck: String { text("settings_update_check") }
+    static var settingsUpdateCheckSub: String { text("settings_update_check_sub") }
 
     private static func text(_ key: String) -> String {
         NSLocalizedString(key, comment: "")

@@ -11,9 +11,9 @@ private let defaultOutputs: [DefaultOutput] = [.ask, .speaker, .earpiece]
 /// The settings (mockup `16-settings`, FR-5.100). Every switch is saved at once; the rows with a
 /// value open a sheet with the choices. Left out until their features exist: echo cancellation
 /// (the phone's own voice processing does it, there is nothing to switch), link previews (the
-/// chat shows none yet) and about. Dark, light or system is chosen on the themes screen (mockup
-/// `19-themes`). The level meter, the "Chat" and "Language" sections and the note under
-/// "Notifications" have no mockup; the language is worded as in the desktop app. iOS lets the
+/// chat shows none yet). About is in the More tab as in its mockup. Dark, light or system is
+/// chosen on the themes screen (mockup `19-themes`). The level meter, the "Chat", "Language" and
+/// "Updates" sections and the note under "Notifications" have no mockup; the language is worded as in the desktop app. iOS lets the
 /// user pick an app's language only in the system settings, so the language row opens them there
 /// instead of a sheet of languages as on Android. Opened from the server list, without a
 /// connection, the level meter and "Default audio output" are left out: both need a running
@@ -61,6 +61,17 @@ struct SettingsScreen: View {
                                 icon: MumcordIcons.globe,
                                 id: "settings-language"
                             ) { actions.openLanguageSettings() }
+                        }
+                        // FR-5.102: the update check, on by default, the same switch as on Android.
+                        MumcordSectionHeader(title: Strings.settingsSectionUpdates)
+                        MumcordList {
+                            SettingsSwitchRow(
+                                title: Strings.settingsUpdateCheck,
+                                subtitle: Strings.settingsUpdateCheckSub,
+                                icon: MumcordIcons.globe,
+                                checked: state.mobile.updateCheck,
+                                id: "settings-update-check"
+                            ) { on in actions.changeMobile { $0.updateCheck = on } }
                         }
                     }
                     .padding(.bottom, MumcordSpace.s4)

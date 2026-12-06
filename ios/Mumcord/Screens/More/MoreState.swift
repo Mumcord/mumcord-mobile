@@ -9,7 +9,11 @@ enum MorePage: Equatable {
     case settings
     case editProfile
     case themes
-    /// The saved crash reports (FR-5.103); `CrashController` holds what they show.
+    /// About Mumcord (FR-5.100); `AboutController` holds what it shows.
+    case about
+    /// The third-party licences, opened from About.
+    case licences
+    /// The saved crash reports (FR-5.103), opened from About; `CrashController` holds what they show.
     case crashReports
 }
 

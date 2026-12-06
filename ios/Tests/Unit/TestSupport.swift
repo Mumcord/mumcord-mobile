@@ -155,7 +155,10 @@ final class PhoneFakes {
         sessionEnded: SessionEndedNotice? = nil,
         messageSettings: MessageNotificationSettings = InMemoryMessageNotificationSettings(),
         outputs: OutputAccess? = nil,
-        languages: AppLanguages = .phoneOnly
+        languages: AppLanguages = .phoneOnly,
+        appInfo: AppInfo = AppInfo(appVersion: "0.0.0", engineVersion: "", debuggable: true),
+        updates: UpdateChecker? = nil,
+        notices: NoticesSource = BundledNotices()
     ) -> AppModel {
         AppModel(
             store: store,
@@ -173,7 +176,10 @@ final class PhoneFakes {
             sessionEnded: sessionEnded,
             messageSettings: messageSettings,
             outputs: outputs,
-            languages: languages
+            languages: languages,
+            appInfo: appInfo,
+            updates: updates,
+            notices: notices
         )
     }
 }

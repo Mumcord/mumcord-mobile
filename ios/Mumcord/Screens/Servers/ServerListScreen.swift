@@ -11,7 +11,8 @@ private let fabClearance: CGFloat = 84
 /// leads to the public server browser, the settings icon (mockup `01-server-list`) to what works
 /// without a connection: identities, themes and settings. The mockup's search icon is left out
 /// until searching the list exists. After a crash in an earlier run the list says so
-/// (`crashNotice`, FR-5.103; no mockup), as on Android.
+/// (`crashNotice`, FR-5.103; no mockup), and a newer release is offered (`update`, FR-5.102; no
+/// mockup), as on Android.
 struct ServerListScreen: View {
     let rows: [ServerRow]
     let loaded: Bool
@@ -32,6 +33,10 @@ struct ServerListScreen: View {
     var crashNotice: CrashNotice?
     var onReportCrash: (CrashReport) -> Void = { _ in }
     var onDismissCrash: () -> Void = {}
+    /// A newer release (FR-5.102) and where its action goes; nil without one.
+    var update: AvailableUpdate?
+    var testFlightURL: URL?
+    var onDismissUpdate: () -> Void = {}
     @Environment(\.mumcordTheme) private var theme
 
     var body: some View {
@@ -45,6 +50,9 @@ struct ServerListScreen: View {
             }
             if let crashNotice {
                 CrashNoticeBanner(notice: crashNotice, onReport: onReportCrash, onDismiss: onDismissCrash)
+            }
+            if let update {
+                UpdateNotice(update: update, testFlightURL: testFlightURL, onDismiss: onDismissUpdate)
             }
             // Nothing to show before the list is read; an empty state would flash by.
             if loaded {

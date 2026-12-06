@@ -108,6 +108,11 @@ import UIKit
 ///         crash-upload-fails sending a crash report fails
 ///         crashes-real     the crash reports the engine saved on this simulator, as in the app;
 ///                          sending one is refused instead of contacting the crash server
+///         update           the app is release 0.2.0 and GitHub's latest release is 0.3.0 (a fake
+///                          source; GitHub is never asked), so the update notice shows
+///         update-off       the update check is switched off in the settings
+///     -mumcordTestFlight <url>       the TestFlight page the update notice opens (the build
+///                                    setting MUMCORD_TESTFLIGHT_URL of a release build)
 ///     -mumcordCrash swift|exception  a second after the start the app ends with a Swift runtime
 ///                                    failure or an uncaught Objective-C exception, to try the
 ///                                    crash reports (AC-5.40)
@@ -215,6 +220,9 @@ struct AppDebugLaunch {
             }
             if options.contains("output-ask") {
                 engine.storedMobileSettings.defaultOutput = .ask
+            }
+            if options.contains("update-off") {
+                engine.storedMobileSettings.updateCheck = false
             }
             if options.contains("idle-on") {
                 engine.storedMobileSettings.idleDisconnect = true
@@ -538,7 +546,16 @@ extension AppDebugLaunch {
             streamVideo: streamVideo,
             cameraShare: cameraShare,
             languages: .system,
-            crashSource: crashSource(store)
+            crashSource: crashSource(store),
+            appInfo: appInfo,
+            updates: options.contains("update")
+                ? UpdateChecker(
+                    info: appInfo,
+                    source: FakeReleaseSource(.success(releaseJSON("0.3.0"))),
+                    store: InMemoryUpdateStore(),
+                    log: AppLog.write
+                )
+                : nil
         )
         // The real settings app, so that a test sees the language row leave the app.
         model.more.openLanguageSettings = AppModel.openSystemSettings
@@ -562,6 +579,16 @@ extension AppDebugLaunch {
             changeAnnasMessage(model, engine)
         }
         return model
+    }
+
+    /// The build as About names it; with `update` a release build of version 0.2.0.
+    private var appInfo: AppInfo {
+        let build = AppInfo.ofThisBuild()
+        let testFlight = AppInfo.testFlightURL(UserDefaults.standard.string(forKey: "mumcordTestFlight"))
+        guard options.contains("update") else {
+            return AppInfo(appVersion: build.appVersion, engineVersion: build.engineVersion, debuggable: true, testFlightURL: testFlight)
+        }
+        return AppInfo(appVersion: "0.2.0", engineVersion: build.engineVersion, debuggable: false, testFlightURL: testFlight)
     }
 
     /// The crash reports as the options describe them; none when they say nothing.

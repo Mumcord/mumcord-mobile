@@ -67,7 +67,7 @@ struct CrashReportsScreen: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            MumcordAppBar(title: Strings.crashReportsTitle, onBack: onBack, backLabel: Strings.settingsBack)
+            MumcordAppBar(title: Strings.crashReportsTitle, onBack: onBack, backLabel: Strings.crashReportsBack)
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     Paragraph(Strings.crashReportsInfo)

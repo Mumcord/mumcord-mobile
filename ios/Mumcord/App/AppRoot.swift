@@ -47,6 +47,8 @@ struct AppRoot: View {
                 model.streams.setOnScreen(phase != .background)
                 // The shared camera pauses while the app is in the background (FR-5.75).
                 model.cameraShare?.camera.setOnScreen(phase != .background)
+                // The update check runs only in the open app, at most once a day (FR-5.102).
+                if phase == .active { model.about.checkIfDue() }
             }
             // No pings of public servers while the app is not on screen (FR-5.43).
             .onChange(of: scenePhase) { _, phase in
@@ -212,7 +214,10 @@ struct AppContent: View {
                 onBrowsePublic: model.openPublicServers,
                 crashNotice: model.crashes.local.notice,
                 onReportCrash: model.crashes.openUpload,
-                onDismissCrash: model.crashes.dismissNotice
+                onDismissCrash: model.crashes.dismissNotice,
+                update: model.about.update,
+                testFlightURL: model.about.info.testFlightURL,
+                onDismissUpdate: model.about.dismissUpdate
             )
         case .publicServers:
             PublicServersHost(model: model)
