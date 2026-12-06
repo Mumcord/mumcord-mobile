@@ -45,6 +45,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -83,7 +84,10 @@ fun MumcordMessageRow(
  * Chat message (`.msg`) with free [content] under the author line: text runs, a reply quote,
  * images. With [showHeader] off the message continues the one above it: no avatar and no
  * author line, the content stays in the same column. [highlighted] is the tinted row with the
- * accent edge of a message that mentions the user (`.msg.is-mention`).
+ * accent edge of a message that mentions the user (`.msg.is-mention`). [edited] is the marker
+ * after the time of a message whose text was changed ("(edited)"). With [onMore] the row ends
+ * in a small "more" button that opens the actions of the message, so they are not reachable
+ * by holding the message alone.
  */
 @Composable
 fun MumcordMessageRow(
@@ -94,6 +98,9 @@ fun MumcordMessageRow(
     modifier: Modifier = Modifier,
     showHeader: Boolean = true,
     highlighted: Boolean = false,
+    edited: String? = null,
+    moreContentDescription: String? = null,
+    onMore: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = MumcordTheme.colors
@@ -126,10 +133,44 @@ fun MumcordMessageRow(
                 Row(horizontalArrangement = Arrangement.spacedBy(MumcordSpace.s2)) {
                     LineText(author, MumcordTheme.typography.bodyStrong, colors.text, Modifier.alignByBaseline().weight(1f, fill = false))
                     LineText(time, MumcordTheme.typography.caption, colors.textMuted, Modifier.alignByBaseline())
+                    if (edited != null) {
+                        LineText(edited, MumcordTheme.typography.caption, colors.textMuted, Modifier.alignByBaseline())
+                    }
                 }
             }
             content()
         }
+        if (onMore != null && moreContentDescription != null) {
+            // Small on purpose, so the text keeps its width; Compose widens the area that takes
+            // the touch to the full 48 dp around it.
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(MORE_BUTTON)
+                    .clip(CircleShape)
+                    .clickable(onClickLabel = moreContentDescription, role = Role.Button, onClick = onMore)
+                    .semantics { contentDescription = moreContentDescription },
+            ) {
+                MumcordIcon(MumcordIcons.More, contentDescription = null, tint = colors.textMuted, size = MumcordSize.iconSm)
+            }
+        }
+    }
+}
+
+/**
+ * What stands in place of a deleted message: a bin and [text] ("Message deleted") in italics
+ * and the muted colour, so it does not rely on colour alone.
+ */
+@Composable
+fun MumcordDeletedMessage(text: String, modifier: Modifier = Modifier) {
+    val colors = MumcordTheme.colors
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(MumcordSpace.s2),
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier,
+    ) {
+        MumcordIcon(MumcordIcons.Trash, contentDescription = null, tint = colors.textMuted, size = MumcordSize.iconSm)
+        BasicText(text, style = MumcordTheme.typography.body.copy(color = colors.textMuted, fontStyle = FontStyle.Italic))
     }
 }
 
@@ -150,10 +191,11 @@ fun MumcordDaySeparator(text: String, modifier: Modifier = Modifier) {
 
 /**
  * The quoted original above a reply (`.quote`): who wrote it and one line of it, with the
- * accent edge. Both texts are plain.
+ * accent edge. Both texts are plain. [italic] is for words that are not the original's own,
+ * such as "Message deleted".
  */
 @Composable
-fun MumcordReplyQuote(name: String, text: String, modifier: Modifier = Modifier) {
+fun MumcordReplyQuote(name: String, text: String, modifier: Modifier = Modifier, italic: Boolean = false) {
     val colors = MumcordTheme.colors
     Row(
         horizontalArrangement = Arrangement.spacedBy(MumcordSpace.s2),
@@ -167,7 +209,8 @@ fun MumcordReplyQuote(name: String, text: String, modifier: Modifier = Modifier)
     ) {
         // The name is capped at 64 characters by the engine; the quoted line gives way to it.
         LineText(name, MumcordTheme.typography.smallStrong, colors.text, Modifier.alignByBaseline().widthIn(max = QUOTE_NAME_MAX))
-        LineText(text, MumcordTheme.typography.small, colors.textSecondary, Modifier.alignByBaseline().weight(1f, fill = false))
+        val words = if (italic) MumcordTheme.typography.small.copy(fontStyle = FontStyle.Italic) else MumcordTheme.typography.small
+        LineText(text, words, colors.textSecondary, Modifier.alignByBaseline().weight(1f, fill = false))
     }
 }
 
@@ -215,6 +258,44 @@ fun MumcordReplyBar(
             LineText(text, MumcordTheme.typography.small, colors.textSecondary)
         }
         MumcordIconButton(MumcordIcons.X, closeContentDescription, onClick = onClose)
+    }
+}
+
+/**
+ * The bar above the input bar while an own message is being edited: [title] ("Editing
+ * message"), one line of the message as it was, and the two ways out, [cancelText] and
+ * [saveText]. The message field below holds the text.
+ */
+@Composable
+fun MumcordEditBar(
+    title: String,
+    text: String,
+    cancelText: String,
+    saveText: String,
+    onCancel: () -> Unit,
+    onSave: () -> Unit,
+    modifier: Modifier = Modifier,
+    saveEnabled: Boolean = true,
+    cancelModifier: Modifier = Modifier,
+    saveModifier: Modifier = Modifier,
+) {
+    val colors = MumcordTheme.colors
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(MumcordSpace.s2),
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier
+            .fillMaxWidth()
+            .background(colors.bgElevated)
+            .drawBehind { drawRect(colors.accent, size = Size(QUOTE_EDGE.toPx(), size.height)) }
+            .padding(start = MumcordSpace.s4, end = MumcordSpace.s2),
+    ) {
+        MumcordIcon(MumcordIcons.Edit, contentDescription = null, tint = colors.textSecondary, size = MumcordSize.iconSm)
+        Column(Modifier.weight(1f).padding(vertical = MumcordSpace.s2)) {
+            LineText(title, MumcordTheme.typography.smallStrong, colors.text)
+            LineText(text, MumcordTheme.typography.small, colors.textSecondary)
+        }
+        MumcordButton(cancelText, onCancel, cancelModifier, style = MumcordButtonStyle.Ghost, small = true)
+        MumcordButton(saveText, onSave, saveModifier, small = true, icon = MumcordIcons.Check, enabled = saveEnabled)
     }
 }
 
@@ -294,6 +375,7 @@ fun MumcordGifTile(
 private const val MENTION_ROW_TINT = 0.12f
 private val MENTION_EDGE = 3.dp
 private val QUOTE_EDGE = 3.dp
+private val MORE_BUTTON = 28.dp
 private val QUOTE_NAME_MAX = 120.dp
 private val PILL_HEIGHT = 32.dp
 private val GIF_STAR = 28.dp
