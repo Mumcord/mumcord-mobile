@@ -60,7 +60,6 @@ import app.mumcord.mobile.ui.chat.CHAT_SCREEN_TEST_TAG
 import app.mumcord.mobile.ui.chat.CHAT_SEND_TEST_TAG
 import app.mumcord.mobile.ui.chat.ChatImageLoader
 import app.mumcord.mobile.TestSettings
-import app.mumcord.mobile.ui.chat.CHAT_DELETED_TEST_TAG
 import app.mumcord.mobile.ui.chat.CHAT_EDIT_BAR_TEST_TAG
 import app.mumcord.mobile.ui.chat.CHAT_EDIT_CANCEL_TEST_TAG
 import app.mumcord.mobile.ui.chat.CHAT_EDIT_SAVE_TEST_TAG
@@ -302,7 +301,7 @@ class ChatUiFlowTest {
         compose.onNodeWithTag(MESSAGE_ACTION_DELETE_TEST_TAG).performClick()
         await { shown(MESSAGE_DELETE_CONFIRM_TEST_TAG) }
         compose.onNodeWithTag(MESSAGE_DELETE_CONFIRM_TEST_TAG).performClick()
-        await { shown(CHAT_DELETED_TEST_TAG) && !exists("wrong channel, sorry") }
+        await { exists("Message deleted") && !exists("wrong channel, sorry") }
         awaitDisplayed("Message deleted")
         assertTrue(own().single().deleted)
         // The placeholder keeps the place of the message and offers nothing.
@@ -320,7 +319,7 @@ class ChatUiFlowTest {
         await { exists("see you at 9") && !exists("see you at 8") }
         awaitDisplayed("(edited)")
         engine.changed(from("m1", "").copy(deleted = true, content = messageContent(blocks = emptyList())))
-        await { shown(CHAT_DELETED_TEST_TAG) && !exists("see you at 9") }
+        await { exists("Message deleted") && !exists("see you at 9") }
         assertEquals("the message keeps its place", 1, compose.onAllNodesWithTag(CHAT_MESSAGE_TEST_TAG).fetchSemanticsNodes().size)
     }
 

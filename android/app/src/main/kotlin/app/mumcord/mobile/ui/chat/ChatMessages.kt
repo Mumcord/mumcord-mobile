@@ -72,8 +72,6 @@ const val CHAT_MESSAGE_TEST_TAG = "chat-message"
 const val CHAT_PENDING_TEST_TAG = "chat-pending"
 const val CHAT_RETRY_TEST_TAG = "chat-retry"
 const val CHAT_IMAGE_TEST_TAG = "chat-image"
-const val CHAT_DELETED_TEST_TAG = "chat-deleted"
-const val CHAT_CHANGE_PENDING_TEST_TAG = "chat-change-pending"
 const val CHAT_CHANGE_RETRY_TEST_TAG = "chat-change-retry"
 const val CHAT_CHANGE_DISCARD_TEST_TAG = "chat-change-discard"
 
@@ -156,7 +154,7 @@ fun MessageItem(row: ChatRow.Message, actions: ChatController, loader: ChatImage
             },
     ) {
         if (message.deleted) {
-            MumcordDeletedMessage(stringResource(R.string.chat_message_deleted), Modifier.testTag(CHAT_DELETED_TEST_TAG))
+            MumcordDeletedMessage(stringResource(R.string.chat_message_deleted))
         } else {
             // In a message without the line of name and time, the marker ends the text.
             MessageBody(row, edited.takeIf { !row.showHeader }, actions, loader)
@@ -261,7 +259,7 @@ private fun PendingChangeLines(messageId: String, pending: PendingChange, action
     BasicText(
         text = words,
         style = MumcordTheme.typography.caption.copy(color = colors.danger),
-        modifier = Modifier.padding(top = 2.dp).testTag(CHAT_CHANGE_PENDING_TEST_TAG),
+        modifier = Modifier.padding(top = 2.dp),
     )
     Row(horizontalArrangement = Arrangement.spacedBy(MumcordSpace.s2), modifier = Modifier.padding(top = MumcordSpace.s1)) {
         if (pending.state == PendingChangeState.EXPIRED) {
