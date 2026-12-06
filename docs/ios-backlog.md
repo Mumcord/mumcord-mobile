@@ -321,6 +321,49 @@ chat, Messages, Settings).
 - The rows of a settings switch read the title twice (the row's text, then the switch with the same
   label), as before; Android merges them.
 
+Crash reports (the crash-report part of step 8 of [ios-plan.md](ios-plan.md), FR-5.103, decision
+D-9, mirroring Android commits `25e177f` and `9d24de5`): built and checked in the simulator. Crash
+reporting starts first thing in `MumcordApp.init` (`ios/Platform/Crash/CrashReporting.swift`):
+`crashInstall` with its own folder `Application Support/crash-reports`, the app version and the
+app's two folders (its data container and its install folder, both named by a random id of the
+install) as private roots, shown as `<private>`. The engine itself records Rust panics and the
+fatal signals SIGSEGV, SIGBUS, SIGILL, SIGFPE and SIGABRT. The app adds its own code, as Android's
+`ForeignCrashHandler` does for Kotlin: an uncaught Objective-C exception is saved at once through
+`crashRecordForeign` (its type and frames; the engine drops the message), after which SIGABRT goes
+back to the system so the following `abort()` is not saved a second time as a native crash; a Swift
+runtime failure (failed precondition, `fatalError`, nil unwrapped, index out of range, overflow)
+ends the app with SIGTRAP, which a small C handler (`CrashTrap.c`, async-signal-safe: open, write,
+close only) notes as the frames of the crashed thread, each as image name and offset, and the next
+start turns into a report of kind "foreign" through `crashRecordForeign`. The screens are those of
+Android: the notice "Mumcord closed unexpectedly." on the server list with "Report…" and "Dismiss";
+the sheet "Send crash report?" with exactly the text that is sent (`crashUploadPreview` for the
+comment typed), the comment, where it goes and what it shares, sending only on "Send report" and
+only while the text shown is the one of the comment; the list of saved reports with "Report
+crash…", "Delete" and "Delete all", each delete after a question. Unexpected exits (the system
+ending the app) bring no notice and are not listed. The app reaches the reports only through
+`CrashSource`; the tests use `FakeCrashSource`, which records what would be sent. Unit tests
+`CrashControllerTests` and `CrashReportingTests` (the C handler's record on a made-up stack, the
+next start, the exception handler), UI tests `CrashFlowUITests` (the notice, the sheet, the list,
+and two runs that really end the app with the debug action `-mumcordCrash swift|exception` and
+check the report of the next start: kind "foreign", no name, no address, no folder), screenshots
+`ios-crash-*`.
+
+**Note for the maintainer: intended differences from Android.**
+
+- The list is reached from More → Crash reports (on the connected More tab and on the server
+  list's More screen), because iOS has no About screen yet; on Android it is More → About → Crash
+  reports. Its back button says "Back to More". Once About exists on iOS, the row moves there.
+- "Shared: … your phone's system details (such as the iOS version and processor)" names iOS and
+  leaves out memory, which the engine does not collect on iOS; the text therefore stays English
+  in every language until it is translated (`crash_upload_shared`).
+- A Swift runtime failure is saved at the next start, not while the app ends (a signal handler
+  must not allocate). Its report therefore carries the time, the log lines and the run time of
+  that next start; its frames are offsets into the images (`Mumcord + 76476`), symbolised with
+  the build's dSYM. Its cause is "Swift runtime failure (SIGTRAP)": the message of the failure is
+  never read.
+- The debug action `-mumcordCrash swift|exception` (debug builds only) ends the app on purpose;
+  Android has none.
+
 ## Open tasks
 
 ### Edit and delete own messages (FR-5.121, AC-5.45)
