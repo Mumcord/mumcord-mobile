@@ -490,6 +490,24 @@ bridge, the app and the tests once (`--build-for-testing`) and uploads the test 
 and runs `--test-without-building <group>` on a fresh simulator. The job `iOS` needs all parts
 and is the one name for branch protection.
 
+A test that fails in its group gets one more run. GitHub's macOS runners are at times so slow
+that XCTest gives up on the simulator ("Timed out while acquiring background assertion", "the
+screen does not settle", a keyboard that has no focus yet), each run in a few other tests. So:
+
+- A group job fails only when something other than a test went wrong: no result bundle, or a
+  failed run without a failed test (a crash of the test runner). The tests that failed are read
+  from the result bundle (`scripts/failed_tests.py`, as `MumcordUITests/<Class>/<test>`) and
+  uploaded as the artifact `ios-failed-tests-<group>`.
+- The job `Failed tests` collects them. More than 25 are no slow runner but a broken change:
+  then nothing is retried and the run is red.
+- The job `Retry failed tests` runs them once more on a fresh runner from the same test products
+  (`scripts/build-ios.sh --retry <list>`, a line per test: `<group> <test>`; each test on the
+  simulator of its group), and uploads its result bundles and screenshots (`ios-test-results-retry`,
+  `ios-screenshots-retry`).
+- `iOS` is green when every test passed in its group or on the retry. Its summary lists the tests
+  that failed twice as failed and those that only passed on the retry as "Flaky (passed on
+  retry)": they stay visible and are worth a look.
+
 The test groups are the list `group_tests` in `scripts/build-ios.sh`, balanced by run time to
 about nine minutes of tests each, so that no CI job takes more than about fifteen minutes:
 

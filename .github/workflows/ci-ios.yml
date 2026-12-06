@@ -4,6 +4,11 @@
 # jobs, one per test group. The groups live in scripts/build-ios.sh (group_tests); the job
 # "iOS" at the end is the one name for branch protection.
 #
+# A test that fails in its group runs once more, in the job "Retry failed tests" on a fresh
+# runner: GitHub's macOS runners are at times so slow that XCTest gives up on the simulator
+# (a different few tests each run). A test that fails again makes the run red; one that passes
+# on the retry is listed as flaky in the summary of the job "iOS".
+#
 # What runs depends on what a pull request changes (job "Changes"): the translations and the
 # test server script only need the checks of the job "Test groups"; everything else this
 # workflow starts for needs the build and the tests. Anything else (docs, store graphics,
@@ -26,6 +31,9 @@ on:
       - "rust-toolchain.toml"
       - "scripts/build-ios.sh"
       - "scripts/build-codecs.sh"
+      - "scripts/failed_tests.py"
+      - "scripts/test_failed_tests.py"
+      - "scripts/export-screenshots.sh"
       - "scripts/translations.py"
       - "scripts/test_translations.py"
       - "scripts/testenv.sh"
@@ -95,9 +103,11 @@ jobs:
               case "${file}" in
                 ios/* | bridge/* | design/tokens.json | design/icons.json | design/fonts/* \
                   | Cargo.toml | Cargo.lock | engine.lock.toml | rust-toolchain.toml \
-                  | scripts/build-ios.sh | scripts/build-codecs.sh | .github/workflows/ci-ios.yml)
+                  | scripts/build-ios.sh | scripts/build-codecs.sh | scripts/failed_tests.py \
+                  | scripts/export-screenshots.sh | .github/workflows/ci-ios.yml)
                   build=true ;;
-                # The translations and the test server script: checked by "Test groups" alone.
+                # The translations, the test server script and the tests of the CI scripts:
+                # checked by "Test groups" alone.
                 # Anything else is not used by this workflow.
                 *) ;;
               esac
@@ -128,7 +138,7 @@ jobs:
       - name: Check the translations
         run: |
           scripts/testenv.sh fetch
-          python3 -B -m unittest discover -s scripts -p 'test_translations.py'
+          python3 -B -m unittest discover -s scripts -p 'test_*.py'
           python3 -B scripts/translations.py check
 
       - id: list
@@ -249,35 +259,50 @@ jobs:
           mkdir -p ios/build
           tar -C ios/build -xzf "$RUNNER_TEMP/products/Mumcord.xctestproducts.tar.gz"
 
+      # A test that fails here does not fail the job: the job "Retry failed tests" runs it once
+      # more on a fresh runner (see "Failed tests"). Whatever else goes wrong (no result bundle,
+      # a failure without a failed test, such as a crash of the test runner) fails the job.
       - name: Run the tests
-        run: scripts/build-ios.sh --test-without-building "${{ matrix.group }}" 2>&1 | tee "$RUNNER_TEMP/test-${{ matrix.group }}.log"
+        env:
+          GROUP: ${{ matrix.group }}
+        run: |
+          status=0
+          scripts/build-ios.sh --test-without-building "$GROUP" 2>&1 | tee "$RUNNER_TEMP/test-$GROUP.log" || status=$?
+          mkdir -p "$RUNNER_TEMP/failed"
+          list="$RUNNER_TEMP/failed/$GROUP.txt"
+          : > "$list"
+          ((status != 0)) || exit 0
+          bundle="ios/build/TestResults-$GROUP.xcresult"
+          if [[ ! -d "$bundle" ]]; then
+            echo "::error::the test group $GROUP failed without a result bundle"
+            exit 1
+          fi
+          failed="$(scripts/failed_tests.py "$bundle")"
+          for test in $failed; do echo "$GROUP $test"; done > "$list"
+          if [[ ! -s "$list" ]]; then
+            echo "::error::the test group $GROUP failed, but no test in it failed (see the log)"
+            exit 1
+          fi
+          echo "::warning::$(wc -l < "$list" | tr -d ' ') tests of $GROUP failed and run once more in \"Retry failed tests\""
+          cat "$list"
 
-      # The UI tests attach screenshots of the first screen and of the channels reference screen
-      # of the design system in dark and light; never the reason for a red run. The export names
-      # the files by an id, so they are copied to the names the tests gave them.
+      - name: Upload the failed tests
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-failed-tests-${{ matrix.group }}
+          path: ${{ runner.temp }}/failed/${{ matrix.group }}.txt
+          if-no-files-found: error
+          retention-days: 14
+
+      # The UI tests attach screenshots of the first screen, of the channels reference screen of
+      # the design system in dark and light, and of the screen of a failed test; never the
+      # reason for a red run.
       - name: Export the screenshots
         if: always()
         continue-on-error: true
         run: |
-          xcrun xcresulttool export attachments \
-            --path ios/build/TestResults-${{ matrix.group }}.xcresult --output-path "$RUNNER_TEMP/attachments"
-          python3 - "$RUNNER_TEMP/attachments" "$RUNNER_TEMP/screenshots" <<'PY'
-          import json, re, shutil, sys
-          from pathlib import Path
-
-          source, target = Path(sys.argv[1]), Path(sys.argv[2])
-          target.mkdir(parents=True, exist_ok=True)
-          for test in json.loads((source / "manifest.json").read_text()):
-              for attachment in test.get("attachments", []):
-                  exported = attachment["exportedFileName"]
-                  # "first-screen_0_<uuid>.png" becomes "first-screen.png".
-                  name = re.sub(r"_\d+_[0-9A-Fa-f-]{36}(?=\.\w+$)", "", attachment.get("suggestedHumanReadableName") or exported)
-                  # Attachments of a failed test are named after the failure; keep only
-                  # characters an artifact may contain.
-                  name = re.sub(r"[^A-Za-z0-9._ -]", "_", name)
-                  shutil.copyfile(source / exported, target / name)
-                  print(f"{exported} -> {name}")
-          PY
+          scripts/export-screenshots.sh "ios/build/TestResults-${{ matrix.group }}.xcresult" \
+            "$RUNNER_TEMP/attachments" "$RUNNER_TEMP/screenshots"
 
       - name: Upload test results and log
         if: always()
@@ -301,23 +326,182 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+  # Collects the tests that failed in the groups. More than RETRY_LIMIT failed tests are no
+  # longer a slow runner but a broken change: then nothing is retried and the run is red.
+  failed:
+    name: Failed tests
+    needs: test
+    if: ${{ !cancelled() && needs.test.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      RETRY_LIMIT: 25
+    outputs:
+      count: ${{ steps.collect.outputs.count }}
+      tests: ${{ steps.collect.outputs.tests }}
+    steps:
+      - name: Download the failed tests
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          pattern: ios-failed-tests-*
+          path: ${{ runner.temp }}/failed
+          merge-multiple: true
+
+      - name: Collect them
+        id: collect
+        run: |
+          shopt -s nullglob
+          cat "$RUNNER_TEMP"/failed/*.txt /dev/null > "$RUNNER_TEMP/failed.txt"
+          count="$(grep -c . "$RUNNER_TEMP/failed.txt" || true)"
+          {
+            echo "count=$count"
+            echo "tests=$(cut -d' ' -f2 "$RUNNER_TEMP/failed.txt" | tr '\n' ' ')"
+          } | tee -a "$GITHUB_OUTPUT"
+          if ((count > RETRY_LIMIT)); then
+            {
+              echo "### $count tests failed: too many to retry (at most $RETRY_LIMIT)"
+              echo
+              while read -r group test; do echo "- \`$test\` ($group)"; done < "$RUNNER_TEMP/failed.txt"
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo "::error::$count tests failed, more than the $RETRY_LIMIT a slow runner explains"
+            exit 1
+          fi
+
+  # Runs every failed test once more, on a fresh runner and simulator, in the same way as a group.
+  retry:
+    name: Retry failed tests
+    needs: [build, failed]
+    if: ${{ !cancelled() && needs.failed.result == 'success' && needs.failed.outputs.count != '0' }}
+    runs-on: macos-26
+    # A few tests; the rest is room for a slow runner.
+    timeout-minutes: 30
+    outputs:
+      failed: ${{ steps.again.outputs.failed }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: scripts
+          filter: blob:none
+
+      - name: Download the test products
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: ios-test-products
+          path: ${{ runner.temp }}/products
+
+      - name: Unpack the test products
+        run: |
+          mkdir -p ios/build
+          tar -C ios/build -xzf "$RUNNER_TEMP/products/Mumcord.xctestproducts.tar.gz"
+
+      - name: Download the failed tests
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          pattern: ios-failed-tests-*
+          path: ${{ runner.temp }}/failed
+          merge-multiple: true
+
+      # Fails only when something other than a test went wrong; the tests that failed again
+      # are the output "failed", and the next step fails on them.
+      - name: Run the failed tests once more
+        id: again
+        run: |
+          shopt -s nullglob
+          cat "$RUNNER_TEMP"/failed/*.txt /dev/null > "$RUNNER_TEMP/retry.txt"
+          cat "$RUNNER_TEMP/retry.txt"
+          status=0
+          scripts/build-ios.sh --retry "$RUNNER_TEMP/retry.txt" 2>&1 | tee "$RUNNER_TEMP/test-retry.log" || status=$?
+          failed=""
+          for bundle in ios/build/TestResults-retry-*.xcresult; do
+            [[ -d "$bundle" ]] || continue
+            failed+="$(scripts/failed_tests.py "$bundle" | tr '\n' ' ')"
+          done
+          echo "failed=$failed" | tee -a "$GITHUB_OUTPUT"
+          if ((status != 0)) && [[ -z "$failed" ]]; then
+            echo "::error::the retry failed, but no test in it failed (see the log)"
+            exit 1
+          fi
+
+      - name: Fail on the tests that failed again
+        env:
+          FAILED: ${{ steps.again.outputs.failed }}
+        run: |
+          for test in $FAILED; do echo "::error::$test failed twice"; done
+          [[ -z "$FAILED" ]]
+
+      - name: Export the screenshots
+        if: always()
+        continue-on-error: true
+        run: |
+          for bundle in ios/build/TestResults-retry-*.xcresult; do
+            [[ -d "$bundle" ]] || continue
+            family="${bundle##*-}"
+            family="${family%.xcresult}"
+            scripts/export-screenshots.sh "$bundle" "$RUNNER_TEMP/attachments/$family" "$RUNNER_TEMP/screenshots/$family"
+          done
+
+      - name: Upload test results and log
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-test-results-retry
+          path: |
+            ios/build/TestResults-retry-*.xcresult
+            ${{ runner.temp }}/test-retry.log
+            ${{ runner.temp }}/attachments
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-screenshots-retry
+          path: ${{ runner.temp }}/screenshots
+          if-no-files-found: warn
+          retention-days: 14
+
   # The one name for branch protection. Green when every part passed or was not needed for this
-  # change; red when a part failed or was cancelled.
+  # change, and every test that failed in its group passed on the retry; red when a part failed
+  # or was cancelled. Its summary lists the tests that failed twice and those that only passed
+  # on the retry.
   ios:
     name: iOS
     if: ${{ !cancelled() }}
-    needs: [changes, groups, build, test]
+    needs: [changes, groups, build, test, failed, retry]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
       - name: Check the parts
         env:
           RESULTS: ${{ join(needs.*.result, ' ') }}
+          RETRIED: ${{ needs.failed.outputs.tests }}
+          RETRY_RESULT: ${{ needs.retry.result }}
+          FAILED_AGAIN: ${{ needs.retry.outputs.failed }}
         run: |
           echo "Results: $RESULTS"
+          if [[ -n "${RETRIED// /}" ]]; then
+            {
+              if [[ -n "${FAILED_AGAIN// /}" ]]; then
+                echo "### Failed (also on the retry)"
+                echo
+                for test in $FAILED_AGAIN; do echo "- \`$test\`"; done
+                echo
+              fi
+              if [[ "$RETRY_RESULT" == success || -n "${FAILED_AGAIN// /}" ]]; then
+                echo "### Flaky (passed on retry)"
+                echo
+                for test in $RETRIED; do
+                  [[ " $FAILED_AGAIN " == *" $test "* ]] || echo "- \`$test\`"
+                done
+              fi
+            } | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
           for result in $RESULTS; do
             [[ "$result" == success || "$result" == skipped ]] || exit 1
           done
+          # Failed tests are only fine when the retry ran and passed.
+          [[ -z "${RETRIED// /}" || "$RETRY_RESULT" == success ]]
 
       # All screenshots in one artifact, as before the split.
       - name: Collect the screenshots

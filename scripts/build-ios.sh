@@ -26,6 +26,11 @@
 #                                 into ios/build/Mumcord.xctestproducts (relocatable)
 #   scripts/build-ios.sh --test-without-building <group>
 #                                 run one test group from the test products; needs only Xcode
+#   scripts/build-ios.sh --retry <list>
+#                                 run the tests of a list once more from the test products, each
+#                                 on the simulator of its group; a line is "<group> <test>", the
+#                                 test as scripts/failed_tests.py prints it. Result bundles:
+#                                 ios/build/TestResults-retry-<iPhone|iPad>.xcresult
 #   scripts/build-ios.sh --list-groups
 #                                 print the names of the test groups as a JSON array
 #   scripts/build-ios.sh --check-groups
@@ -316,12 +321,46 @@ test_group() {
     "${selection[@]}"
 }
 
+# Runs the tests of a list once more, each on the simulator of its group's device family.
+retry_tests() {
+  local tests="$1" family status=0 group test bundle selection
+  [[ -r "${tests}" ]] || die "cannot read the list of tests to retry: ${tests}"
+  [[ -d "${TEST_PRODUCTS}" ]] || die "no test products at ${TEST_PRODUCTS}; run with --build-for-testing first"
+  for family in iPhone iPad; do
+    selection=()
+    while read -r group test; do
+      [[ -n "${test}" ]] || continue
+      group_tests "${group}" >/dev/null
+      [[ "$(group_family "${group}")" != "${family}" ]] || selection+=("-only-testing:${test}")
+    done <"${tests}"
+    ((${#selection[@]} > 0)) || continue
+    [[ -z "${SIMULATOR_ID}" ]] || xcrun simctl shutdown "${SIMULATOR_ID}" 2>/dev/null || true
+    prepare_simulator "${family}"
+    prime_audio
+    warm_up_app
+    bundle="${BUILD_DIR}/TestResults-retry-${family}.xcresult"
+    rm -rf "${bundle}"
+    log "Running ${#selection[@]} tests once more in the simulator '${SIMULATOR_NAME}'"
+    xcodebuild test-without-building \
+      -testProductsPath "${TEST_PRODUCTS}" \
+      -destination "platform=iOS Simulator,id=${SIMULATOR_ID}" \
+      -resultBundlePath "${bundle}" \
+      "${selection[@]}" || status=1
+  done
+  return "${status}"
+}
+
 mode=build
 group=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --test) mode="test" ;;
     --build-for-testing) mode=build-for-testing ;;
+    --retry)
+      mode=retry
+      [[ $# -ge 2 ]] || die "--retry needs a list of tests"
+      retry_list="$2"
+      shift ;;
     --test-without-building)
       mode="test-without-building"
       [[ $# -ge 2 ]] || die "--test-without-building needs a group (${TEST_GROUPS[*]})"
@@ -338,7 +377,7 @@ while [[ $# -gt 0 ]]; do
       shift 2 ;;
     --list-groups) mode=list-groups ;;
     --check-groups) mode=check-groups ;;
-    *) die "unknown argument '$1' (usage: scripts/build-ios.sh [--test | --build-for-testing | --test-without-building <group> | --archive <version> <build number> | --list-groups | --check-groups])" ;;
+    *) die "unknown argument '$1' (usage: scripts/build-ios.sh [--test | --build-for-testing | --test-without-building <group> | --retry <list> | --archive <version> <build number> | --list-groups | --check-groups])" ;;
   esac
   shift
 done
@@ -349,6 +388,12 @@ case "${mode}" in
 esac
 
 [[ "$(uname -s)" == "Darwin" ]] || die "the iOS build needs macOS with Xcode; this is $(uname -s)"
+if [[ "${mode}" == retry ]]; then
+  command -v xcodebuild >/dev/null || die "'xcodebuild' not found (Xcode)"
+  retry_tests "${retry_list}" || die "tests failed again"
+  log "Done"
+  exit 0
+fi
 if [[ "${mode}" == test-without-building ]]; then
   group_tests "${group}" >/dev/null
   command -v xcodebuild >/dev/null || die "'xcodebuild' not found (Xcode)"
