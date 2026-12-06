@@ -19,6 +19,12 @@
 //! image bytes are fetched on demand, and [`BridgeEvent::ChatNotification`] names the messages
 //! worth a system notification. Names, message text and addresses are never logged.
 //!
+//! An own message can be edited and deleted ([`MumcordEngine::edit_message`],
+//! [`MumcordEngine::delete_message`]) by the rules of the desktop app (Mumcord spec 21). A
+//! message that changed, whoever changed it, arrives again as a whole in
+//! [`BridgeEvent::ChatMessageChanged`] and replaces the one with the same id: it carries when
+//! it was edited, whether it is deleted, and an own change that was not sent yet.
+//!
 //! # Identities and the transfer from the desktop
 //!
 //! An identity is the certificate the user is known by on servers. Certificate and key live
@@ -198,8 +204,9 @@ pub use camera_send::{
 };
 pub use chat::{
     BlockedPerson, ChatId, ChatLimits, ChatMessage, ChatNotification, ChatPage, ChatUnread,
-    ContentBlock, Conversation, GifFavourite, ImageData, ImageRef, LinkKind, MentionCandidate,
-    MessageContent, MessageRequest, MessageRequests, NotificationKind, PrivateMessageRule,
+    ContentBlock, Conversation, EditOffer, GifFavourite, ImageData, ImageRef, LinkKind,
+    MentionCandidate, MessageContent, MessageRequest, MessageRequests, NotificationKind,
+    PendingChange, PendingChangeKind, PendingChangeState, PrivateMessageRule,
     PrivateMessageSettings, ReplyQuote, SafeLink, SentChatRequest, Span,
 };
 pub use crash::{

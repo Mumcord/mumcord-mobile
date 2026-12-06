@@ -100,6 +100,43 @@ pub struct MessageContent {
     pub truncated: bool,
 }
 
+/// What "Edit" does for a message (Mumcord spec 21, FR-21.1 … FR-21.6).
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
+pub enum EditOffer {
+    /// Not offered: the message is not the user's own, is deleted, or is nothing but a picture.
+    NotOffered,
+    /// Offered but not possible: the message holds something the message field cannot express
+    /// (HTML written by another program). It can only be deleted.
+    Unsupported,
+    /// The text to load into the message field. Offered for `ChatLimits::edit_window_ms` after
+    /// the message was sent.
+    Text { text: String },
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum PendingChangeKind {
+    Edit,
+    Delete,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum PendingChangeState {
+    /// It waits for the connection to the server and is sent by itself once that is back.
+    Waiting,
+    /// The server refused it.
+    Refused,
+    /// An edit that could not be sent within the time an edit is possible. The message shows
+    /// its original text again until the user dismisses this (`discard_message_change`).
+    Expired,
+}
+
+/// An own edit or deletion that other people have not received yet.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Record)]
+pub struct PendingChange {
+    pub kind: PendingChangeKind,
+    pub state: PendingChangeState,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct ChatMessage {
     /// Paging cursor. `tmp-…` for a message that was shown but not stored.
@@ -119,6 +156,27 @@ pub struct ChatMessage {
     /// What a reply to this message quotes: pass it to `send_message`. The snippet is empty for
     /// a message without text (an image); the app then puts its translated word for "Image".
     pub quote: ReplyQuote,
+    /// What "Edit" does. "Delete" is offered for every own message that is not deleted.
+    pub edit: EditOffer,
+    /// When the text was last edited; the message then shows "(edited)".
+    #[uniffi(default = None)]
+    pub edited_at_ms: Option<i64>,
+    /// The message was deleted: "Message deleted" is shown in its place, with name and time
+    /// kept. `content` is empty and the message offers no action.
+    #[uniffi(default = false)]
+    pub deleted: bool,
+    /// An own change that other people have not received yet. While an edit waits, `content`
+    /// is the new text; a waiting deletion already shows as `deleted`.
+    #[uniffi(default = None)]
+    pub pending_change: Option<PendingChange>,
+    /// The keys of what replies quote from earlier versions of this message (at most 8).
+    #[uniffi(default = [])]
+    pub quote_keys: Vec<String>,
+    /// Set for a reply: the key of its quote. A message of the same chat that has it in its
+    /// `quote_keys` is the one replied to, edited or deleted since: the reply then shows that
+    /// message's current text, or "Message deleted", instead of the quoted words.
+    #[uniffi(default = None)]
+    pub reply_key: Option<String>,
 }
 
 /// A page of stored messages, oldest first.
@@ -143,6 +201,9 @@ pub struct ChatLimits {
     pub image: u32,
     /// Off: the server shows messages as plain text.
     pub allow_html: bool,
+    /// How long after it was sent an own message can be edited, in milliseconds: 24 hours.
+    #[uniffi(default = 86400000)]
+    pub edit_window_ms: i64,
 }
 
 /// The bytes of an image in their original encoding (png, jpeg, gif or webp), with the size

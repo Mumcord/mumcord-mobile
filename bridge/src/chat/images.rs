@@ -263,6 +263,12 @@ impl ImageCache {
             .map(|(_, image)| image.clone())
     }
 
+    /// Drops the images of a message that was deleted.
+    pub(crate) fn forget(&mut self, message_id: &str) {
+        self.entries
+            .retain(|((message, _), _)| message != message_id);
+    }
+
     pub(crate) fn clear(&mut self) {
         self.entries.clear();
         self.bytes = 0;

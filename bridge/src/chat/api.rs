@@ -2,9 +2,10 @@
 
 //! The chat commands of [`MumcordEngine`].
 
-use mumcord_engine::{ChatMessageView, Engine, ServerId};
+use mumcord_engine::{ChatMessageView, Engine, MessageChange, ServerId};
 use mumcord_store::PmRule;
 
+use super::typed::EditableParts;
 use super::types::{
     BlockedPerson, ChatId, ChatLimits, ChatMessage, ChatPage, Conversation, GifFavourite,
     ImageData, MentionCandidate, MessageRequests, PrivateMessageRule, PrivateMessageSettings,
@@ -41,6 +42,7 @@ fn limits(engine: &Engine, server: ServerId) -> Result<ChatLimits, BridgeError> 
         text: info.max_message_length,
         image: info.max_image_message_length,
         allow_html: info.allow_html,
+        edit_window_ms: mumcord_engine::chat::changes::EDIT_LIMIT_MS,
     })
 }
 
@@ -71,6 +73,48 @@ async fn send_html(
     Ok(engine.send_private_message(server, session, html).await?)
 }
 
+/// What the bridge remembers of the message `message_id` of `chat` for a change: what an edit
+/// keeps, and the words replies quote from it. A message the bridge no longer remembers is
+/// read from the phone's history again, which needs the connection.
+fn known(
+    engine: &Engine,
+    server: ServerId,
+    chat: &ChatId,
+    message_id: &str,
+    me: &Me,
+    state: &SharedChat,
+) -> Result<(Option<EditableParts>, String), BridgeError> {
+    let remembered = |state: &SharedChat| {
+        lock(state)
+            .known
+            .get(message_id)
+            .map(|known| (known.parts.clone(), known.snippet.clone()))
+    };
+    if let Some(found) = remembered(state) {
+        return Ok(found);
+    }
+    let unknown = || BridgeError::NotFound {
+        detail: "unknown message".to_owned(),
+    };
+    let view = engine
+        .history_message(server, super::conversation(chat), message_id)?
+        .ok_or_else(unknown)?;
+    super::message(engine, view, me, state);
+    remembered(state).ok_or_else(unknown)
+}
+
+/// The message a command changed, as it is now.
+fn after_change(
+    engine: &Engine,
+    change: &MessageChange,
+    me: &Me,
+    state: &SharedChat,
+) -> Result<ChatMessage, BridgeError> {
+    super::changed(engine, change, me, state).ok_or_else(|| BridgeError::NotFound {
+        detail: "unknown message".to_owned(),
+    })
+}
+
 #[uniffi::export]
 impl MumcordEngine {
     /// A page of the stored messages of `chat`, oldest first: the newest ones without `before`,
@@ -95,7 +139,7 @@ impl MumcordEngine {
             )?;
             let has_more = views.len() == limit as usize;
             Ok(ChatPage {
-                messages: super::messages(views, &me, &state),
+                messages: super::messages(&engine, views, &me, &state),
                 has_more,
             })
         })
@@ -141,6 +185,102 @@ impl MumcordEngine {
                 &me(&connection, &state)?,
                 &state,
             ))
+        })
+        .await
+    }
+
+    /// Replaces the text of an own message of `chat` with `text`, typed like a new message
+    /// (`ChatMessage::edit` is what to load into the message field). The quote of a reply and
+    /// the pictures of the message stay as they are. Possible for `ChatLimits::edit_window_ms`
+    /// after sending and within the size limits of a new message; text that says the same as
+    /// before changes nothing. Other Mumcord users see the new text with "(edited)"; people on
+    /// the original Mumble client keep the first version. While the server is not connected
+    /// the message shows the new text at once and the edit waits (`pending_change`). Returns
+    /// the message as it is now. Fails with `InvalidInput` for empty text on a message without
+    /// a picture: ask to delete it instead.
+    pub async fn edit_message(
+        &self,
+        chat: ChatId,
+        message_id: String,
+        text: String,
+    ) -> Result<ChatMessage, BridgeError> {
+        let (engine, connection, state) = self.chat_parts();
+        self.run(async move {
+            let server = server_of(&connection)?;
+            let me = me(&connection, &state)?;
+            let (parts, snippet) = known(&engine, server, &chat, &message_id, &me, &state)?;
+            let parts =
+                parts.ok_or_else(|| BridgeError::invalid("this message cannot be edited"))?;
+            let typed = wire::typed_to_html(&text, super::allow_html(&engine, server, &state));
+            if typed.is_empty() && !parts.has_kept_picture() {
+                return Err(BridgeError::invalid("empty message"));
+            }
+            let change = engine.edit_message(
+                server,
+                &message_id,
+                &parts.body_with(&typed),
+                Some(&snippet),
+            )?;
+            after_change(&engine, &change, &me, &state)
+        })
+        .await
+    }
+
+    /// Deletes an own message of `chat`, at any time: its text and pictures are erased on the
+    /// phone at once and "Message deleted" stays in its place (`ChatMessage::deleted`). Other
+    /// Mumcord users see the same; people on the original Mumble client keep the message, and
+    /// so does anyone who has already seen it. It cannot be undone. Ask the user first.
+    pub async fn delete_message(
+        &self,
+        chat: ChatId,
+        message_id: String,
+    ) -> Result<ChatMessage, BridgeError> {
+        let (engine, connection, state) = self.chat_parts();
+        self.run(async move {
+            let server = server_of(&connection)?;
+            let me = me(&connection, &state)?;
+            let (_, snippet) = known(&engine, server, &chat, &message_id, &me, &state)?;
+            let change = engine.delete_message(server, &message_id, Some(&snippet))?;
+            after_change(&engine, &change, &me, &state)
+        })
+        .await
+    }
+
+    /// "Retry": sends a change that is waiting or was refused (`ChatMessage::pending_change`)
+    /// again. Fails with `NotConnected` while the server is not connected; the change then
+    /// keeps waiting and is sent by itself once the connection is back.
+    pub async fn retry_message_change(
+        &self,
+        chat: ChatId,
+        message_id: String,
+    ) -> Result<ChatMessage, BridgeError> {
+        let (engine, connection, state) = self.chat_parts();
+        self.run(async move {
+            let server = server_of(&connection)?;
+            let me = me(&connection, &state)?;
+            known(&engine, server, &chat, &message_id, &me, &state)?;
+            let change = engine.message_change_retry(server, &message_id)?;
+            after_change(&engine, &change, &me, &state)
+        })
+        .await
+    }
+
+    /// "Discard edit": drops an edit that was not sent, so the message shows the text other
+    /// people still see; also dismisses an edit that was not sent in time
+    /// (`PendingChangeState::Expired`). A deletion that waits cannot be discarded: its text is
+    /// erased already.
+    pub async fn discard_message_change(
+        &self,
+        chat: ChatId,
+        message_id: String,
+    ) -> Result<ChatMessage, BridgeError> {
+        let (engine, connection, state) = self.chat_parts();
+        self.run(async move {
+            let server = server_of(&connection)?;
+            let me = me(&connection, &state)?;
+            known(&engine, server, &chat, &message_id, &me, &state)?;
+            let change = engine.message_change_discard(server, &message_id)?;
+            after_change(&engine, &change, &me, &state)
         })
         .await
     }

@@ -89,6 +89,12 @@ pub enum BridgeEvent {
     ChatMessageReceived {
         message: ChatMessage,
     },
+    /// A message the app got was edited or deleted, by its author on any device or by the
+    /// user: replace the message with the same id by this one, wherever it is shown. It never
+    /// counts as a new message. Own changes arrive here too, besides the command's result.
+    ChatMessageChanged {
+        message: ChatMessage,
+    },
     /// The unread count of a chat changed. The sums are the badges of the Chat tab (channels)
     /// and the Messages tab (people).
     ChatUnreadChanged {

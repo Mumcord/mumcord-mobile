@@ -8,6 +8,7 @@
 //! typed text), `images` the image limits, `api` the commands.
 
 mod api;
+mod changes;
 mod content;
 mod images;
 mod typed;
@@ -18,20 +19,25 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
 use mumcord_engine::{
-    ChatMessageView, ConnState, ConversationRef, Engine, EngineEvent, MessageRequestView,
-    PmRequestsView, ServerId, UserView,
+    ChatMessageView, ConnState, ConversationRef, Engine, EngineEvent, MessageChange,
+    MessageRequestView, PendingChangeKind as EnginePendingKind,
+    PendingChangeState as EnginePendingState, PendingChangeView, PmRequestsView, QuoteRef,
+    ServerId, UserView,
 };
 use mumcord_store::BlockedUser;
 
 pub use types::{
     BlockedPerson, ChatId, ChatLimits, ChatMessage, ChatNotification, ChatPage, ChatUnread,
-    ContentBlock, Conversation, GifFavourite, ImageData, ImageRef, LinkKind, MentionCandidate,
-    MessageContent, MessageRequest, MessageRequests, NotificationKind, PrivateMessageRule,
+    ContentBlock, Conversation, EditOffer, GifFavourite, ImageData, ImageRef, LinkKind,
+    MentionCandidate, MessageContent, MessageRequest, MessageRequests, NotificationKind,
+    PendingChange, PendingChangeKind, PendingChangeState, PrivateMessageRule,
     PrivateMessageSettings, ReplyQuote, SafeLink, SentChatRequest, Span,
 };
 
 use crate::events::{BridgeEvent, Connection, SharedConnection, lock};
+use changes::KnownMessages;
 use images::ImageCache;
+use typed::EditSource;
 
 /// Longest name passed on; Mumble names are much shorter.
 const MAX_NAME_CHARS: usize = 128;
@@ -54,6 +60,11 @@ pub(crate) struct ChatState {
     /// `@all` and `@channel` are switched off for this server.
     group_mentions_muted: bool,
     pub(crate) images: ImageCache,
+    /// The messages the app got, for handing them out again when they change.
+    pub(crate) known: KnownMessages,
+    /// The server shows plain text only, as it last said: decides how an edit made while it is
+    /// not connected is written.
+    plain_text_only: bool,
 }
 
 pub(crate) type SharedChat = Arc<Mutex<ChatState>>;
@@ -158,6 +169,62 @@ impl Me {
     }
 }
 
+/// Whether the server shows HTML; while it is not connected, what it last said.
+pub(crate) fn allow_html(engine: &Engine, server: ServerId, chat: &SharedChat) -> bool {
+    match engine.snapshot_of(server) {
+        Some(snapshot) => {
+            lock(chat).plain_text_only = !snapshot.info.allow_html;
+            snapshot.info.allow_html
+        }
+        None => !lock(chat).plain_text_only,
+    }
+}
+
+fn pending_change(pending: &PendingChangeView) -> PendingChange {
+    PendingChange {
+        kind: match pending.kind {
+            EnginePendingKind::Edit => PendingChangeKind::Edit,
+            EnginePendingKind::Delete => PendingChangeKind::Delete,
+        },
+        state: match pending.state {
+            EnginePendingState::Waiting => PendingChangeState::Waiting,
+            EnginePendingState::Refused => PendingChangeState::Refused,
+            EnginePendingState::Expired => PendingChangeState::Expired,
+        },
+    }
+}
+
+/// The key of the quote each reply among `drafts` carries (FR-21.40), in their order. The
+/// drafts are messages of one chat. Without the connection the keys of a channel cannot be
+/// made; the replies then show their quoted words.
+fn reply_keys(engine: &Engine, server: ServerId, drafts: &[Draft]) -> Vec<Option<String>> {
+    let mut keys = vec![None; drafts.len()];
+    let replies: Vec<(usize, QuoteRef)> = drafts
+        .iter()
+        .enumerate()
+        .filter_map(|(index, draft)| {
+            let quote = draft.parsed.content.reply.as_ref()?;
+            Some((
+                index,
+                QuoteRef {
+                    name: quote.name.clone(),
+                    snippet: quote.snippet.clone(),
+                },
+            ))
+        })
+        .collect();
+    let Some((first, _)) = replies.first() else {
+        return keys;
+    };
+    let quotes: Vec<QuoteRef> = replies.iter().map(|(_, quote)| quote.clone()).collect();
+    if let Ok(found) = engine.quote_keys(server, &drafts[*first].view.conversation, &quotes) {
+        for ((index, _), key) in replies.iter().zip(found) {
+            keys[*index] = Some(key);
+        }
+    }
+    keys
+}
+
 /// A message on its way to the app: read, but not yet judged against the others.
 pub(crate) struct Draft {
     view: ChatMessageView,
@@ -191,11 +258,39 @@ impl Draft {
             })
     }
 
+    /// Whether "Edit" can be offered at all: on an own message that still has its text. A file
+    /// offer shows as its card; there is no text of it to edit.
+    fn may_edit(&self) -> bool {
+        self.view.own && self.view.deleted_at.is_none() && self.view.file.is_none()
+    }
+
+    /// The message for the app. It is remembered in `state`, so it can be handed out again
+    /// when it changes, and its embedded images go to the cache. `allow_html` is the server's
+    /// setting, needed for a message that may be edited.
     fn finish(
         self,
         me: &Me,
         history: &[wire::Candidate<'_>],
-    ) -> (ChatMessage, Vec<(String, ImageData)>) {
+        allow_html: Option<bool>,
+        reply_key: Option<String>,
+        state: &SharedChat,
+    ) -> ChatMessage {
+        let source = match allow_html {
+            Some(allow_html) if self.may_edit() => {
+                Some(typed::edit_source(&self.view.body, allow_html))
+            }
+            _ => None,
+        };
+        let (edit, parts) = match source {
+            Some(EditSource::Editable(parts)) => (
+                EditOffer::Text {
+                    text: parts.text.clone(),
+                },
+                Some(parts),
+            ),
+            Some(EditSource::Unsupported) => (EditOffer::Unsupported, None),
+            Some(EditSource::Attachment) | None => (EditOffer::NotOffered, None),
+        };
         let Self { view, parsed, text } = self;
         let chat = chat_id(&view.conversation);
         let mut content = parsed.content;
@@ -210,28 +305,48 @@ impl Draft {
         let sender_name = clean_name(&view.sender_name);
         let message = ChatMessage {
             quote: wire::capped(&sender_name, &wire::snippet(&text)),
-            id: view.id,
+            id: view.id.clone(),
             chat,
             sender_name,
             sender_session: view.sender_session,
-            sender_cert_hash: view.sender_cert_hash,
+            sender_cert_hash: view.sender_cert_hash.clone(),
             own: view.own,
             sent_at_ms: view.sent_at,
             blocked,
             mentions_me,
             content,
+            edited_at_ms: view.edited_at,
+            deleted: view.deleted_at.is_some(),
+            edit,
+            pending_change: view.pending.as_ref().map(pending_change),
+            quote_keys: view.quote_keys.clone(),
+            reply_key,
         };
-        (message, parsed.images)
+        let mut state = lock(state);
+        if message.deleted {
+            // A deletion erases the pictures of the message too (FR-21.38).
+            state.images.forget(&message.id);
+        } else if !parsed.images.is_empty() {
+            state.images.put(&message.id, parsed.images);
+        }
+        state.known.put(view, parts, message.quote.snippet.clone());
+        message
     }
 }
 
 /// Messages of one chat for the app, oldest first; their embedded images go to the cache.
 pub(crate) fn messages(
+    engine: &Engine,
     views: Vec<ChatMessageView>,
     me: &Me,
     chat: &SharedChat,
 ) -> Vec<ChatMessage> {
     let drafts: Vec<Draft> = views.into_iter().map(Draft::new).collect();
+    let allow_html = drafts
+        .iter()
+        .any(Draft::may_edit)
+        .then(|| allow_html(engine, me.server, chat));
+    let reply_keys = reply_keys(engine, me.server, &drafts);
     let texts: Vec<(String, bool, String, String)> = drafts
         .iter()
         .map(|d| {
@@ -252,15 +367,11 @@ pub(crate) fn messages(
             text,
         })
         .collect();
-    let mut out = Vec::with_capacity(drafts.len());
-    for draft in drafts {
-        let (message, images) = draft.finish(me, &history);
-        if !images.is_empty() {
-            lock(chat).images.put(&message.id, images);
-        }
-        out.push(message);
-    }
-    out
+    drafts
+        .into_iter()
+        .zip(reply_keys)
+        .map(|(draft, reply_key)| draft.finish(me, &history, allow_html, reply_key, chat))
+        .collect()
 }
 
 /// One message outside a page (a new one, an own one, the last of a conversation).
@@ -288,11 +399,25 @@ pub(crate) fn message(
         Vec::new()
     };
     let history: Vec<wire::Candidate<'_>> = earlier.iter().map(Draft::candidate).collect();
-    let (message, images) = draft.finish(me, &history);
-    if !images.is_empty() {
-        lock(chat).images.put(&message.id, images);
-    }
-    message
+    let allow_html = draft
+        .may_edit()
+        .then(|| allow_html(engine, me.server, chat));
+    let reply_key = reply_keys(engine, me.server, std::slice::from_ref(&draft))
+        .pop()
+        .flatten();
+    draft.finish(me, &history, allow_html, reply_key, chat)
+}
+
+/// The message `change` is about as it is now, for replacing the one the app holds; `None` for
+/// a message the app never got. An edit never notifies and never counts as unread (FR-21.41).
+pub(crate) fn changed(
+    engine: &Engine,
+    change: &MessageChange,
+    me: &Me,
+    chat: &SharedChat,
+) -> Option<ChatMessage> {
+    let view = lock(chat).known.changed(change)?;
+    Some(message(engine, view, me, chat))
 }
 
 pub(crate) fn message_request(
@@ -428,6 +553,7 @@ pub(crate) fn wants(event: &EngineEvent) -> bool {
             | EngineEvent::StateChanged(_)
             | EngineEvent::UserUpserted(_)
             | EngineEvent::MessageReceived(_)
+            | EngineEvent::MessageChanged { .. }
             | EngineEvent::UnreadChanged(_)
             | EngineEvent::PmRequestsChanged(_)
             | EngineEvent::BlockedUsersChanged(_)
@@ -515,6 +641,15 @@ pub(crate) async fn handle(
             );
             events
         }
+        EngineEvent::MessageChanged { change, .. } => {
+            let Some(me) = Me::of(connection, chat) else {
+                return Vec::new();
+            };
+            changed(engine, &change, &me, chat)
+                .map(|message| BridgeEvent::ChatMessageChanged { message })
+                .into_iter()
+                .collect()
+        }
         EngineEvent::UnreadChanged(unread) => {
             let id = chat_id(&unread.conversation);
             lock(chat).unread.insert(id.clone(), unread.count);
@@ -573,6 +708,12 @@ mod tests {
             mentions_me,
             content: parsed.content,
             quote: wire::capped("Maya", "hello there"),
+            edited_at_ms: None,
+            deleted: false,
+            edit: EditOffer::NotOffered,
+            pending_change: None,
+            quote_keys: Vec::new(),
+            reply_key: None,
         }
     }
 
@@ -623,6 +764,198 @@ mod tests {
             !shown.contains("Maya") && !shown.contains("hello"),
             "{shown}"
         );
+    }
+
+    const IMG: &str = "<img src=\"data:image/png;base64,iVBORw0KGgo=\">";
+
+    fn me() -> Me {
+        Me {
+            server: 1,
+            name: Some("Alex".into()),
+            earlier_names: Vec::new(),
+            channel: Some(4),
+            cert_hash: Some("aa".into()),
+            group_mentions_muted: false,
+            blocked: Vec::new(),
+        }
+    }
+
+    fn view(id: &str, own: bool, body: &str) -> ChatMessageView {
+        ChatMessageView {
+            id: id.into(),
+            conversation: ConversationRef::Channel { channel_id: 4 },
+            sender_name: if own { "Alex" } else { "Maya" }.into(),
+            sender_cert_hash: Some(if own { "aa" } else { "bb" }.into()),
+            sender_session: Some(if own { 1 } else { 3 }),
+            own,
+            sent_at: 1_000,
+            body: body.into(),
+            dismissed_previews: Vec::new(),
+            synced_from: None,
+            passed_on: false,
+            file: None,
+            edited_at: None,
+            deleted_at: None,
+            quote_keys: Vec::new(),
+            pending: None,
+            reported: None,
+            reactions: Vec::new(),
+        }
+    }
+
+    /// The message of `view` as the app gets it on a server that shows HTML.
+    fn shown(view: ChatMessageView, state: &SharedChat) -> ChatMessage {
+        Draft::new(view).finish(&me(), &[], Some(true), None, state)
+    }
+
+    fn change(id: &str, body: &str) -> MessageChange {
+        MessageChange {
+            message_id: id.into(),
+            body: body.into(),
+            edited_at: None,
+            deleted_at: None,
+            quote_keys: Vec::new(),
+            pending: None,
+            reported: None,
+        }
+    }
+
+    #[test]
+    fn edit_is_offered_on_own_messages_with_text_the_field_can_express() {
+        let state = SharedChat::default();
+        let own = shown(view("1", true, "the <strong>crahs</strong>"), &state);
+        assert_eq!(
+            own.edit,
+            EditOffer::Text {
+                text: "the **crahs**".into()
+            }
+        );
+        assert!(!own.deleted && own.edited_at_ms.is_none() && own.pending_change.is_none());
+        // Other people's messages offer nothing, whatever they hold.
+        let other = shown(view("2", false, "the crahs"), &state);
+        assert_eq!(other.edit, EditOffer::NotOffered);
+        // Nothing but a picture: there is no text to edit.
+        assert_eq!(
+            shown(view("3", true, IMG), &state).edit,
+            EditOffer::NotOffered
+        );
+        // HTML another program wrote can only be deleted.
+        let foreign = shown(view("4", true, "<u>underlined</u>"), &state);
+        assert_eq!(foreign.edit, EditOffer::Unsupported);
+    }
+
+    #[test]
+    fn an_edited_message_replaces_the_one_the_app_holds() {
+        let state = SharedChat::default();
+        let before = shown(view("7", false, "the crahs"), &state);
+        let edit = MessageChange {
+            edited_at: Some(5_000),
+            quote_keys: vec!["0a".repeat(16)],
+            ..change("7", "the <em>crash</em>")
+        };
+        let edited = lock(&state).known.changed(&edit).expect("known message");
+        let after = shown(edited, &state);
+        assert_eq!(content::plain_text(&after.content), "the crash");
+        assert_eq!(after.edited_at_ms, Some(5_000));
+        assert_eq!(after.quote_keys, vec!["0a".repeat(16)]);
+        assert_eq!(after.quote.snippet, "the crash");
+        // Everything else is the message as it was.
+        assert_eq!(
+            (&after.id, &after.chat, &after.sender_name, after.sent_at_ms),
+            (
+                &before.id,
+                &before.chat,
+                &before.sender_name,
+                before.sent_at_ms
+            )
+        );
+        assert_eq!(after.sender_session, Some(3));
+        // A second edit builds on the remembered message again.
+        let again = lock(&state).known.changed(&change("7", "the crash!"));
+        assert_eq!(
+            content::plain_text(&shown(again.expect("still known"), &state).content),
+            "the crash!"
+        );
+        // A message the app never got has nothing to replace.
+        assert!(lock(&state).known.changed(&change("8", "x")).is_none());
+    }
+
+    #[test]
+    fn a_deleted_message_is_the_placeholder_and_loses_its_pictures() {
+        use base64::Engine as _;
+        let mut png = Vec::new();
+        image::DynamicImage::new_rgba8(2, 2)
+            .write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png)
+            .expect("png");
+        let png = base64::engine::general_purpose::STANDARD.encode(png);
+        let state = SharedChat::default();
+        let body = format!("a caption<br><img src=\"data:image/png;base64,{png}\">");
+        let before = shown(view("9", true, &body), &state);
+        let ContentBlock::Image {
+            image: ImageRef::Embedded { image_id, .. },
+        } = before.content.blocks.last().expect("the picture").clone()
+        else {
+            panic!("no picture: {:?}", before.content);
+        };
+        assert!(lock(&state).images.get("9", &image_id).is_some());
+        let deletion = MessageChange {
+            deleted_at: Some(6_000),
+            ..change("9", "")
+        };
+        let deleted = lock(&state).known.changed(&deletion).expect("known");
+        let after = shown(deleted, &state);
+        assert!(after.deleted && after.content.blocks.is_empty());
+        assert_eq!(after.edit, EditOffer::NotOffered);
+        assert_eq!(after.quote.snippet, "");
+        assert_eq!(
+            (after.sender_name.as_str(), after.sent_at_ms),
+            ("Alex", 1_000)
+        );
+        assert!(lock(&state).images.get("9", &image_id).is_none());
+    }
+
+    #[test]
+    fn a_change_that_was_not_sent_yet_is_told() {
+        let state = SharedChat::default();
+        shown(view("5", true, "before"), &state);
+        let waiting = MessageChange {
+            pending: Some(PendingChangeView {
+                kind: EnginePendingKind::Edit,
+                state: EnginePendingState::Waiting,
+                error: None,
+            }),
+            ..change("5", "after")
+        };
+        let pending = lock(&state).known.changed(&waiting).expect("known");
+        let message = shown(pending, &state);
+        assert_eq!(content::plain_text(&message.content), "after");
+        assert_eq!(
+            message.pending_change,
+            Some(PendingChange {
+                kind: PendingChangeKind::Edit,
+                state: PendingChangeState::Waiting,
+            })
+        );
+        // Not edited for other people yet.
+        assert_eq!(message.edited_at_ms, None);
+    }
+
+    #[test]
+    fn what_an_edit_keeps_is_remembered_without_the_text() {
+        let state = SharedChat::default();
+        let body = format!("{IMG}<br>a caption");
+        shown(view("6", true, &body), &state);
+        let state = lock(&state);
+        let known = state.known.get("6").expect("known");
+        let parts = known.parts.as_ref().expect("editable");
+        assert_eq!(parts.text, "a caption");
+        assert_eq!(parts.body_with("new"), format!("{IMG}<br>new"));
+        assert_eq!(known.snippet, "a caption");
+        // Other people's messages keep nothing to edit with.
+        drop(state);
+        let state = SharedChat::default();
+        shown(view("2", false, "theirs"), &state);
+        assert!(lock(&state).known.get("2").expect("known").parts.is_none());
     }
 
     #[test]

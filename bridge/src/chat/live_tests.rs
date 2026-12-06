@@ -198,6 +198,20 @@ impl Client {
         (message, notifications)
     }
 
+    async fn edit(&self, chat: &ChatId, id: &str, text: &str) -> Result<ChatMessage, BridgeError> {
+        self.engine
+            .edit_message(chat.clone(), id.to_owned(), text.to_owned())
+            .await
+    }
+
+    /// The next change of the message `id`, as the app is told to replace it.
+    fn next_change(&self, id: &str) -> ChatMessage {
+        wait_for(&self.events, "a changed message", |event| match event {
+            BridgeEvent::ChatMessageChanged { message } if message.id == id => Some(message),
+            _ => None,
+        })
+    }
+
     async fn disconnect(self) {
         self.engine.disconnect().await.expect("disconnect");
         wait_for(&self.events, "the disconnect", |event| match event {
@@ -263,6 +277,7 @@ async fn live_chat() {
     images_within_and_above_the_limits(&alice, &bob).await;
     message_requests_flow(&alice, &bob).await;
     let private = private_messages(&alice, &bob).await;
+    edits_and_deletions(&alice, &bob).await;
     blocking(&alice, &bob, &private).await;
 
     // History survives a restart of the app and pages correctly.
@@ -341,6 +356,159 @@ async fn live_chat() {
     for name in ["alice", "bob"] {
         let _ = std::fs::remove_dir_all(data_dir(name));
     }
+}
+
+/// Editing and deleting own messages (Mumcord spec 21): the other person sees the change, in
+/// the channel and in a private chat, and nobody can change a message of somebody else.
+async fn edits_and_deletions(alice: &Client, bob: &Client) {
+    let channel = alice.channel.clone();
+    let sent = alice.say(&channel, "the crahs **last** night").await;
+    assert_eq!(
+        sent.edit,
+        EditOffer::Text {
+            text: "the crahs **last** night".into()
+        }
+    );
+    let (received, _) = bob.next_message();
+    assert_eq!(received.edit, EditOffer::NotOffered);
+    // A reply to the first version, to find the message again once its words changed.
+    let reply = bob
+        .engine
+        .send_message(
+            channel.clone(),
+            "which one?".into(),
+            Some(received.quote.clone()),
+        )
+        .await
+        .expect("reply");
+    let reply_key = reply.reply_key.clone().expect("the key of the quote");
+    let (reply_seen, _) = alice.next_message();
+    assert_eq!(reply_seen.reply_key.as_deref(), Some(reply_key.as_str()));
+
+    // Only the author changes a message.
+    assert!(matches!(
+        bob.edit(&channel, &received.id, "mine now").await,
+        Err(BridgeError::InvalidInput { .. })
+    ));
+    assert!(matches!(
+        bob.engine
+            .delete_message(channel.clone(), received.id.clone())
+            .await,
+        Err(BridgeError::PermissionDenied { .. })
+    ));
+
+    // Text that says the same changes nothing; no text at all is no edit.
+    let same = alice
+        .edit(&channel, &sent.id, "the crahs **last** night")
+        .await;
+    assert_eq!(same.expect("unchanged").edited_at_ms, None);
+    assert!(matches!(
+        alice.edit(&channel, &sent.id, "  ").await,
+        Err(BridgeError::InvalidInput { .. })
+    ));
+
+    let edited = alice
+        .edit(&channel, &sent.id, "the *crash* last night")
+        .await
+        .expect("edit");
+    assert_eq!(shown(&edited), "the crash last night");
+    assert!(edited.edited_at_ms.is_some() && edited.pending_change.is_none());
+    assert_eq!(
+        edited.edit,
+        EditOffer::Text {
+            text: "the *crash* last night".into()
+        }
+    );
+    assert_eq!(
+        edited.quote_keys,
+        std::slice::from_ref(&reply_key),
+        "the reply to the first version still finds the message"
+    );
+    let seen = bob.next_change(&received.id);
+    assert_eq!(shown(&seen), "the crash last night");
+    assert!(seen.edited_at_ms.is_some() && !seen.deleted && !seen.own);
+    assert_eq!(seen.chat, channel);
+    assert_eq!(seen.quote_keys, std::slice::from_ref(&reply_key));
+    assert!(
+        all_spans(&seen).iter().any(|span| span.italic),
+        "the new text is formatted"
+    );
+    // The author gets the same message as an event, besides the command's result.
+    assert_eq!(alice.next_change(&sent.id), edited);
+
+    // An edit is no new message: nothing unread, no notification.
+    while let Ok(event) = bob.events.recv_timeout(Duration::from_millis(300)) {
+        assert!(
+            !matches!(
+                event,
+                BridgeEvent::ChatNotification { .. } | BridgeEvent::ChatMessageReceived { .. }
+            ),
+            "an edit arrived as something new"
+        );
+    }
+
+    let deleted = alice
+        .engine
+        .delete_message(channel.clone(), sent.id.clone())
+        .await
+        .expect("delete");
+    assert!(deleted.deleted && deleted.content.blocks.is_empty());
+    assert_eq!(deleted.edit, EditOffer::NotOffered);
+    assert_eq!(
+        (deleted.sender_name.as_str(), deleted.sent_at_ms),
+        (sent.sender_name.as_str(), sent.sent_at_ms)
+    );
+    let gone = bob.next_change(&received.id);
+    assert!(gone.deleted && gone.content.blocks.is_empty());
+    assert_eq!(gone.quote.snippet, "");
+    assert!(gone.quote_keys.contains(&reply_key));
+    // A deletion is final.
+    assert!(alice.edit(&channel, &sent.id, "back again").await.is_err());
+    // The phone's history holds the placeholder, not the text.
+    for (client, id) in [(alice, &sent.id), (bob, &received.id)] {
+        let page = client
+            .engine
+            .chat_page(channel.clone(), None, 10)
+            .await
+            .expect("page");
+        let stored = page
+            .messages
+            .iter()
+            .find(|message| &message.id == id)
+            .expect("the deleted message keeps its place");
+        assert!(stored.deleted && shown(stored).is_empty());
+    }
+
+    // The same in a private chat.
+    let to_bob = alice.engine.chat_with(bob.session).expect("private chat");
+    let private = alice.say(&to_bob, "see you at 8").await;
+    let (private_seen, _) = bob.next_message();
+    let fixed = alice
+        .edit(&to_bob, &private.id, "see you at 9")
+        .await
+        .expect("private edit");
+    assert!(fixed.edited_at_ms.is_some());
+    let private_change = bob.next_change(&private_seen.id);
+    assert_eq!(shown(&private_change), "see you at 9");
+    assert_eq!(private_change.chat, private_seen.chat);
+    alice
+        .engine
+        .delete_message(to_bob.clone(), private.id.clone())
+        .await
+        .expect("private delete");
+    assert!(bob.next_change(&private_seen.id).deleted);
+    // The list of conversations shows the placeholder as the last message.
+    let conversations = bob
+        .engine
+        .private_conversations()
+        .await
+        .expect("conversations");
+    let last = &conversations
+        .iter()
+        .find(|conversation| conversation.chat == private_seen.chat)
+        .expect("the conversation with alice")
+        .last;
+    assert!(last.deleted && shown(last).is_empty());
 }
 
 /// Typed Markdown arrives formatted, as the desktop app sends it; typed HTML stays text.
