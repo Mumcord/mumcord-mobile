@@ -1,7 +1,8 @@
 # Development setup
 
 How to get a machine ready to build and test the Mumcord mobile apps. This page covers the
-Android toolchain on Linux; the iOS toolchain needs a Mac and is described in [iOS](#ios) below.
+Android toolchain on Linux and on Macs with Apple silicon; the iOS toolchain needs a Mac and is
+described in [iOS](#ios) below.
 
 Before every APK or TestFlight release, run the [manual device checklist](device-checklist.md) on real phones (battery and data measurements included).
 
@@ -9,9 +10,11 @@ iOS work is paused; what iOS still needs is listed in the [iOS backlog](ios-back
 
 ## What you need beforehand
 
-- Linux on x86_64 with KVM available (`/dev/kvm` readable and writable for your user). The
-  emulator is unusably slow without it.
-- `rustup` and `cargo`, plus `curl`, `unzip`, `tar` and `sha256sum`.
+- Linux on x86_64 with KVM available (`/dev/kvm` readable and writable for your user; the
+  emulator is unusably slow without it), or a Mac with Apple silicon (the emulator uses
+  Apple's Hypervisor framework, nothing to set up).
+- `rustup` and `cargo`, plus `curl`, `unzip` and `tar`. On a Mac: `brew install rustup`, and
+  put `$(brew --prefix rustup)/bin` and `~/.cargo/bin` on your `PATH`.
 - `meson`, `ninja`, `nasm`, `make` and `perl` for the video codecs; see
   [Video codecs](#video-codecs) for the packages and for using codecs that were built already.
 - About 12 GB of free disk space and a download of roughly 4 GB.
@@ -35,7 +38,7 @@ version are skipped. Running it accepts the Android SDK licences on your behalf.
 | NDK | 30.0.16248370 (r30) | `~/Android/Sdk/ndk/30.0.16248370` |
 | CMake (builds the C++ audio library) | 3.31.6 | `~/Android/Sdk/cmake/3.31.6` |
 | Platform tools (`adb`) and emulator | current stable | `~/Android/Sdk/platform-tools`, `~/Android/Sdk/emulator` |
-| Emulator image | API 37.0, Google APIs, x86_64 | `~/Android/Sdk/system-images` |
+| Emulator image | API 37.0, Google APIs, x86_64 (Linux) or arm64-v8a (Mac) | `~/Android/Sdk/system-images` |
 | Emulator device `mumcord-test` | Pixel 7 profile | `~/.android/avd` |
 | `cargo-ndk` | 4.1.2 | `~/.cargo/bin` |
 | Rust targets | `aarch64-linux-android`, `x86_64-linux-android` | rustup, for the toolchain in `rust-toolchain.toml` |
@@ -58,6 +61,9 @@ set -gx ANDROID_HOME ~/Android/Sdk
 set -gx ANDROID_NDK_HOME ~/Android/Sdk/ndk/30.0.16248370
 set -gx JAVA_HOME ~/.local/share/mumcord/jdk-21.0.13+9
 ```
+
+On a Mac the JDK's home is one folder deeper, `~/.local/share/mumcord/jdk-21.0.13+9/Contents/Home`;
+`--env` prints the right one.
 
 `JAVA_HOME` is meant for this project only. Do not export it globally if other projects on the
 machine rely on the system Java.
