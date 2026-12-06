@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-only
 #
-# Prints the release notes of an Android release (Markdown) for the GitHub release:
+# Prints the release notes (Markdown) for the GitHub release:
 #
-#   scripts/release-notes.sh <version> <apk file name> <sbom file name>
+#   scripts/release-notes.sh <version> <apk file name> <android sbom file name> <ios sbom file name>
 #
 # They name the Mumcord engine the app contains (engine.lock.toml: a release tag, or the commit
 # while the engine is not released yet), the files of the release, and the "What's new" text from
@@ -16,9 +16,11 @@ die() {
   exit 1
 }
 
-version="${1:?usage: release-notes.sh <version> <apk> <sbom>}"
-apk="${2:?usage: release-notes.sh <version> <apk> <sbom>}"
-sbom="${3:?usage: release-notes.sh <version> <apk> <sbom>}"
+usage="usage: release-notes.sh <version> <apk> <android-sbom> <ios-sbom>"
+version="${1:?${usage}}"
+apk="${2:?${usage}}"
+sbom="${3:?${usage}}"
+ios_sbom="${4:?${usage}}"
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "${REPO_ROOT}"
@@ -58,8 +60,9 @@ cat <<NOTES
 
 - \`${apk}\`: the app for Android 12 and later on phones and tablets with a 64-bit ARM processor. Open the file on the phone and allow your browser to install apps when Android asks. A newer version installs over the old one and keeps all your servers, identities and chats.
 - \`SHA256SUMS\`: checksums of all files. Check a download with \`sha256sum --check --ignore-missing SHA256SUMS\`.
-- \`${sbom}\`: software bill of materials (CycloneDX) of everything the app is built from.
-- \`THIRD_PARTY_NOTICES.txt\`: licences of the third-party software in the app.
+- \`${sbom}\`: software bill of materials (CycloneDX) of everything the Android app is built from.
+- \`THIRD_PARTY_NOTICES-android.txt\`: licences of the third-party software in the Android app.
+- \`${ios_sbom}\` and \`THIRD_PARTY_NOTICES-ios.txt\`: the same for the iOS app of this version, which is installed through TestFlight.
 
 ## What's new
 ${changes}
