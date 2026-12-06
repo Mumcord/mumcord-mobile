@@ -84,7 +84,8 @@ fetch() {
     parents=()
     [[ "${path}" != */* ]] || IFS=/ read -ra parents <<<"${path%/*}"
     prefix=""
-    for part in "${parents[@]}"; do
+    # The `+` form: bash 3.2 (macOS's /bin/bash) calls an empty array unbound under `set -u`.
+    for part in ${parents[@]+"${parents[@]}"}; do
       prefix+="/${part}"
       printf '%s/\n!%s/*/\n' "${prefix}" "${prefix}" >>"${ENGINE_DIR}/.git/info/sparse-checkout"
     done
