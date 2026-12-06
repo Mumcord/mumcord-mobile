@@ -242,8 +242,11 @@ lists every scenario with its result, duration and attempts, and what the failed
   forces that path for debugging); and the chat with two more
   people on the host, `e2e/chat-peer`
   (writes like the desktop app and reports what it receives) and `e2e/raw-chat.py` (sends
-  markup a hostile client might send), followed by a restart of the app that must still show
-  the history; and private messages, for which `e2e/chat-peer --private` writes to the phone
+  markup a hostile client might send), followed by an own message that the phone corrects
+  and deletes (the second person must receive both, and in return writes, corrects and deletes
+  a note of its own, which must change in place on the phone; the 24 hours in which a message
+  can be edited are shortened by the debug build's `TestSettings.editWindowMs`), and by a
+  restart of the app that must still show the history; and private messages, for which `e2e/chat-peer --private` writes to the phone
   whenever the test asks for it (notification with sender and text, tap opens the
   conversation, no notification for the open conversation, "Show sender only", none with
   "Private messages" switched off, nothing after disconnecting); the activity log, for which

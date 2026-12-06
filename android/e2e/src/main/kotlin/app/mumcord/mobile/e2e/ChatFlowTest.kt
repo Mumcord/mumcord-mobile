@@ -11,20 +11,33 @@ import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.espresso.Espresso
 import app.mumcord.mobile.MainActivity
+import app.mumcord.mobile.TestSettings
 import app.mumcord.mobile.ui.AppViewModel
+import app.mumcord.mobile.ui.chat.CHAT_CHANGE_RETRY_TEST_TAG
+import app.mumcord.mobile.ui.chat.CHAT_EDIT_BAR_TEST_TAG
+import app.mumcord.mobile.ui.chat.CHAT_EDIT_SAVE_TEST_TAG
 import app.mumcord.mobile.ui.chat.CHAT_IMAGE_TEST_TAG
 import app.mumcord.mobile.ui.chat.CHAT_LIST_TEST_TAG
 import app.mumcord.mobile.ui.chat.CHAT_MESSAGE_TEST_TAG
 import app.mumcord.mobile.ui.chat.CHAT_PENDING_TEST_TAG
+import app.mumcord.mobile.ui.chat.CHAT_REPLY_BAR_TEST_TAG
 import app.mumcord.mobile.ui.chat.CHAT_SEND_TEST_TAG
 import app.mumcord.mobile.ui.chat.IMAGE_VIEWER_TEST_TAG
+import app.mumcord.mobile.ui.chat.MESSAGE_ACTION_DELETE_TEST_TAG
+import app.mumcord.mobile.ui.chat.MESSAGE_ACTION_EDIT_TEST_TAG
+import app.mumcord.mobile.ui.chat.MESSAGE_ACTION_REPLY_TEST_TAG
+import app.mumcord.mobile.ui.chat.MESSAGE_DELETE_CONFIRM_TEST_TAG
 import app.mumcord.mobile.ui.connected.PERSON_ROW_TEST_TAG
 import app.mumcord.mobile.ui.servers.SERVER_CONNECT_TEST_TAG
 import org.junit.Rule
@@ -110,7 +123,79 @@ class ChatFlowTest {
         app.await("the phone's picture in the chat") { ownImages() > sentBefore && !app.exists(CHAT_PENDING_TEST_TAG) }
         awaitMessage("the phone's own text", hasText(PHONE_TEXT))
 
+        editAndDelete()
+
         app.disconnect()
+    }
+
+    /**
+     * AC-5.45: the phone edits and deletes an own message, and a message the second person
+     * edits and deletes changes on the phone in the same way. The second person does one step
+     * for each of the phone's (see `e2e/chat-peer`), and `e2e/run.sh` checks what it received.
+     */
+    private fun editAndDelete() {
+        send(PHONE_TYPO)
+        openActions(PHONE_TYPO)
+        compose.onNodeWithTag(MESSAGE_ACTION_EDIT_TEST_TAG).performClick()
+        app.await("the message's text in the message field") {
+            app.exists(CHAT_EDIT_BAR_TEST_TAG) &&
+                compose.onAllNodes(hasSetTextAction() and hasText(PHONE_TYPO)).fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNode(hasSetTextAction()).performTextReplacement(PHONE_FIXED)
+        compose.onNodeWithTag(CHAT_EDIT_SAVE_TEST_TAG).performClick()
+        awaitMessage("the phone's edited message with \"(edited)\"", edited(PHONE_FIXED))
+        app.await("the edit to be out") { !app.exists(CHAT_CHANGE_RETRY_TEST_TAG) }
+
+        // The second person writes a note once it has the phone's edit.
+        awaitMessage("the second person's note", hasText(PEER_NOTE))
+        // A message of somebody else offers neither "Edit" nor "Delete".
+        openActions(PEER_NOTE)
+        check(!app.exists(MESSAGE_ACTION_EDIT_TEST_TAG) && !app.exists(MESSAGE_ACTION_DELETE_TEST_TAG)) {
+            "a message of somebody else offers Edit or Delete"
+        }
+        // "Reply" is what it offers; the reply is given up again.
+        compose.onNodeWithTag(MESSAGE_ACTION_REPLY_TEST_TAG).performClick()
+        app.await("the reply bar") { app.exists(CHAT_REPLY_BAR_TEST_TAG) && !app.exists(MESSAGE_ACTION_REPLY_TEST_TAG) }
+        compose.onNodeWithContentDescription(CANCEL_REPLY).performClick()
+        app.await("the reply to be given up") { !app.exists(CHAT_REPLY_BAR_TEST_TAG) }
+
+        // After the time an edit is possible, shortened here, only "Delete" is left.
+        TestSettings.editWindowMs = 1
+        try {
+            openActions(PHONE_FIXED)
+            check(!app.exists(MESSAGE_ACTION_EDIT_TEST_TAG)) { "Edit is still offered after the time for it" }
+        } finally {
+            TestSettings.editWindowMs = null
+        }
+        // Deleting asks first and leaves "Message deleted" in place of the message.
+        compose.onNodeWithTag(MESSAGE_ACTION_DELETE_TEST_TAG).performClick()
+        app.await("the question before deleting") { app.exists(MESSAGE_DELETE_CONFIRM_TEST_TAG) }
+        compose.onNodeWithTag(MESSAGE_DELETE_CONFIRM_TEST_TAG).performClick()
+        app.await("\"Message deleted\" in place of the phone's message") { deletedMessages() == 1 && !shows(PHONE_FIXED) }
+
+        // The second person edits its note once it has the phone's deletion, and deletes it
+        // when the phone asks: both change the message in place.
+        awaitMessage("the second person's edited note with \"(edited)\"", edited(PEER_NOTE_EDITED))
+        send(PHONE_DONE)
+        app.await("\"Message deleted\" in place of the second person's note") { deletedMessages() == 2 && !shows(PEER_NOTE) }
+    }
+
+    /** A message that shows [text] and the marker of an edited message. */
+    private fun edited(text: String): SemanticsMatcher =
+        hasTestTag(CHAT_MESSAGE_TEST_TAG) and hasText(text, substring = true) and hasText(EDITED_MARKER, substring = true)
+
+    private fun shows(text: String): Boolean =
+        compose.onAllNodes(hasTestTag(CHAT_MESSAGE_TEST_TAG) and hasText(text, substring = true)).fetchSemanticsNodes().isNotEmpty()
+
+    private fun deletedMessages(): Int =
+        compose.onAllNodes(hasTestTag(CHAT_MESSAGE_TEST_TAG) and hasText(MESSAGE_DELETED)).fetchSemanticsNodes().size
+
+    /** Holds the message that shows [text] until its actions are open. */
+    private fun openActions(text: String) {
+        val message = hasTestTag(CHAT_MESSAGE_TEST_TAG) and hasText(text, substring = true)
+        awaitMessage("the message \"$text\"", message)
+        compose.onNode(message).performTouchInput { longClick() }
+        app.await("the actions of \"$text\"") { app.exists(MESSAGE_ACTION_REPLY_TEST_TAG) }
     }
 
     @Test
@@ -177,5 +262,15 @@ class ChatFlowTest {
         const val PHONE_TEXT = "Hello from the phone"
         const val PHONE_LINK_TEXT = "Look: https://phone.example/page"
         const val PHONE_GIF = "https://gifs.example/phone.gif"
+
+        /** AC-5.45: what the phone writes, corrects and deletes, and what `e2e/chat-peer` does in return. */
+        const val PHONE_TYPO = "A tpyo, fixed"
+        const val PHONE_FIXED = "A typo, fixed"
+        const val PHONE_DONE = "Got it"
+        const val PEER_NOTE = "A note from the desk"
+        const val PEER_NOTE_EDITED = "A note from the desk, corrected"
+        const val EDITED_MARKER = "(edited)"
+        const val CANCEL_REPLY = "Cancel reply"
+        const val MESSAGE_DELETED = "Message deleted"
     }
 }

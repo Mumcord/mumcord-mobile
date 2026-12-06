@@ -12,6 +12,13 @@
 //! run checks what the phone sent. It runs until it is stopped. The server's port comes from
 //! `MUMCORD_PORT_BASE`.
 //!
+//! A message of the phone that is edited or deleted is reported as
+//! `CHANGED edited=<bool> deleted=<bool> from=<name> text=<text> …`, and the desk then does to
+//! a message of its own what the desktop app can do, one step for each thing the phone does:
+//! after the phone's edit it writes a note (`PEER NOTE`), after the phone's deletion it edits
+//! the note (`PEER EDITED`), and when the phone writes "Got it" it deletes the note
+//! (`PEER DELETED`). So the phone sees a message of somebody else change in place.
+//!
 //! With `--private` it writes nothing into the channel. It prints `READY` once the phone is
 //! there and then sends the phone one private message, "Private note <n>", for every number
 //! `<n>` it reads as a line from its standard input, and reports `PM SENT <n>`, or
@@ -42,6 +49,11 @@ const CONNECT_TIMEOUT: Duration = Duration::from_secs(30);
 /// How long the phone may take to connect and enter the channel.
 const PHONE_TIMEOUT: Duration = Duration::from_secs(240);
 const POLL: Duration = Duration::from_millis(250);
+/// The message the desk edits and deletes, and what it says after the edit.
+const NOTE: &str = "A note from the desk";
+const NOTE_EDITED: &str = "A note from the desk, corrected";
+/// What the phone writes to have the note deleted.
+const DELETE_REQUEST: &str = "Got it";
 /// A 16 x 16 pixel PNG.
 const PICTURE: &[u8] = include_bytes!("picture.png");
 
@@ -347,16 +359,55 @@ fn run() -> Result<(), String> {
             .map_err(|error| format!("sending a message failed: {error}"))?;
     }
     runtime
-        .block_on(engine.send_image(chat, PICTURE.to_vec(), "image/png".into()))
+        .block_on(engine.send_image(chat.clone(), PICTURE.to_vec(), "image/png".into()))
         .map_err(|error| format!("sending the picture failed: {error}"))?;
     println!("SENT");
 
+    // The note, once it is written: the desk changes it as the phone changes its own message.
+    let mut note: Option<String> = None;
+    let mut note_edited = false;
     loop {
-        match events.recv() {
-            Ok(BridgeEvent::ChatMessageReceived { message }) => println!("{}", report(&message)),
-            Ok(_) => {}
-            Err(_) => return Err("the engine stopped".into()),
-        }
+        let event = events.recv().map_err(|_| "the engine stopped".to_owned())?;
+        let step = match &event {
+            BridgeEvent::ChatMessageReceived { message } => {
+                let line = report(message);
+                println!("{line}");
+                (note.is_some() && line.contains(&format!("text={DELETE_REQUEST:?}")))
+                    .then_some("PEER DELETED")
+            }
+            BridgeEvent::ChatMessageChanged { message } if !message.own => {
+                println!(
+                    "CHANGED edited={} deleted={} {}",
+                    message.edited_at_ms.is_some(),
+                    message.deleted,
+                    report(message).trim_start_matches("RECEIVED ")
+                );
+                match (&note, message.deleted) {
+                    (None, false) if message.edited_at_ms.is_some() => Some("PEER NOTE"),
+                    (Some(_), true) if !note_edited => Some("PEER EDITED"),
+                    _ => None,
+                }
+            }
+            _ => None,
+        };
+        let Some(step) = step else { continue };
+        let done = match (step, note.clone()) {
+            ("PEER NOTE", _) => runtime
+                .block_on(engine.send_message(chat.clone(), NOTE.to_owned(), None))
+                .map(|message| note = Some(message.id)),
+            ("PEER EDITED", Some(id)) => {
+                note_edited = true;
+                runtime
+                    .block_on(engine.edit_message(chat.clone(), id, NOTE_EDITED.to_owned()))
+                    .map(drop)
+            }
+            (_, Some(id)) => runtime
+                .block_on(engine.delete_message(chat.clone(), id))
+                .map(|_| note = None),
+            _ => continue,
+        };
+        done.map_err(|error| format!("{step} failed: {error}"))?;
+        println!("{step}");
     }
 }
 

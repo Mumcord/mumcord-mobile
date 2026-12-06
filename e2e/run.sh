@@ -546,6 +546,17 @@ check_peers() {
           || die "the second person did not receive ${expected} from the app, see e2e/build/chat-peer.log"
       done
       printf 'e2e: chat: the second person received the text, the link, the GIF link and the picture of the app\n'
+      # AC-5.45: the app's edit and its deletion reached the second person, who changed a
+      # message of its own in the same way for the app to see.
+      grep "^CHANGED edited=true deleted=false from=${PHONE_NAME} " "${CHAT_PEER_LOG}" | grep -q -- 'text="A typo, fixed"' \
+        || die "the second person did not get the app's edited message, see e2e/build/chat-peer.log"
+      grep -qE "^CHANGED edited=(true|false) deleted=true from=${PHONE_NAME} text=\"\" " "${CHAT_PEER_LOG}" \
+        || die "the second person did not get the app's deletion, see e2e/build/chat-peer.log"
+      for expected in 'PEER NOTE' 'PEER EDITED' 'PEER DELETED'; do
+        grep -qx "${expected}" "${CHAT_PEER_LOG}" \
+          || die "the second person did not get to \"${expected}\", see e2e/build/chat-peer.log"
+      done
+      printf 'e2e: chat: the second person saw the edit and the deletion of the app, and edited and deleted a message of its own\n'
       ;;
     moderation)
       local expected

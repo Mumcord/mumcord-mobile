@@ -25,7 +25,7 @@ All end-to-end scenarios and instrumented tests run in CI on every push to a pul
 
 | Kind | Criteria |
 |---|---|
-| End-to-end, some with instrumented tests for a part (AC-5.4's password channel is instrumented only) | 27 |
+| End-to-end, some with instrumented tests for a part (AC-5.4's password channel is instrumented only) | 28 |
 | Instrumented or unit tests only | 2 (AC-5.20, AC-5.32) |
 | Automated as far as the emulator allows, the rest manual | 6 (AC-5.8, AC-5.10, AC-5.11, AC-5.12, AC-5.24, AC-5.33) |
 | Checked elsewhere (release check V10, desktop CI) | 3 (AC-5.34, AC-5.35, AC-5.36) |
@@ -72,6 +72,7 @@ All end-to-end scenarios and instrumented tests run in CI on every push to a pul
 | AC-5.36 | Desktop regression | The desktop build and its end-to-end tests in the Mumcord repository's CI |
 | AC-5.37 | Local network permission: explanation, system prompt, error with the way to settings | End-to-end `LocalNetworkFlowTest`; instrumented `AppFlowTest` |
 | AC-5.38 | Public servers from a local list: filters, ping, add, refresh keeps the list | End-to-end `PublicServersFlowTest` (the list is served inside the emulator, never the real list service); instrumented `PublicServersUiFlowTest` |
+| AC-5.45 | Edit and delete own messages; changes of others arrive in place; no action on messages of others; no "Edit" after 24 hours | End-to-end `ChatFlowTest` (the phone edits and deletes an own message and `e2e/chat-peer`, the desktop's engine on the host, must receive both; it then writes, edits and deletes a message of its own, which must change in place on the phone; a message of the second person offers neither action; with the debug build's `TestSettings.editWindowMs` the 24 hours are 1 ms and "Edit" is gone). Bridge test `live_chat` against the test server (channel and private chat, both directions, the reply that still finds its edited original). Instrumented `ChatUiFlowTest`; unit `ChatControllerTest`, `ChatStateTest`, `MessageNotificationCenterTest`. Not measured: "within a second"; the tests only wait for the change. Manual: the same against the desktop app, and an edit made while the connection is away |
 
 ## iOS so far
 
