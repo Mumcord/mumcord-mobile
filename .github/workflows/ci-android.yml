@@ -1,25 +1,49 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 #
-# Android app: lint, unit tests and debug build, then the instrumented tests and the end-to-end
-# tests in the emulator. The toolchain comes from scripts/setup-android.sh, the only place
-# where its versions are pinned, so CI and developer machines cannot drift apart.
+# Android app: lint, unit tests and debug build; the instrumented tests in one emulator; the
+# end-to-end tests split over three emulators that share one build. The toolchain comes from
+# scripts/setup-android.sh, the only place where its versions are pinned, so CI and developer
+# machines cannot drift apart. The job "Android" at the end is the one name for branch
+# protection.
+#
+# What runs depends on what a pull request changes (job "Changes"):
+#   - the app, the bridge, the engine pin, the build scripts, this workflow: everything
+#   - e2e/ (the end-to-end scripts and the other people in them): the end-to-end tests
+#   - scripts/testenv.sh (the test server): the first job and the end-to-end tests
+#   - scripts/setup-android.sh, the translations: the first job only. It installs the toolchain
+#     with `--no-emulator`; a change to the emulator part is tried with "Run workflow".
+# Anything else (docs, store graphics, iOS, release scripts) does not start this workflow.
 name: CI Android
 
 on:
   pull_request:
+    # Keep in step with the patterns of the job "Changes".
     paths: &paths
       - "android/**"
       - "bridge/**"
       - "e2e/**"
       - "i18n/**"
-      - "scripts/**"
+      - "design/tokens.json"
+      - "design/icons.json"
+      - "design/fonts/**"
+      - "THIRD_PARTY_NOTICES"
       - "Cargo.toml"
       - "Cargo.lock"
       - "engine.lock.toml"
       - "rust-toolchain.toml"
+      - "scripts/setup-android.sh"
+      - "scripts/build-android.sh"
+      - "scripts/build-codecs.sh"
+      - "scripts/testenv.sh"
+      - "scripts/translations.py"
+      - "scripts/test_translations.py"
       - ".github/workflows/ci-android.yml"
+      - ".github/actions/start-emulator/**"
+  # main gets a complete run of every commit. A push to feat/first-version only builds: it saves
+  # the caches every pull request into it starts from (see "Caches" below), and its pull request
+  # into main runs the tests.
   push:
-    branches: [main]
+    branches: [main, feat/first-version]
     paths: *paths
   # On demand, for example to run the end-to-end tests again on a branch without a new commit.
   workflow_dispatch:
@@ -27,22 +51,98 @@ on:
 permissions:
   contents: read
 
-# One group per commit: every pushed commit gets a complete run of its own. A later push
-# neither cancels a run that is in progress nor waits behind it.
+# A newer commit of a pull request cancels the run of the commit before it: that result is out
+# of date, and the run would hold runners the new one needs. Pushes (main, feat/first-version)
+# and manual runs are never cancelled: each of their commits gets a complete run of its own.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.head.sha || github.sha }}
-  cancel-in-progress: false
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   CARGO_TERM_COLOR: always
+  # Caches: only pushes save them; pull requests restore them. A cache saved by a pull request is
+  # visible to that pull request alone, and the repository's 10 GB hold about one full set, so
+  # caches saved by pull requests pushed out the shared ones and the next pull request started
+  # with a cold Rust build.
+  SAVE_CACHES: ${{ github.event_name == 'push' }}
 
 jobs:
+  changes:
+    name: Changes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      lint: ${{ steps.classify.outputs.lint }}
+      instrumented: ${{ steps.classify.outputs.instrumented }}
+      e2e: ${{ steps.classify.outputs.e2e }}
+      e2e-build: ${{ steps.classify.outputs.e2e-build }}
+    steps:
+      - name: Choose the jobs from the changed files
+        id: classify
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          lint=false instrumented=false e2e=false
+          if [[ "${GITHUB_EVENT_NAME}" != pull_request ]]; then
+            lint=true
+            # A push to feat/first-version only refreshes the caches.
+            if [[ "${GITHUB_EVENT_NAME}" != push || "${GITHUB_REF}" != refs/heads/feat/first-version ]]; then
+              instrumented=true e2e=true
+            fi
+          else
+            # Old and new names of every changed file. The list ends at 3000 files; a change
+            # that large is checked in full.
+            files="$(gh api --paginate "repos/${GITHUB_REPOSITORY}/pulls/${PR}/files" \
+              --jq '.[] | .filename, (.previous_filename // empty)')"
+            if (($(wc -l <<<"${files}") >= 3000)); then
+              lint=true instrumented=true e2e=true
+            fi
+            while IFS= read -r file; do
+              case "${file}" in
+                android/* | bridge/* | design/tokens.json | design/icons.json | design/fonts/* \
+                  | THIRD_PARTY_NOTICES | Cargo.toml | Cargo.lock | engine.lock.toml | rust-toolchain.toml \
+                  | scripts/build-android.sh | scripts/build-codecs.sh | .github/workflows/ci-android.yml \
+                  | .github/actions/start-emulator/*)
+                  lint=true instrumented=true e2e=true ;;
+                e2e/*) e2e=true ;;
+                scripts/testenv.sh) lint=true e2e=true ;;
+                scripts/setup-android.sh | i18n/* | scripts/translations.py | scripts/test_translations.py)
+                  lint=true ;;
+                # Not used by this workflow (docs, iOS, release scripts, ...).
+                *) ;;
+              esac
+            done <<<"${files}"
+          fi
+          # The end-to-end build also saves the Rust cache (it builds the most), so it runs on
+          # every push.
+          e2e_build="${e2e}"
+          [[ "${GITHUB_EVENT_NAME}" != push ]] || e2e_build=true
+          {
+            echo "lint=${lint}"
+            echo "instrumented=${instrumented}"
+            echo "e2e=${e2e}"
+            echo "e2e-build=${e2e_build}"
+          } | tee -a "$GITHUB_OUTPUT"
+
   build:
     name: Lint, test and build
+    needs: changes
+    if: needs.changes.outputs.lint == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The screenshots in docs/images are most of the repository; no build reads them.
+          sparse-checkout: |
+            /*
+            !/docs/images/
+          sparse-checkout-cone-mode: false
+          filter: blob:none
 
       # The binding generator builds the engine for the runner itself too: cmake builds Opus
       # from source, the audio device layer links ALSA and PipeWire (bindings generated with
@@ -61,14 +161,15 @@ jobs:
 
       # JDK, SDK, NDK and cargo-ndk without the emulator and its image, which are several GB
       # and would crowd the cargo and Gradle caches out of the repository's cache quota.
-      - name: Cache the Android toolchain
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - name: Restore the Android toolchain
+        id: toolchain
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: |
+          path: &toolchain-paths |
             ~/Android/Sdk
             ~/.local/share/mumcord
             ~/.cargo/bin/cargo-ndk
-          key: android-toolchain-${{ hashFiles('scripts/setup-android.sh') }}
+          key: &toolchain-key android-toolchain-${{ hashFiles('scripts/setup-android.sh') }}
 
       - name: Install the Android toolchain
         run: |
@@ -77,29 +178,41 @@ jobs:
           # The runner image points this at its own SDK; Gradle refuses two different locations.
           echo "ANDROID_SDK_ROOT=${HOME}/Android/Sdk" >> "$GITHUB_ENV"
 
+      - name: Save the Android toolchain
+        if: env.SAVE_CACHES == 'true' && steps.toolchain.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: *toolchain-paths
+          key: *toolchain-key
+
       # The video codecs of both ABIs, built once per codec version, build script and NDK; the
       # Gradle build calls scripts/build-codecs.sh, which keeps a current build as it is.
       - name: Name the video codec build
         id: codecs
         run: echo "id=$(scripts/build-codecs.sh --id aarch64-linux-android)" >> "$GITHUB_OUTPUT"
 
-      - name: Cache the video codecs
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - name: Restore the video codecs
+        id: codecs-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .codecs
           key: codecs-android-${{ steps.codecs.outputs.id }}
 
+      # Restored only: the end-to-end build saves it, because it builds everything this job
+      # builds and the other people of the end-to-end tests too.
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           shared-key: android
+          save-if: false
 
-      - name: Cache Gradle
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - name: Restore Gradle
+        id: gradle
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: |
+          path: &gradle-paths |
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: gradle-build-${{ hashFiles('android/gradle/**', 'android/**/*.gradle.kts', 'android/gradle.properties') }}
+          key: &gradle-key gradle-build-${{ hashFiles('android/gradle/**', 'android/**/*.gradle.kts', 'android/gradle.properties') }}
           restore-keys: gradle-build-
 
       # The translated texts must follow the app's English texts and the desktop translations
@@ -114,10 +227,19 @@ jobs:
         working-directory: android
         run: ./gradlew --console=plain lint test assembleDebug
 
-      # The other people of the end-to-end voice and chat tests. Built here too, so that they stay in
-      # the Rust cache this job saves and the emulator job only has to link them.
-      - name: Build the other people of the end-to-end tests
-        run: cargo build --locked --package mumcord-voice-peer --package mumcord-chat-peer
+      - name: Save the video codecs
+        if: env.SAVE_CACHES == 'true' && steps.codecs-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .codecs
+          key: codecs-android-${{ steps.codecs.outputs.id }}
+
+      - name: Save Gradle
+        if: env.SAVE_CACHES == 'true' && steps.gradle.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: *gradle-paths
+          key: *gradle-key
 
       - name: Upload the debug APK
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -134,41 +256,25 @@ jobs:
           path: android/**/build/reports/lint-results-*
           if-no-files-found: warn
 
-  emulator:
-    name: Emulator tests
+  # The app, the end-to-end tests and the other people in them, built once for every share of
+  # the end-to-end tests (e2e/run.sh with E2E_BUILD=only).
+  e2e-build:
+    name: Build for the end-to-end tests
+    needs: changes
+    if: needs.changes.outputs.e2e-build == 'true'
     runs-on: ubuntu-24.04
-    # A green run takes 35 to 50 minutes; the rest is room for a cold cache and for retried
-    # end-to-end scenarios.
-    timeout-minutes: 75
-    env:
-      E2E_AVD: mumcord-test
-      E2E_BOOT_TIMEOUT: 600
-      # The longest scenario keeps the screen locked for three minutes; this only ends one
-      # that hangs.
-      E2E_TEST_TIMEOUT: 600
-      # How much longer than a hold the app may be heard (200 ms on a developer machine). The
-      # runner's few cores are shared by the emulator, the test server and the second person,
-      # so a stall at the end of the stretch adds to what is measured. Measured here: between
-      # 76 ms shorter and 24 ms longer than the hold. Far below the seconds a button that does
-      # not stop the voice would add.
-      E2E_RELEASE_BOUND_MS: 300
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: |
+            /*
+            !/docs/images/
+          sparse-checkout-cone-mode: false
+          filter: blob:none
 
-      # The emulator needs hardware virtualisation; the runner user may not use it by default.
-      - name: Enable KVM
-        run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
-            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
-
-      # The SDK the runner ships is not used (the project installs its own pinned one); removing
-      # it makes room for the emulator image, the emulator's disk and the Rust build.
-      - name: Free disk space
-        run: sudo rm -rf /usr/local/lib/android /usr/share/dotnet
-
-      # libvpx-dev: the sharer of the stream scenario (e2e/stream-peer) encodes VP9 on the runner.
+      # As in the first job; libvpx-dev for the sharer of the stream scenarios (e2e/stream-peer),
+      # which encodes VP9 on the runner.
       - name: Install system packages
         run: |
           sudo apt-get update
@@ -179,25 +285,18 @@ jobs:
       - name: Install the Rust toolchain
         run: rustup toolchain install
 
-      # Only restored: the build job saves this cache, without the emulator parts. The emulator
-      # and its image are downloaded on every run instead.
       - name: Restore the Android toolchain
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: |
-            ~/Android/Sdk
-            ~/.local/share/mumcord
-            ~/.cargo/bin/cargo-ndk
-          key: android-toolchain-${{ hashFiles('scripts/setup-android.sh') }}
+          path: *toolchain-paths
+          key: *toolchain-key
 
-      - name: Install the Android toolchain and the emulator
+      - name: Install the Android toolchain
         run: |
-          scripts/setup-android.sh
+          scripts/setup-android.sh --no-emulator
           scripts/setup-android.sh --env | sed -e 's/^export //' -e 's/"//g' >> "$GITHUB_ENV"
-          # The runner image points this at its own SDK; Gradle refuses two different locations.
           echo "ANDROID_SDK_ROOT=${HOME}/Android/Sdk" >> "$GITHUB_ENV"
 
-      # Only restored: the build job saves it. Built here when the cache is still cold.
       - name: Name the video codec build
         id: codecs
         run: echo "id=$(scripts/build-codecs.sh --id aarch64-linux-android)" >> "$GITHUB_OUTPUT"
@@ -211,59 +310,125 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           shared-key: android
-          # Both jobs build the same; the build job saves the cache.
+          save-if: ${{ env.SAVE_CACHES == 'true' }}
+
+      - name: Restore Gradle
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: *gradle-paths
+          key: *gradle-key
+          restore-keys: gradle-build-
+
+      - name: Build the app, the tests and the other people
+        env:
+          E2E_BUILD: only
+        run: e2e/run.sh
+
+      # One archive: an artifact keeps no file modes, and the other people must stay executable.
+      - name: Pack the build
+        run: |
+          tar -czf "$RUNNER_TEMP/e2e-build.tar.gz" \
+            android/app/build/outputs/apk/debug/app-debug.apk \
+            android/e2e/build/outputs/apk/debug/e2e-debug.apk \
+            target/debug/voice-peer target/debug/chat-peer target/debug/transfer-maker target/debug/stream-peer
+
+      - name: Upload the build
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-build
+          path: ${{ runner.temp }}/e2e-build.tar.gz
+          # Already compressed.
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 1
+
+  instrumented:
+    name: Instrumented tests
+    needs: changes
+    if: needs.changes.outputs.instrumented == 'true'
+    runs-on: ubuntu-24.04
+    # About 20 minutes; the rest is room for a cold cache.
+    timeout-minutes: 50
+    env:
+      E2E_AVD: mumcord-test
+      E2E_BOOT_TIMEOUT: 600
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: |
+            /*
+            !/docs/images/
+          sparse-checkout-cone-mode: false
+          filter: blob:none
+
+      # The emulator needs hardware virtualisation; the runner user may not use it by default.
+      - name: Enable KVM
+        run: &enable-kvm |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      # The SDK the runner ships is not used (the project installs its own pinned one); removing
+      # it makes room for the emulator image, the emulator's disk and the Rust build.
+      - name: Free disk space
+        run: sudo rm -rf /usr/local/lib/android /usr/share/dotnet
+
+      - name: Install system packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            cmake pkg-config libasound2-dev libpipewire-0.3-dev libdbus-1-dev libclang-dev \
+            meson ninja-build nasm
+
+      - name: Install the Rust toolchain
+        run: rustup toolchain install
+
+      # The emulator and its image are not cached (several GB); they are downloaded every time.
+      - name: Restore the Android toolchain
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: *toolchain-paths
+          key: *toolchain-key
+
+      - name: Install the Android toolchain and the emulator
+        run: &install-emulator |
+          scripts/setup-android.sh
+          scripts/setup-android.sh --env | sed -e 's/^export //' -e 's/"//g' >> "$GITHUB_ENV"
+          # The runner image points this at its own SDK; Gradle refuses two different locations.
+          echo "ANDROID_SDK_ROOT=${HOME}/Android/Sdk" >> "$GITHUB_ENV"
+
+      - name: Name the video codec build
+        id: codecs
+        run: echo "id=$(scripts/build-codecs.sh --id aarch64-linux-android)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore the video codecs
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .codecs
+          key: codecs-android-${{ steps.codecs.outputs.id }}
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: android
           save-if: false
 
-      - name: Cache Gradle
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - name: Restore Gradle
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-          key: gradle-emulator-${{ hashFiles('android/gradle/**', 'android/**/*.gradle.kts', 'android/gradle.properties') }}
-          restore-keys: gradle-emulator-
+          path: *gradle-paths
+          key: *gradle-key
+          restore-keys: gradle-build-
 
-      # Built before the emulator starts, so the build does not compete with it for memory.
+      # Built here rather than taken from another job: Gradle's connected tests build and
+      # install their APKs themselves and write the test reports. Built before the emulator
+      # starts, so the build does not compete with it for memory.
       - name: Build the app and the tests
         working-directory: android
         run: ./gradlew --console=plain assembleDebug assembleDebugAndroidTest
 
-      # The other people of the voice and chat scenarios; e2e/run.sh then finds them built.
-      - name: Build the other people of the end-to-end tests
-        run: cargo build --locked --package mumcord-voice-peer --package mumcord-chat-peer
-
-      # Started here and used by both test steps; e2e/run.sh takes a running emulator as it is.
       - name: Start the emulator
-        id: emulator
-        run: |
-          mkdir -p e2e/build
-          nohup "${ANDROID_HOME}/emulator/emulator" -avd "${E2E_AVD}" -no-window -no-audio \
-            -no-boot-anim -no-snapshot -gpu swiftshader_indirect \
-            > e2e/build/ci-emulator.log 2>&1 &
-          emulator_pid=$!
-          adb="${ANDROID_HOME}/platform-tools/adb"
-          waited=0
-          until [[ "$(timeout 5 "${adb}" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == "1" ]]; do
-            if ! kill -0 "${emulator_pid}" 2>/dev/null; then
-              tail -n 40 e2e/build/ci-emulator.log
-              echo "::error::the emulator exited while booting"
-              exit 1
-            fi
-            if ((waited >= E2E_BOOT_TIMEOUT)); then
-              tail -n 40 e2e/build/ci-emulator.log
-              echo "::error::the emulator did not finish booting within ${E2E_BOOT_TIMEOUT} s"
-              exit 1
-            fi
-            sleep 5
-            waited=$((waited + 5))
-          done
-          echo "emulator booted after about ${waited} s"
-          # No animations: a system dialog that slides in takes a tap only once it has arrived.
-          for scale in window_animation_scale transition_animation_scale animator_duration_scale; do
-            "${adb}" shell settings put global "${scale}" 0
-          done
-          # Room for the log of all instrumented tests.
-          "${adb}" logcat -G 16M
+        uses: ./.github/actions/start-emulator
 
       # The fake-engine tests, the secure-storage tests among them. The end-to-end tests of
       # android/e2e skip themselves here because they have no server.
@@ -271,22 +436,9 @@ jobs:
         working-directory: android
         run: ./gradlew --console=plain connectedDebugAndroidTest
 
-      # e2e/run.sh empties the device log before its own scenarios.
-      - name: Save the device log of the instrumented tests
-        if: ${{ !cancelled() && steps.emulator.outcome == 'success' }}
+      - name: Save the device log
+        if: always()
         run: timeout 60 "${ANDROID_HOME}/platform-tools/adb" logcat -d > e2e/build/logcat-instrumented.txt || true
-
-      # The real app with the real engine against the stock Mumble test server in Docker. Also
-      # run when an instrumented test failed: the two do not depend on each other, and one run
-      # then shows everything that is broken. A failed scenario is run once more; every retry
-      # is a warning on the run and a row of the job summary, so a flake never passes unseen.
-      # The evidence folder keeps each scenario's device log (without the test server's
-      # password or a transfer code) for the artifact.
-      - name: End-to-end tests
-        if: ${{ !cancelled() && steps.emulator.outcome == 'success' }}
-        env:
-          E2E_EVIDENCE_DIR: e2e/build/evidence
-        run: e2e/run.sh
 
       - name: Stop the emulator
         if: always()
@@ -296,9 +448,118 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: emulator-test-logs
+          name: instrumented-test-logs
           path: |
             e2e/build/
             android/**/build/reports/androidTests/
             android/**/build/outputs/androidTest-results/
           if-no-files-found: warn
+
+  # The real app with the real engine against the stock Mumble test server in Docker, split over
+  # three emulators (e2e/run.sh with E2E_SHARD), each with its own test server. A failed
+  # scenario is run once more; every retry is a warning on the run and a row of the job
+  # summary, so a flake never passes unseen.
+  e2e:
+    name: End-to-end tests ${{ matrix.shard }}/3
+    needs: [changes, e2e-build]
+    if: needs.changes.outputs.e2e == 'true'
+    runs-on: ubuntu-24.04
+    # About 20 minutes; the rest is room for retried scenarios.
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    env:
+      E2E_AVD: mumcord-test
+      E2E_BOOT_TIMEOUT: 600
+      E2E_SHARD: ${{ matrix.shard }}/3
+      E2E_BUILD: skip
+      # The longest scenario keeps the screen locked for three minutes; this only ends one
+      # that hangs.
+      E2E_TEST_TIMEOUT: 600
+      # How much longer than a hold the app may be heard (200 ms on a developer machine). The
+      # runner's few cores are shared by the emulator, the test server and the second person,
+      # so a stall at the end of the stretch adds to what is measured. Measured here: between
+      # 76 ms shorter and 24 ms longer than the hold. Far below the seconds a button that does
+      # not stop the voice would add.
+      E2E_RELEASE_BOUND_MS: 300
+      # Keeps each scenario's device log (without the test server's password or a transfer
+      # code) for the artifact.
+      E2E_EVIDENCE_DIR: e2e/build/evidence
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: |
+            /*
+            !/docs/images/
+          sparse-checkout-cone-mode: false
+          filter: blob:none
+
+      - name: Enable KVM
+        run: *enable-kvm
+
+      - name: Free disk space
+        run: sudo rm -rf /usr/local/lib/android /usr/share/dotnet
+
+      # The libraries the other people of the scenarios were linked against (audio, D-Bus, VP9).
+      - name: Install system packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libasound2-dev libpipewire-0.3-dev libdbus-1-dev libvpx-dev
+
+      - name: Restore the Android toolchain
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: *toolchain-paths
+          key: *toolchain-key
+
+      - name: Install the Android toolchain and the emulator
+        run: *install-emulator
+
+      - name: Download the build
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: e2e-build
+          path: ${{ runner.temp }}/e2e-build
+
+      - name: Unpack the build
+        run: tar -xzf "$RUNNER_TEMP/e2e-build/e2e-build.tar.gz"
+
+      - name: Start the emulator
+        id: emulator
+        uses: ./.github/actions/start-emulator
+
+      - name: End-to-end tests
+        run: e2e/run.sh
+
+      - name: Stop the emulator
+        if: always()
+        run: timeout 30 "${ANDROID_HOME}/platform-tools/adb" emu kill || true
+
+      - name: Upload the test logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-logs-${{ matrix.shard }}
+          path: e2e/build/
+          if-no-files-found: warn
+
+  # The one name for branch protection. Green when every part passed or was not needed for this
+  # change; red when a part failed or was cancelled.
+  android:
+    name: Android
+    if: ${{ !cancelled() }}
+    needs: [changes, build, e2e-build, instrumented, e2e]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check the parts
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Results: $RESULTS"
+          for result in $RESULTS; do
+            [[ "$result" == success || "$result" == skipped ]] || exit 1
+          done

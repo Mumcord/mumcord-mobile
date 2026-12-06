@@ -211,7 +211,7 @@ install_rust_parts() {
   log "Installing Rust targets: ${RUST_TARGETS[*]}"
   (cd "${REPO_ROOT}" && rustup toolchain install >&2 && rustup target add "${RUST_TARGETS[@]}" >&2)
 
-  if cargo ndk --version 2>/dev/null | grep -qF "${CARGO_NDK_VERSION}"; then
+  if grep -qF "${CARGO_NDK_VERSION}" < <(cargo ndk --version 2>/dev/null); then
     log "cargo-ndk ${CARGO_NDK_VERSION} already installed"
   else
     log "Installing cargo-ndk ${CARGO_NDK_VERSION}"

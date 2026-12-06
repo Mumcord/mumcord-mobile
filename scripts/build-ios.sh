@@ -65,36 +65,47 @@ die() { printf 'error: %s\n' "$*" >&2; exit 1; }
 # The test groups: one place that says which tests run in which CI job. Every UI test class
 # (ios/Tests/UI) must be listed in exactly one group, or --check-groups fails. The unit tests are
 # one bundle (MumcordTests) and belong to one group as a whole. Balanced by the measured run
-# times, so the groups finish at about the same time.
-TEST_GROUPS=(app-screens core voice-chat-screens chat-flow messages output-settings identities tablet)
+# times to about nine minutes of tests each, so that a CI job (with about five minutes for the
+# runner, the simulator and the warm-up) stays under fifteen minutes; the longest first, so they
+# start first.
+TEST_GROUPS=(core themes-language settings-output identities-screens camera-streams moderation-screens
+  messages-screens messages-chat app-screens profile-screens voice-screens identities-accessibility
+  camera-screens moderation tablet)
 group_tests() {
   case "$1" in
-    app-screens)
-      printf '%s\n' MumcordUITests/AppScreenshotUITests MumcordUITests/DesignReferenceUITests \
-        MumcordUITests/LaunchUITests MumcordUITests/PublicServersFlowUITests \
-        MumcordUITests/PublicServersScreenshotUITests \
-        MumcordUITests/ProfileThemesScreenshotUITests ;;
     core)
       printf '%s\n' MumcordTests MumcordUITests/AppFlowUITests MumcordUITests/VoiceFlowUITests ;;
-    voice-chat-screens)
-      printf '%s\n' MumcordUITests/VoiceScreenshotUITests MumcordUITests/ChatScreenshotUITests \
-        MumcordUITests/CameraShareFlowUITests MumcordUITests/CameraShareScreenshotUITests ;;
-    chat-flow)
-      printf '%s\n' MumcordUITests/ChatFlowUITests MumcordUITests/SessionEndedUITests \
-        MumcordUITests/ModerationFlowUITests MumcordUITests/ModerationScreenshotUITests \
-        MumcordUITests/ActivityFlowUITests ;;
-    messages)
-      printf '%s\n' MumcordUITests/MessagesFlowUITests MumcordUITests/MessagesScreenshotUITests \
-        MumcordUITests/StreamsFlowUITests MumcordUITests/StreamsScreenshotUITests ;;
-    output-settings)
-      printf '%s\n' MumcordUITests/OutputFlowUITests MumcordUITests/PhoneScreenshotUITests \
-        MumcordUITests/SettingsFlowUITests MumcordUITests/MoreScreenshotUITests \
-        MumcordUITests/AccessibilityUITests MumcordUITests/LargeTextScreenshotUITests ;;
-    identities)
-      printf '%s\n' MumcordUITests/IdentitiesFlowUITests MumcordUITests/IdentitiesScreenshotUITests \
-        MumcordUITests/ProfileThemesFlowUITests MumcordUITests/ServerListMoreFlowUITests \
-        MumcordUITests/ServerListMoreScreenshotUITests MumcordUITests/LanguageFlowUITests \
+    themes-language)
+      printf '%s\n' MumcordUITests/ProfileThemesFlowUITests MumcordUITests/LanguageFlowUITests \
         MumcordUITests/LanguageScreenshotUITests ;;
+    settings-output)
+      printf '%s\n' MumcordUITests/MoreScreenshotUITests MumcordUITests/SettingsFlowUITests \
+        MumcordUITests/OutputFlowUITests ;;
+    identities-screens)
+      printf '%s\n' MumcordUITests/IdentitiesScreenshotUITests MumcordUITests/SessionEndedUITests ;;
+    camera-streams)
+      printf '%s\n' MumcordUITests/CameraShareFlowUITests MumcordUITests/StreamsFlowUITests \
+        MumcordUITests/PublicServersFlowUITests ;;
+    moderation-screens)
+      printf '%s\n' MumcordUITests/ModerationScreenshotUITests MumcordUITests/ChatScreenshotUITests ;;
+    messages-screens)
+      printf '%s\n' MumcordUITests/MessagesScreenshotUITests MumcordUITests/PublicServersScreenshotUITests ;;
+    messages-chat)
+      printf '%s\n' MumcordUITests/MessagesFlowUITests MumcordUITests/ChatFlowUITests ;;
+    app-screens)
+      printf '%s\n' MumcordUITests/AppScreenshotUITests MumcordUITests/DesignReferenceUITests \
+        MumcordUITests/LaunchUITests MumcordUITests/ServerListMoreScreenshotUITests ;;
+    profile-screens)
+      printf '%s\n' MumcordUITests/ProfileThemesScreenshotUITests MumcordUITests/PhoneScreenshotUITests ;;
+    voice-screens)
+      printf '%s\n' MumcordUITests/VoiceScreenshotUITests MumcordUITests/StreamsScreenshotUITests ;;
+    identities-accessibility)
+      printf '%s\n' MumcordUITests/IdentitiesFlowUITests MumcordUITests/AccessibilityUITests ;;
+    camera-screens)
+      printf '%s\n' MumcordUITests/CameraShareScreenshotUITests MumcordUITests/LargeTextScreenshotUITests ;;
+    moderation)
+      printf '%s\n' MumcordUITests/ModerationFlowUITests MumcordUITests/ActivityFlowUITests \
+        MumcordUITests/ServerListMoreFlowUITests ;;
     tablet)
       printf '%s\n' MumcordUITests/TabletFlowUITests MumcordUITests/TabletScreenshotUITests \
         MumcordUITests/TabletAccessibilityUITests ;;
@@ -261,10 +272,10 @@ mode=build
 group=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    --test) mode=test ;;
+    --test) mode="test" ;;
     --build-for-testing) mode=build-for-testing ;;
     --test-without-building)
-      mode=test-without-building
+      mode="test-without-building"
       [[ $# -ge 2 ]] || die "--test-without-building needs a group (${TEST_GROUPS[*]})"
       group="$2"
       shift ;;
