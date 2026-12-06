@@ -50,5 +50,8 @@ report="$("${jarsigner}" -J-Duser.language=en -verify -strict -keystore "${SIGNI
   -storepass:env SIGNING_KEYSTORE_PASSWORD "${signed}" "${SIGNING_KEY_ALIAS}")" \
   || die "the signature of ${signed} does not verify: ${report:-}"
 grep -q '^jar verified\.' <<<"${report}" || die "the signature of ${signed} does not verify: ${report}"
+# Captured first: piping keytool straight into `grep -m 1` could fail under pipefail when grep
+# stops reading early.
+certificate="$("${JAVA_HOME}/bin/keytool" -J-Duser.language=en -printcert -jarfile "${signed}")"
 printf 'sign-aab: %s is signed by %s\n' "$(basename "${signed}")" \
-  "$("${JAVA_HOME}/bin/keytool" -J-Duser.language=en -printcert -jarfile "${signed}" | grep -m 1 'SHA256:' | sed 's/^[[:space:]]*//')" >&2
+  "$(grep -m 1 'SHA256:' <<<"${certificate}" | sed 's/^[[:space:]]*//')" >&2
