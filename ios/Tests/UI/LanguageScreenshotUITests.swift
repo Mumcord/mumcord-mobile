@@ -39,6 +39,8 @@ final class LanguageScreenshotUITests: XCTestCase {
         capture(app, "settings", theme: theme)
     }
 
+    func testAAAAppearanceProbe() { probePhoneAppearance("start of LanguageScreenshot") }
+
     func testServerListDark() { serverList(theme: "dark") }
     func testServerListLight() { serverList(theme: "light") }
     func testSettingsDark() { settings(theme: "dark") }

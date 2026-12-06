@@ -9,6 +9,8 @@ final class LanguageFlowUITests: XCTestCase {
         continueAfterFailure = false
     }
 
+    func testAAAAppearanceProbe() { probePhoneAppearance("start of LanguageFlow") }
+
     func testTheServerListIsInGerman() {
         let app = launchApp("servers", language: "de")
         // A plural, filled in by the German texts.

@@ -58,6 +58,8 @@ final class IdentitiesScreenshotUITests: XCTestCase {
         keepScreenshot(of: app, named: "ios-identities-\(name)-\(theme)")
     }
 
+    func testAAAAppearanceProbe() { probePhoneAppearance("start of IdentitiesScreenshot") }
+
     func testFirstStartDark() { capture("first-start", theme: "dark") }
     func testFirstStartLight() { capture("first-start", theme: "light") }
     func testListDark() { capture("list", theme: "dark") }
