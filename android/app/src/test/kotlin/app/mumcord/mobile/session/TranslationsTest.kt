@@ -2,8 +2,10 @@
 package app.mumcord.mobile.session
 
 import java.io.File
+import java.util.Locale
 import javax.xml.parsers.DocumentBuilderFactory
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.w3c.dom.Element
@@ -29,7 +31,7 @@ class TranslationsTest {
             val english = texts(File(res, "values/$name"))
             assertTrue("no texts in $res/values/$name", english.isNotEmpty())
             for (language in APP_LANGUAGES - "en") {
-                val file = File(res, "values-$language/$name")
+                val file = File(res, "${folder(language)}/$name")
                 assertTrue("$file is missing", file.exists())
                 val translated = texts(file)
                 assertEquals("texts of $file", english.keys, translated.keys)
@@ -50,11 +52,11 @@ class TranslationsTest {
     }
 
     @Test
-    fun theShippedLanguagesAreTheDesktopsTwentyFour() {
-        assertEquals(24, APP_LANGUAGES.size)
+    fun theShippedLanguagesAreTheDesktopsThirtySeven() {
+        assertEquals(37, APP_LANGUAGES.size)
         for (res in resources) {
             val translated = res.listFiles().orEmpty().map { it.name }.filter { it.startsWith("values-") && File(res, "$it/strings.xml").exists() }
-            assertEquals("languages of $res", (APP_LANGUAGES - "en").map { "values-$it" }.toSet(), translated.toSet())
+            assertEquals("languages of $res", (APP_LANGUAGES - "en").map(::folder).toSet(), translated.toSet())
         }
         val config = DocumentBuilderFactory.newInstance().apply { isNamespaceAware = true }.newDocumentBuilder()
             .parse(File("src/main/res/xml/locales_config.xml"))
@@ -70,6 +72,29 @@ class TranslationsTest {
         assertEquals("Français", languageEndonym("fr"))
         assertEquals(names.size, names.toSet().size)
         assertEquals("English", languageEndonym("en"))
+        assertEquals("Norsk bokmål", languageEndonym("nb"))
+        // The phone has no name for Klingon and one name for the three written Chinese.
+        assertEquals("tlhIngan Hol", languageEndonym("tlh"))
+        assertEquals("简体中文", languageEndonym("zh"))
+        assertEquals("繁體中文（香港）", languageEndonym("zh-HK"))
+        assertEquals("繁體中文（台灣）", languageEndonym("zh-TW"))
+    }
+
+    @Test
+    fun aLanguageOfThePhoneIsOneOfTheAppsLanguages() {
+        fun app(tag: String) = appLanguageOf(Locale.forLanguageTag(tag))
+        assertEquals("de", app("de-AT"))
+        assertEquals("tlh", app("tlh"))
+        assertEquals("sr", app("sr-Latn-RS"))
+        assertNull("a language without texts", app("sw"))
+        assertEquals("zh", app("zh"))
+        assertEquals("zh", app("zh-CN"))
+        assertEquals("zh", app("zh-Hans-HK"))
+        assertEquals("zh-HK", app("zh-HK"))
+        assertEquals("zh-HK", app("zh-Hant-MO"))
+        assertEquals("zh-TW", app("zh-TW"))
+        assertEquals("zh-TW", app("zh-Hant"))
+        for (language in APP_LANGUAGES) assertEquals(language, app(language))
     }
 
     /** Name → quantity → text; a plain text has the quantity "". Not translatable texts are left out. */
@@ -103,6 +128,9 @@ class TranslationsTest {
             "%$position$" + match.groupValues[2]
         }.toSet()
     }
+
+    /** The resource folder of a language; Android writes a region with an `r` (`values-zh-rTW`). */
+    private fun folder(language: String): String = "values-" + language.replace("-", "-r")
 
     private companion object {
         val PLACEHOLDER = Regex("""%(?:(\d+)\$)?([sd])""")

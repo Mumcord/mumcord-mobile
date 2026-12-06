@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- Written by scripts/translations.py from Mumcord e53141d82649 (ui/src/locales/ja) and i18n/mobile/ja.json. Do not edit by hand. -->
+<resources>
+    <string name="call_channel_name">Voice session</string>
+    <string name="call_channel_description">Shown while you are connected to a server, with Mute, Deafen and Leave.</string>
+    <string name="call_status_connected">Voice connected</string>
+    <string name="call_status_muted">ミュート中</string>
+    <string name="call_status_deafened">スピーカーミュート中</string>
+    <string name="call_action_mute">ミュート</string>
+    <string name="call_action_unmute">Unmute</string>
+    <string name="call_action_deafen">スピーカーミュート</string>
+    <string name="call_action_undeafen">Undeafen</string>
+</resources>
