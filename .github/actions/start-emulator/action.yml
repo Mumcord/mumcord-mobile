@@ -1,0 +1,43 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+#
+# Starts the emulator E2E_AVD without a window and waits until Android finished booting (at most
+# E2E_BOOT_TIMEOUT seconds). Used by the emulator jobs of ci-android.yml after
+# scripts/setup-android.sh installed it; e2e/run.sh takes a running emulator as it is. The
+# emulator's log goes to e2e/build/ci-emulator.log.
+name: Start the emulator
+description: Boots the Android emulator of the tests and switches its animations off.
+
+runs:
+  using: composite
+  steps:
+    - name: Start the emulator
+      shell: bash
+      run: |
+        mkdir -p e2e/build
+        nohup "${ANDROID_HOME}/emulator/emulator" -avd "${E2E_AVD}" -no-window -no-audio \
+          -no-boot-anim -no-snapshot -gpu swiftshader_indirect \
+          > e2e/build/ci-emulator.log 2>&1 &
+        emulator_pid=$!
+        adb="${ANDROID_HOME}/platform-tools/adb"
+        waited=0
+        until [[ "$(timeout 5 "${adb}" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == "1" ]]; do
+          if ! kill -0 "${emulator_pid}" 2>/dev/null; then
+            tail -n 40 e2e/build/ci-emulator.log
+            echo "::error::the emulator exited while booting"
+            exit 1
+          fi
+          if ((waited >= E2E_BOOT_TIMEOUT)); then
+            tail -n 40 e2e/build/ci-emulator.log
+            echo "::error::the emulator did not finish booting within ${E2E_BOOT_TIMEOUT} s"
+            exit 1
+          fi
+          sleep 5
+          waited=$((waited + 5))
+        done
+        echo "emulator booted after about ${waited} s"
+        # No animations: a system dialog that slides in takes a tap only once it has arrived.
+        for scale in window_animation_scale transition_animation_scale animator_duration_scale; do
+          "${adb}" shell settings put global "${scale}" 0
+        done
+        # Room for the log of all instrumented tests.
+        "${adb}" logcat -G 16M
