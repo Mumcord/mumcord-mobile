@@ -366,38 +366,25 @@ check the report of the next start: kind "foreign", no name, no address, no fold
 
 ## Open tasks
 
-### Edit and delete own messages (FR-5.121, AC-5.45)
+### Edit and delete own messages (FR-5.121, AC-5.45) – done
 
-Not built on iOS. The bridge has everything (`editMessage`, `deleteMessage`,
-`retryMessageChange`, `discardMessageChange`, the event `chatMessageChanged` and the new fields
-of `ChatMessage`: `edit`, `editedAtMs`, `deleted`, `pendingChange`, `quoteKeys`, `replyKey`;
-`ChatLimits.editWindowMs`). iOS only compiles against it: `SessionReducer` ignores
-`chatMessageChanged` and the mockup messages say `edit: .notOffered`, so a message that
-somebody edits or deletes stays as it was on the iPhone until the chat is opened again, and a
-deleted one then shows as an empty message.
+Built on iOS after the Android commits `feat(design): message row parts for edited and deleted
+messages`, `feat(android): edit and delete own chat messages` and `feat(android): a deleted
+message leaves the notification that shows it`: the actions of a message (holding its text, or
+the "more" button at its end), editing in the message field with Save and Cancel and what was
+typed put aside, the question before deleting, the 24 hours for "Edit"
+(`-mumcordEditWindowMs` shortens them in debug builds), changes that were not sent ("Try
+again", "Discard edit", "Dismiss"), changes of other people in place, the reply header of an
+edited or deleted original, "Message deleted" in the Messages list and in the strip under a
+stream, and the notification centre taking a deleted message out. Tests: `ChatStateTests`,
+`ChatControllerTests`, `MessageNotificationCenterTests`, `MessagesStateTests`,
+`ChatFlowUITests`; screenshots `ios-chat-changes`, `ios-chat-message-actions`,
+`ios-chat-editing`, `ios-chat-delete`.
 
-To port, mirror the Android commits `feat(design): message row parts for edited and deleted
-messages` (57ff741), `feat(android): edit and delete own chat messages` (1bd5b66), `feat(android):
-a deleted message leaves the notification that shows it` (68dafd8) and the end-to-end part of
-`test(e2e): edit and delete in the chat scenario`:
-
-- `ChatStore`: pass `chatMessageChanged` on (and route it to the chat queue in `SessionStore`);
-  the chat replaces the message with the same id, the Messages list reads its conversations
-  again, the notification centre takes a deleted message out of its notification.
-- Chat state and controller as `ChatState.kt` / `ChatController.kt`: the actions of a message
-  (holding it, or the "more" button at its end), editing in the message field with what was
-  typed put aside, "Save" and "Cancel", the question before deleting, the 24 hours for "Edit"
-  (`editAction`), changes that were not sent ("Try again", "Discard edit", "Dismiss"), the reply
-  header of an edited or deleted original (`ReplyOriginal`), the screen reader announcements.
-- Views: "(edited)" after the time (at the end of the text in a message without a header), the
-  "Message deleted" placeholder, the edit bar, the two sheets. Texts: the Android names
-  `chat_message_actions` … `chat_change_failed` in `Localizable.strings`, then
-  `scripts/translations.py generate`.
-- `FakeEngine.swift`: `editMessage`, `deleteMessage`, `retryMessageChange`,
-  `discardMessageChange` and `changed(_:)` as in Android's `FakeEngine.kt`; add the four commands
-  to `EngineClient`.
-- Tests as on Android (`ChatStateTest`, `ChatControllerTest`, `ChatUiFlowTest`), screenshots
-  `ios-chat-changes`, `ios-chat-message-actions`, `ios-chat-editing`, `ios-chat-delete`.
+Differences from Android: the "more" button is a stop of its own for VoiceOver next to the
+message (TalkBack reaches it the same way); the iOS UI test of a change by somebody else uses the
+debug option `chat-changes-live`, because a UI test cannot reach the fake engine. Still open, as
+for every iOS feature: the end-to-end half against the local test server (plan step 11).
 
 ### 10.3 Release: TestFlight and About screen (FR-5.102)
 
