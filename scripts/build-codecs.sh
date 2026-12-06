@@ -141,6 +141,12 @@ if [[ "${platform}" == "android" ]]; then
   ar="${ndk_bin}/llvm-ar"
   strip="${ndk_bin}/llvm-strip"
   [[ -x "${cc}" ]] || die "${cc} not found"
+  # libvpx's configure checks the assembler's output with `readelf`, which macOS does not ship.
+  # The NDK's llvm-readelf reads the same ELF files, so it stands in for this build only.
+  if ! command -v readelf >/dev/null; then
+    ln -sf "${ndk_bin}/llvm-readelf" "${work}/bin/readelf"
+    export PATH="${work}/bin:${PATH}"
+  fi
   if [[ "${target}" == "aarch64-linux-android" ]]; then
     vpx_target="arm64-android-gcc"
     vpx_as="${cc}"
