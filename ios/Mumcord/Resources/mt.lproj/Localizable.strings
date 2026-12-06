@@ -205,6 +205,7 @@
 "voice_person_you" = "%1$@ (you)";
 "voice_level" = "Livell tal-mikrofonu";
 "voice_level_hint" = "Your microphone opens when you speak.";
+"voice_level_hint_continuous" = "Kull ma jaqbad il-mikrofonu tiegħek jintbagħat sakemm titfi l-mikrofonu.";
 "person_whisper" = "Whisper to %1$@";
 "channel_shout" = "Shout to channel";
 "whisper_to_person" = "Hold to whisper to %1$@";

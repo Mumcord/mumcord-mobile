@@ -205,6 +205,7 @@
 "voice_person_you" = "%1$@ (you)";
 "voice_level" = "마이크 레벨";
 "voice_level_hint" = "Your microphone opens when you speak.";
+"voice_level_hint_continuous" = "음소거할 때까지 마이크에 들어오는 모든 소리가 전송됩니다.";
 "person_whisper" = "Whisper to %1$@";
 "channel_shout" = "Shout to channel";
 "whisper_to_person" = "Hold to whisper to %1$@";

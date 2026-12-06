@@ -205,6 +205,7 @@
 "voice_person_you" = "%1$@ (you)";
 "voice_level" = "Ниво микрофона";
 "voice_level_hint" = "Your microphone opens when you speak.";
+"voice_level_hint_continuous" = "Шаље се све што твој микрофон ухвати, док не искључиш микрофон.";
 "person_whisper" = "Whisper to %1$@";
 "channel_shout" = "Shout to channel";
 "whisper_to_person" = "Hold to whisper to %1$@";

@@ -17,6 +17,7 @@ import UIKit
 ///         locks            the Music channel needs the password "secret", AFK refuses entry
 ///         voice-server     everybody is in the Lobby, as in the mockup of the voice view
 ///         ptt              the saved talk mode is push-to-talk
+///         always-on        the saved talk mode is "Always on"
 ///         self-muted       the user is muted
 ///         level            the microphone level is 60 % once connected
 ///         mic-ask          the microphone has not been asked for; the user allows it
@@ -208,6 +209,9 @@ struct AppDebugLaunch {
             }
             if options.contains("ptt") {
                 engine.savedTalkMode = .pushToTalk
+            }
+            if options.contains("always-on") {
+                engine.savedTalkMode = .continuous
             }
             if options.contains("output-ask") {
                 engine.storedMobileSettings.defaultOutput = .ask

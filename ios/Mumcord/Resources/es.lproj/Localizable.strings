@@ -205,6 +205,7 @@
 "voice_person_you" = "%1$@ (you)";
 "voice_level" = "Nivel del micrófono";
 "voice_level_hint" = "Your microphone opens when you speak.";
+"voice_level_hint_continuous" = "Todo lo que capta tu micrófono se transmite hasta que te silencies.";
 "person_whisper" = "Whisper to %1$@";
 "channel_shout" = "Shout to channel";
 "whisper_to_person" = "Hold to whisper to %1$@";

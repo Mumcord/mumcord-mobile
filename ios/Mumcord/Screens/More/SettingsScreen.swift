@@ -5,9 +5,7 @@ import SwiftUI
 
 private let levelMeterWidth: CGFloat = 120
 private let settingsFigureSize: CGFloat = 30
-/// The talk modes and default outputs in the order of their sheets. "Always on" (`.continuous`) is
-/// only chosen on the desktop; the row shows it, the sheet does not offer it.
-private let talkModes: [TalkMode] = [.voiceActivity, .pushToTalk]
+/// The default outputs in the order of their sheet; the talk modes are those of the voice view.
 private let defaultOutputs: [DefaultOutput] = [.ask, .speaker, .earpiece]
 
 /// The settings (mockup `16-settings`, FR-5.100). Every switch is saved at once; the rows with a
@@ -331,14 +329,6 @@ private struct SettingsLevelMeter: View {
     var body: some View {
         MumcordLevelMeter(level: Double(level.percent) / 100, label: Strings.voiceLevel)
             .frame(width: levelMeterWidth)
-    }
-}
-
-private func talkModeText(_ mode: TalkMode) -> String {
-    switch mode {
-    case .voiceActivity: Strings.talkModeVoiceActivity
-    case .pushToTalk: Strings.talkModePushToTalk
-    case .continuous: Strings.talkModeContinuous
     }
 }
 

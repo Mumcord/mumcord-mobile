@@ -627,6 +627,7 @@ final class FakeEngine: EngineClient, @unchecked Sendable {
         change(server.selfSession) {
             $0.selfMuted = muted
             if !muted { $0.selfDeafened = false }
+            alwaysOn(&$0)
         }
     }
 
@@ -640,6 +641,7 @@ final class FakeEngine: EngineClient, @unchecked Sendable {
                 $0.selfMuted = mutedBeforeDeafen
             }
             $0.selfDeafened = deafened
+            alwaysOn(&$0)
         }
     }
 
@@ -655,13 +657,27 @@ final class FakeEngine: EngineClient, @unchecked Sendable {
     }
 
     func setTalkMode(mode: TalkMode) async throws {
-        try locked {
+        let left = try locked {
             if let failure = _talkModeFailure {
                 _talkModeFailure = nil
                 throw failure
             }
+            let left = _talkMode == .continuous && mode != .continuous
             _talkMode = mode
+            return left
         }
+        if left || mode == .continuous {
+            change(server.selfSession) {
+                if left { $0.talking = false } else { alwaysOn(&$0) }
+            }
+        }
+    }
+
+    /// In "Always on" the engine sends the microphone all the time and reports the user as
+    /// talking until they mute themselves. In the other modes the user talks when a test says so.
+    /// Called inside `change`, which holds the lock.
+    private func alwaysOn(_ person: inout Person) {
+        if _talkMode == .continuous { person.talking = !person.selfMuted }
     }
 
     private static func saved(_ input: ServerInput, id: Int64, hadPassword: Bool) -> SavedServer {
@@ -1634,6 +1650,7 @@ final class FakeEngine: EngineClient, @unchecked Sendable {
     private func finishConnecting() {
         emit(.connectionChanged(state: .connected))
         emit(.serverSynced(server: server))
+        change(server.selfSession) { alwaysOn(&$0) }
         for entry in activityOnConnect {
             emit(.activityAdded(entry: entry))
         }

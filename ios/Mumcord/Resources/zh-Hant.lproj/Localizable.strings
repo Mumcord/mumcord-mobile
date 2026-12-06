@@ -205,6 +205,7 @@
 "voice_person_you" = "%1$@ (you)";
 "voice_level" = "麥克風音量";
 "voice_level_hint" = "Your microphone opens when you speak.";
+"voice_level_hint_continuous" = "在你將自己靜音之前，麥克風收到的所有聲音都會傳送出去。";
 "person_whisper" = "Whisper to %1$@";
 "channel_shout" = "Shout to channel";
 "whisper_to_person" = "Hold to whisper to %1$@";

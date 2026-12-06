@@ -205,6 +205,7 @@
 "voice_person_you" = "%1$@ (you)";
 "voice_level" = "麦克风电平";
 "voice_level_hint" = "Your microphone opens when you speak.";
+"voice_level_hint_continuous" = "麦克风收到的所有声音都会被发送，直到你将自己静音。";
 "person_whisper" = "Whisper to %1$@";
 "channel_shout" = "Shout to channel";
 "whisper_to_person" = "Hold to whisper to %1$@";

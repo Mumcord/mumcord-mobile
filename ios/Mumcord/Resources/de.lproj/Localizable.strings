@@ -205,6 +205,7 @@
 "voice_person_you" = "%1$@ (du)";
 "voice_level" = "Mikrofonpegel";
 "voice_level_hint" = "Dein Mikrofon öffnet sich, wenn du sprichst.";
+"voice_level_hint_continuous" = "Alles, was dein Mikrofon aufnimmt, wird gesendet, bis du dich stummschaltest.";
 "person_whisper" = "%1$@ anflüstern";
 "channel_shout" = "In den Kanal rufen";
 "whisper_to_person" = "Halten, um %1$@ anzuflüstern";

@@ -205,6 +205,7 @@
 "voice_person_you" = "%1$@ (you)";
 "voice_level" = "माइक्रोफ़ोन लेवल";
 "voice_level_hint" = "Your microphone opens when you speak.";
+"voice_level_hint_continuous" = "जब तक आप खुद को म्यूट नहीं करते, आपका माइक्रोफ़ोन जो कुछ भी सुनता है वह भेजा जाता है।";
 "person_whisper" = "Whisper to %1$@";
 "channel_shout" = "Shout to channel";
 "whisper_to_person" = "Hold to whisper to %1$@";

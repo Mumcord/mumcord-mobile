@@ -5,16 +5,27 @@ import SwiftUI
 
 /// A swipe down on the top of the voice view of at least this distance closes it.
 private let closeSwipe: CGFloat = 24
-/// Height of the hold-to-talk button and of the level meter that takes its place.
+/// Height of the hold-to-talk button and of the level meter that takes its place; the level meter
+/// grows with a hint of several lines.
 private let talkAreaHeight: CGFloat = 96
 private let sheetShape = UnevenRoundedRectangle(topLeadingRadius: 28, topTrailingRadius: 28)
-/// The talk modes in the order of the switch. "Always on" (`.continuous`) is only chosen on the
-/// desktop: with it, no choice of the switch is selected.
-private let talkModes: [TalkMode] = [.voiceActivity, .pushToTalk]
+/// The talk modes in the order of the switch of the voice view and of the settings sheet
+/// (FR-5.20). The first-start screen explains only the first two.
+let talkModes: [TalkMode] = [.voiceActivity, .pushToTalk, .continuous]
+
+/// The name of a talk mode, on the switch, in the settings row and in its sheet.
+func talkModeText(_ mode: TalkMode) -> String {
+    switch mode {
+    case .voiceActivity: Strings.talkModeVoiceActivity
+    case .pushToTalk: Strings.talkModePushToTalk
+    case .continuous: Strings.talkModeContinuous
+    }
+}
 
 /// The full voice view (mockup `03-voice-expanded`): the people of the own channel, the large
 /// mute, deafen and leave buttons, the talk mode switch and, in thumb reach, the hold-to-talk
-/// button, or the microphone level in voice activity mode. It covers the whole screen; the
+/// button, or the microphone level in the modes without a button (voice activity and "Always on",
+/// FR-5.120). It covers the whole screen; the
 /// chevron, a swipe down on it and VoiceOver's escape gesture close it. The banners of the
 /// connected screens stay visible above the buttons.
 struct VoiceScreen: View {
@@ -62,7 +73,7 @@ struct VoiceScreen: View {
                 }
                 VoiceActions(voice: voice, actions: actions, onLeave: onLeave, camera: camera)
                 MumcordSegmentedPill(
-                    options: [Strings.talkModeVoiceActivity, Strings.talkModePushToTalk],
+                    options: talkModes.map(talkModeText),
                     selectedIndex: talkModes.firstIndex(of: voice.talkMode) ?? -1,
                     label: Strings.voiceTalkMode,
                     onSelect: { actions.selectTalkMode(talkModes[$0]) }
@@ -79,7 +90,10 @@ struct VoiceScreen: View {
                     )
                     .accessibilityIdentifier("voice-hold")
                 } else {
-                    InputLevelMeter(level: actions.inputLevel)
+                    InputLevelMeter(
+                        level: actions.inputLevel,
+                        hint: voice.talkMode == .continuous ? Strings.voiceLevelHintContinuous : Strings.voiceLevelHint
+                    )
                 }
             }
             .padding(EdgeInsets(top: MumcordSpace.s2, leading: MumcordSpace.s4, bottom: MumcordSpace.s2, trailing: MumcordSpace.s4))
@@ -222,15 +236,17 @@ private struct VoiceActions: View {
     }
 }
 
-/// The microphone level, where the hold-to-talk button is in push-to-talk mode. Only this view
-/// reads the level, so its up to 20 changes a second redraw the bar and nothing else.
+/// The microphone level, where the hold-to-talk button is in push-to-talk mode, below a hint that
+/// says when the microphone is sent in this mode. Only this view reads the level, so its up to 20
+/// changes a second redraw the bar and nothing else.
 private struct InputLevelMeter: View {
     let level: InputLevel
+    let hint: String
     @Environment(\.mumcordTheme) private var theme
 
     var body: some View {
         VStack(alignment: .leading, spacing: MumcordSpace.s2) {
-            ParagraphText(Strings.voiceLevelHint, style: .small, color: theme.colors.textMuted)
+            ParagraphText(hint, style: .small, color: theme.colors.textMuted)
             MumcordLevelMeter(level: Double(level.percent) / 100, label: Strings.voiceLevel)
         }
         .padding(.horizontal, MumcordSpace.s2)
@@ -238,7 +254,7 @@ private struct InputLevelMeter: View {
         // One element for the meter and its hint: the 8 pt meter alone is too small a target.
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Strings.voiceLevel)
-        .accessibilityHint(Strings.voiceLevelHint)
+        .accessibilityHint(hint)
         .accessibilityIdentifier("voice-level")
     }
 }

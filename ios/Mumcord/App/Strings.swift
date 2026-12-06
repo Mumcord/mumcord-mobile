@@ -238,6 +238,7 @@ enum Strings {
     static func voicePersonYou(_ p1: String) -> String { format("voice_person_you", p1) }
     static var voiceLevel: String { text("voice_level") }
     static var voiceLevelHint: String { text("voice_level_hint") }
+    static var voiceLevelHintContinuous: String { text("voice_level_hint_continuous") }
     static func personWhisper(_ p1: String) -> String { format("person_whisper", p1) }
     static var channelShout: String { text("channel_shout") }
     static func whisperToPerson(_ p1: String) -> String { format("whisper_to_person", p1) }
