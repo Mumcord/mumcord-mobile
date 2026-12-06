@@ -261,10 +261,10 @@ mode=build
 group=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    --test) mode=test ;;
+    --test) mode="test" ;;
     --build-for-testing) mode=build-for-testing ;;
     --test-without-building)
-      mode=test-without-building
+      mode="test-without-building"
       [[ $# -ge 2 ]] || die "--test-without-building needs a group (${TEST_GROUPS[*]})"
       group="$2"
       shift ;;

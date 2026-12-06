@@ -558,13 +558,13 @@ check_peers() {
         'links=\["https://phone.example/page"\]' \
         'links=\["https://gifs.example/phone.gif"\]' \
         'images=1'; do
-        grep "^RECEIVED from=${PHONE_NAME} " "${CHAT_PEER_LOG}" | grep -q -- "${expected}" \
+        grep -q -- "${expected}" < <(grep "^RECEIVED from=${PHONE_NAME} " "${CHAT_PEER_LOG}") \
           || die "the second person did not receive ${expected} from the app, see e2e/build/chat-peer.log"
       done
       printf 'e2e: chat: the second person received the text, the link, the GIF link and the picture of the app\n'
       # AC-5.45: the app's edit and its deletion reached the second person, who changed a
       # message of its own in the same way for the app to see.
-      grep "^CHANGED edited=true deleted=false from=${PHONE_NAME} " "${CHAT_PEER_LOG}" | grep -q -- 'text="A typo, fixed"' \
+      grep -q -- 'text="A typo, fixed"' < <(grep "^CHANGED edited=true deleted=false from=${PHONE_NAME} " "${CHAT_PEER_LOG}") \
         || die "the second person did not get the app's edited message, see e2e/build/chat-peer.log"
       grep -qE "^CHANGED edited=(true|false) deleted=true from=${PHONE_NAME} text=\"\" " "${CHAT_PEER_LOG}" \
         || die "the second person did not get the app's deletion, see e2e/build/chat-peer.log"
@@ -636,7 +636,7 @@ check_peers() {
       pattern_at() { sed -n "s/^MARK $1 frames=[0-9]* pattern=\([a-z]*\)$/\1/p" "${CAMERA_VIEWER_LOG}" | tail -n 1; }
       grep -qx 'MARK preview frames=0 pattern=other' "${CAMERA_VIEWER_LOG}" \
         || die "the viewer got pictures from the preview, see ${log}"
-      sed -n '/^MARK preview/q;p' "${CAMERA_VIEWER_LOG}" | grep -q '^CAMERA ON' \
+      grep -q '^CAMERA ON' < <(sed -n '/^MARK preview/q;p' "${CAMERA_VIEWER_LOG}") \
         && die "the camera was on before \"Start sharing\", see ${log}"
       first="$(sed -n 's/^FIRST_FRAME .* ms_after_on=\([0-9-]*\) ms_after_start=\([0-9-]*\)$/\2 ms after \"Start sharing\", \1 ms after the camera went on/p' "${CAMERA_VIEWER_LOG}" | head -n 1)"
       [[ -n "${first}" ]] || die "the viewer never decoded a picture of the phone, see ${log}"
@@ -644,13 +644,13 @@ check_peers() {
       [[ "$(pattern_at back)" == "back" ]] || die "the viewer did not see the back camera's pattern, see ${log}"
       [[ "$(frames_at background-start)" == "$(frames_at background-end)" ]] \
         || die "pictures kept coming while the app was in the background, see ${log}"
-      sed -n '/^MARK back /,/^MARK background-end /p' "${CAMERA_VIEWER_LOG}" | grep -qx 'CAMERA PAUSED' \
+      grep -qx 'CAMERA PAUSED' < <(sed -n '/^MARK back /,/^MARK background-end /p' "${CAMERA_VIEWER_LOG}") \
         || die "the viewer was not told that the camera paused in the background, see ${log}"
-      sed -n '/^MARK background-end /,$p' "${CAMERA_VIEWER_LOG}" | grep -qx 'CAMERA RESUMED' \
+      grep -qx 'CAMERA RESUMED' < <(sed -n '/^MARK background-end /,$p' "${CAMERA_VIEWER_LOG}") \
         || die "the viewer was not told that the camera resumed, see ${log}"
       (($(frames_at resumed) > $(frames_at background-end))) \
         || die "no pictures came after the app returned, see ${log}"
-      sed -n '/^MARK resumed/,$p' "${CAMERA_VIEWER_LOG}" | grep -q '^CAMERA OFF' \
+      grep -q '^CAMERA OFF' < <(sed -n '/^MARK resumed/,$p' "${CAMERA_VIEWER_LOG}") \
         || die "the viewer did not see the camera turn off, see ${log}"
       printf 'e2e: camera: nothing sent from the preview; first picture %s; front %s and back %s pictures; paused in the background (%s); %s after return\n' \
         "${first}" "$(frames_at front)" "$(frames_at back)" "$(frames_at background-end)" "$(frames_at resumed)"
@@ -729,7 +729,7 @@ running_emulator() {
 
 start_emulator() {
   [[ -r /dev/kvm && -w /dev/kvm ]] || die "/dev/kvm is not usable by this user; the emulator needs KVM"
-  "${EMULATOR}" -list-avds | grep -qx "${AVD}" || die "emulator device ${AVD} does not exist; run scripts/setup-android.sh"
+  grep -qx "${AVD}" < <("${EMULATOR}" -list-avds) || die "emulator device ${AVD} does not exist; run scripts/setup-android.sh"
   serial="emulator-${EMULATOR_PORT}"
   # -no-snapshot: always a cold boot, so a state saved by an earlier session cannot leak in.
   "${EMULATOR}" -avd "${AVD}" -port "${EMULATOR_PORT}" -no-window -no-audio -no-boot-anim \
