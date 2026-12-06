@@ -3,6 +3,8 @@
 package app.mumcord.mobile.e2e
 
 import android.app.Instrumentation
+import android.content.Context
+import android.net.ConnectivityManager
 import android.os.ParcelFileDescriptor
 import android.util.Log
 import androidx.test.platform.app.InstrumentationRegistry
@@ -34,6 +36,13 @@ class PhoneSystem {
     fun shell(command: String): String =
         ParcelFileDescriptor.AutoCloseInputStream(instrumentation.uiAutomation.executeShellCommand(command))
             .bufferedReader().use { it.readText() }
+
+    /** Whether the phone's default network is of this kind (`NetworkCapabilities.TRANSPORT_…`). */
+    fun onTransport(transport: Int): Boolean {
+        val connectivity = instrumentation.targetContext
+            .getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+        return connectivity.getNetworkCapabilities(connectivity.activeNetwork)?.hasTransport(transport) == true
+    }
 
     /** Turns the screen off; the emulator locks with it. */
     fun lock() {

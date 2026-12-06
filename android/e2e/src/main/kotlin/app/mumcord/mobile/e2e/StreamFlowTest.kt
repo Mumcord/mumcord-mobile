@@ -5,6 +5,7 @@ package app.mumcord.mobile.e2e
 import android.content.pm.ActivityInfo
 import android.graphics.Bitmap
 import android.graphics.Color
+import android.net.NetworkCapabilities
 import android.os.SystemClock
 import android.util.Log
 import android.view.View
@@ -51,9 +52,19 @@ class StreamFlowTest {
     val compose = createAndroidComposeRule<MainActivity>()
 
     private val app by lazy { AppDriver(compose, requireServer.server) }
+    private val phone = PhoneSystem()
 
     @Before
     fun silenceTheMicrophone() = AudioProbe.replaceMicrophone(AudioProbe.Signal.Silence)
+
+    /**
+     * e2e/run.sh puts the phone on mobile data before every scenario; the switch from a Wi-Fi
+     * the emulator joined by itself takes a moment. On Wi-Fi the tile would play at once.
+     */
+    @Before
+    fun awaitMobileData() = app.await("the phone on mobile data") {
+        phone.onTransport(NetworkCapabilities.TRANSPORT_CELLULAR)
+    }
 
     @After
     fun giveTheMicrophoneBack() = AudioProbe.replaceMicrophone(null)

@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 package app.mumcord.mobile.e2e
 
-import android.content.Context
-import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -33,8 +31,8 @@ import org.junit.Test
 
 /**
  * Network changes in the real app (FR-5.40, FR-5.41; AC-5.13). The emulator has mobile data
- * and a simulated Wi-Fi ("AndroidWifi") that it does not join by itself; the tests join it
- * and switch the networks with the phone's own commands (`svc wifi`, `svc data`). The test
+ * and a simulated Wi-Fi ("AndroidWifi"), which e2e/run.sh makes it forget before every
+ * scenario; the tests join it and switch the networks with the phone's own commands (`svc wifi`, `svc data`). The test
  * server on the host is reachable over both.
  *
  * Expects fresh app data with local network access and the microphone granted. Whatever
@@ -57,7 +55,7 @@ class NetworkFlowTest {
         phone.shell("svc data enable")
         phone.shell("svc wifi enable")
         phone.shell("cmd wifi connect-network $WIFI_NAME open")
-        app.await("the phone to use the Wi-Fi") { onTransport(NetworkCapabilities.TRANSPORT_WIFI) }
+        app.await("the phone to use the Wi-Fi") { phone.onTransport(NetworkCapabilities.TRANSPORT_WIFI) }
     }
 
     @After
@@ -68,13 +66,6 @@ class NetworkFlowTest {
         SAVED_NETWORK.findAll(phone.shell("cmd wifi list-networks")).forEach {
             phone.shell("cmd wifi forget-network ${it.groupValues[1]}")
         }
-    }
-
-    /** Whether the phone's default network is of this kind (Wi-Fi or mobile data). */
-    private fun onTransport(transport: Int): Boolean {
-        val connectivity = phone.instrumentation.targetContext
-            .getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-        return connectivity.getNetworkCapabilities(connectivity.activeNetwork)?.hasTransport(transport) == true
     }
 
     private fun phase() = repository.state.value.phase
@@ -124,7 +115,7 @@ class NetworkFlowTest {
         val backAfter = (System.nanoTime() - switchedAt) / 1_000_000
         VoiceChecks.report("network: lost_ms=$lostAfter reconnected_ms=$backAfter")
 
-        assertTrue("The phone is on mobile data now", onTransport(NetworkCapabilities.TRANSPORT_CELLULAR))
+        assertTrue("The phone is on mobile data now", phone.onTransport(NetworkCapabilities.TRANSPORT_CELLULAR))
         app.await("the user in the same channel again") { ownChannel() == AppDriver.LOBBY }
         app.await("the user to be muted as before") { phone.selfVoice() == muted }
         app.awaitOrFail("the channel list, still shown") { app.connected() }
@@ -145,7 +136,7 @@ class NetworkFlowTest {
         // Back on Wi-Fi the limit is lifted, with the switch still on.
         phone.shell("svc wifi enable")
         phone.shell("cmd wifi connect-network $WIFI_NAME open")
-        app.await("the phone to use the Wi-Fi again") { onTransport(NetworkCapabilities.TRANSPORT_WIFI) }
+        app.await("the phone to use the Wi-Fi again") { phone.onTransport(NetworkCapabilities.TRANSPORT_WIFI) }
         app.await("the limit to be lifted on Wi-Fi") { bitrateLimit() == null }
         VoiceChecks.report("network: unmetered_limit_kbps=${bitrateLimit() ?: 0u}")
 
@@ -170,7 +161,7 @@ class NetworkFlowTest {
 
         val backAt = System.nanoTime()
         phone.shell("svc data enable")
-        app.await("mobile data to be back") { onTransport(NetworkCapabilities.TRANSPORT_CELLULAR) }
+        app.await("mobile data to be back") { phone.onTransport(NetworkCapabilities.TRANSPORT_CELLULAR) }
         val networkAfter = (System.nanoTime() - backAt) / 1_000_000
         app.await("the app to be connected again by itself") { phase() == ConnectionPhase.Connected }
         val backAfter = (System.nanoTime() - backAt) / 1_000_000

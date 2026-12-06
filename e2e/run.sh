@@ -715,6 +715,12 @@ check_peers() {
   esac
 }
 
+# Every scenario starts on mobile data with no saved Wi-Fi network, as the tests expect (the
+# stream scenario's tile waits for a tap only on mobile data). A cold-booted emulator joins its
+# simulated Wi-Fi ("AndroidWifi") by itself, and a network scenario that died may have left it
+# joined; forgetting the network makes the phone fall back to mobile data.
+PHONE_ON_MOBILE_DATA='svc data enable; svc wifi enable; for id in $(cmd wifi list-networks | grep AndroidWifi | cut -d" " -f1); do cmd wifi forget-network "$id"; done'
+
 # The tablet scenario makes the emulator's screen a tablet's; the phone's screen comes back
 # here too, so that a test that crashed never leaves the shared emulator tablet-sized.
 reset_screen() {
@@ -748,7 +754,7 @@ cleanup() {
     # What the network and idle scenarios change is put back, also after a test that died:
     # mobile data on, no saved Wi-Fi network, awake and on its normal power state.
     timeout 20 "${ADB}" -s "${serial}" shell \
-      'svc data enable; svc wifi enable; for id in $(cmd wifi list-networks | grep AndroidWifi | cut -d" " -f1); do cmd wifi forget-network "$id"; done; dumpsys deviceidle unforce; dumpsys battery reset' \
+      "${PHONE_ON_MOBILE_DATA}; dumpsys deviceidle unforce; dumpsys battery reset" \
       >/dev/null 2>&1
     # The settings outlive the emulator in its device data: without this, every later run on
     # the same device, the instrumented tests among them, would run without animations.
@@ -888,6 +894,7 @@ run_scenario() {
   PEER_LOG="${OUT_DIR}/voice-peer-${peer}.log"
   BYSTANDER_LOG="${OUT_DIR}/voice-bystander-${peer}.log"
   step "scenario: ${test##*.} (local network: ${permission}, microphone: ${microphone}, second person: ${peer})"
+  adb_device shell "${PHONE_ON_MOBILE_DATA}" >/dev/null || die "putting the phone on mobile data failed"
   if [[ "${peer}" == "chat-restart" ]]; then
     # The app's process is killed and its data kept: what the next start shows was stored.
     adb_device shell am force-stop "${APP_PACKAGE}" || die "stopping the app failed"
