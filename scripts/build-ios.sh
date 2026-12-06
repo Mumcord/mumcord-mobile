@@ -247,6 +247,25 @@ prepare_simulator() {
     log "warning: could not allow the microphone in the simulator"
 }
 
+# Sets up the Mac's audio server before the tests. On a fresh CI runner its first use is slow:
+# the first audio unit of NativeAudioTests took 4 to 11 seconds, and twice Core Audio gave up
+# inside the test process ("Initialize: RPC timeout. Apparently deadlocked. Aborting now."),
+# which ended the whole test run of the group. The simulator plays through the Mac's audio
+# server, so a short silent playback on the Mac takes that first setup out of the tests. Never
+# a reason to fail; the time it took is logged.
+prime_audio() {
+  local started="${SECONDS}" pid
+  if [[ ! -r /System/Library/Sounds/Tink.aiff ]] || ! command -v afplay >/dev/null; then
+    log "warning: cannot set up the Mac's audio server (no afplay or system sound)"
+    return 0
+  fi
+  afplay -v 0 -t 0.2 /System/Library/Sounds/Tink.aiff >/dev/null 2>&1 &
+  pid=$!
+  while kill -0 "${pid}" 2>/dev/null && ((SECONDS - started < 60)); do sleep 1; done
+  kill "${pid}" 2>/dev/null || true
+  log "The Mac's audio server answered after $((SECONDS - started)) s"
+}
+
 # Starts the app once and ends it again, so the first UI test does not pay for the first start
 # of the app in a cold simulator (which took up to a minute in CI and made that test run out
 # of time). The app runs against its fake engine and touches nothing. Never a reason to fail.
@@ -319,6 +338,7 @@ if [[ "${mode}" == test-without-building ]]; then
   group_tests "${group}" >/dev/null
   command -v xcodebuild >/dev/null || die "'xcodebuild' not found (Xcode)"
   prepare_simulator "$(group_family "${group}")"
+  prime_audio
   warm_up_app
   test_group "${group}"
   log "Done"
@@ -413,6 +433,7 @@ if [[ "${mode}" == test ]]; then
       # One simulator at a time: the one of the groups before is shut down first.
       [[ -z "${booted:-}" ]] || xcrun simctl shutdown "${SIMULATOR_ID}" 2>/dev/null || true
       prepare_simulator "${family}"
+      prime_audio
       warm_up_app
       booted=yes
     fi
