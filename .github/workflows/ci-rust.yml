@@ -1,0 +1,71 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+#
+# Formatting, lints and tests of the Rust workspace (the bridge on top of the Mumcord engine).
+name: CI Rust
+
+on:
+  pull_request:
+    paths: &paths
+      - "bridge/**"
+      # The crates of the other people in the end-to-end tests (e2e/<name>/).
+      - "e2e/*/**"
+      # Read by a test of the bridge.
+      - "design/tokens.json"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "engine.lock.toml"
+      - "rust-toolchain.toml"
+      - ".github/workflows/ci-rust.yml"
+  # feat/first-version too: its runs save the cache every pull request into it starts from.
+  push:
+    branches: [main, feat/first-version]
+    paths: *paths
+
+permissions:
+  contents: read
+
+# A newer commit of a pull request cancels the run of the commit before it: that result is out
+# of date. Pushes (main, feat/first-version) are never cancelled: each of their commits gets a
+# complete run of its own.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  rust:
+    name: Format, lint and test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # cmake builds Opus from source; the audio device layer of the engine links ALSA and
+      # PipeWire (bindings generated with libclang), its secret storage links D-Bus.
+      - name: Install system packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            cmake pkg-config libasound2-dev libpipewire-0.3-dev libdbus-1-dev libclang-dev
+
+      # Version, components and targets come from rust-toolchain.toml.
+      - name: Install the Rust toolchain
+        run: rustup toolchain install
+
+      # Saved by pushes only, as in ci-android.yml: a cache saved by a pull request is visible to
+      # that pull request alone and pushes the shared ones out of the repository's 10 GB.
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.event_name == 'push' }}
+
+      - name: Check formatting
+        run: cargo fmt --all --check
+
+      - name: Lint
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+      # The bridge's live test skips itself without MUMCORD_LIVE=1, so no test server is needed.
+      - name: Test
+        run: cargo test --workspace

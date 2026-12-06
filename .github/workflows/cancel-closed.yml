@@ -1,0 +1,35 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+#
+# Cancels the CI runs that are still queued or running for a pull request once it is merged or
+# closed: their result is no longer needed, and they hold runners (the organisation has five
+# macOS runners at a time) that other pull requests wait for. Only the workflows named "CI …";
+# a release workflow is never cancelled.
+name: Cancel runs of closed pull requests
+
+on:
+  pull_request:
+    types: [closed]
+
+permissions:
+  actions: write
+
+jobs:
+  cancel:
+    name: Cancel
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Cancel the runs of the last commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          for status in requested waiting pending queued in_progress; do
+            gh run list --repo "$GITHUB_REPOSITORY" --event pull_request --commit "$HEAD_SHA" \
+              --status "$status" --json databaseId,workflowName \
+              --jq '.[] | select(.workflowName | startswith("CI ")) | "\(.databaseId) \(.workflowName)"'
+          done | while read -r id name; do
+            echo "Cancelling ${name} (run ${id})"
+            # A pull request from a fork gets a read-only token: then the runs finish by themselves.
+            gh run cancel --repo "$GITHUB_REPOSITORY" "$id" || echo "::warning::could not cancel ${name} (run ${id})"
+          done
