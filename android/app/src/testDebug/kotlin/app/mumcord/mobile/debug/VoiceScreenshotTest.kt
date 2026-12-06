@@ -31,6 +31,8 @@ import app.mumcord.mobile.ui.connected.ConnectedController
 import app.mumcord.mobile.ui.connected.ConnectedLocal
 import app.mumcord.mobile.ui.connected.ConnectedSheetHost
 import app.mumcord.mobile.ui.connected.ConnectedShell
+import app.mumcord.mobile.ui.connected.VOICE_HOLD_TEST_TAG
+import app.mumcord.mobile.ui.connected.VOICE_LEVEL_TEST_TAG
 import app.mumcord.mobile.ui.connected.VOICE_MUTE_TEST_TAG
 import app.mumcord.mobile.ui.connected.connectedUiState
 import kotlinx.coroutines.CoroutineScope
@@ -75,12 +77,16 @@ class VoiceScreenshotTest {
     private val messages = ScreenshotMessages(repository, actions, scope)
     private val more = ScreenshotMore(repository, actions, scope)
 
-    private fun session(talkMode: TalkMode, selfMuted: Boolean = false): SessionState {
+    private fun session(talkMode: TalkMode, selfMuted: Boolean = false, selfTalking: Boolean = false): SessionState {
         val server = mockupVoiceServer()
         return listOf(
             BridgeEvent.ConnectionChanged(ConnectionState.Connected),
             BridgeEvent.ServerSynced(
-                server.copy(people = server.people.map { if (it.session == MOCKUP_LEA) it.copy(selfMuted = selfMuted) else it }),
+                server.copy(
+                    people = server.people.map {
+                        if (it.session == MOCKUP_LEA) it.copy(selfMuted = selfMuted, talking = selfTalking) else it
+                    },
+                ),
             ),
         ).fold(SessionState(talkMode = talkMode)) { state, event -> state.fold(event) }
     }
@@ -147,6 +153,14 @@ class VoiceScreenshotTest {
         runBlocking { repository.loadServers() }
         engine.emit(BridgeEvent.InputLevelChanged(60u))
         capture("android-voice-view-activity", dark, ConnectedLocal(voiceOpen = true), session(TalkMode.VOICE_ACTIVITY))
+    }
+
+    // "Always on" (FR-5.120) has no mockup either: the third choice of the switch, the user
+    // talking without a button, and the microphone level where the hold-to-talk button is.
+    private fun alwaysOn(dark: Boolean, name: String = "android-voice-view-always-on") {
+        runBlocking { repository.loadServers() }
+        engine.emit(BridgeEvent.InputLevelChanged(60u))
+        capture(name, dark, ConnectedLocal(voiceOpen = true), session(TalkMode.CONTINUOUS, selfTalking = true))
     }
 
     private fun muted(dark: Boolean) = capture(
@@ -217,6 +231,15 @@ class VoiceScreenshotTest {
     @Test fun voiceActivityLight() = voiceActivity(dark = false)
 
     @Test
+    fun alwaysOnDark() {
+        alwaysOn(dark = true)
+        composeRule.onNodeWithTag(VOICE_LEVEL_TEST_TAG).assertExists()
+        composeRule.onNodeWithTag(VOICE_HOLD_TEST_TAG).assertDoesNotExist()
+    }
+
+    @Test fun alwaysOnLight() = alwaysOn(dark = false)
+
+    @Test
     fun mutedDark() {
         muted(dark = true)
         // The mute button says what it does and, as its state, that the microphone is off.
@@ -252,4 +275,12 @@ class VoiceScreenshotTest {
     @Config(fontScale = 2f)
     @Test
     fun pushToTalkLargeTextLight() = pushToTalk(dark = false, name = "android-large-text-voice-view-ptt")
+
+    @Config(fontScale = 2f)
+    @Test
+    fun alwaysOnLargeTextDark() = alwaysOn(dark = true, name = "android-large-text-voice-view-always-on")
+
+    @Config(fontScale = 2f)
+    @Test
+    fun alwaysOnLargeTextLight() = alwaysOn(dark = false, name = "android-large-text-voice-view-always-on")
 }

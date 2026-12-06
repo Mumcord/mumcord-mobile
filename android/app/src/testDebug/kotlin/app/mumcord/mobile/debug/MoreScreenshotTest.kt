@@ -266,6 +266,14 @@ class MoreScreenshotTest {
     @Test
     fun settingsGermanLight() = settingsGerman(dark = false)
 
+    // The three talk modes of the settings (FR-5.20), "Always on" chosen (FR-5.120). No mockup.
+    private fun talkModeSheet(dark: Boolean) = capture(
+        "android-settings-talk-mode-sheet",
+        dark,
+        settings.copy(sheet = SettingsSheet.TalkMode),
+        session().copy(talkMode = TalkMode.CONTINUOUS),
+    )
+
     private fun historySheet(dark: Boolean) =
         capture("android-settings-history-sheet", dark, settings.copy(sheet = SettingsSheet.HistoryAge))
 
@@ -367,6 +375,10 @@ class MoreScreenshotTest {
     @Config(qualifiers = "w390dp-h1500dp-xhdpi")
     @Test
     fun settingsFullLight() = settingsFull(dark = false)
+
+    @Test fun talkModeSheetDark() = talkModeSheet(dark = true)
+
+    @Test fun talkModeSheetLight() = talkModeSheet(dark = false)
 
     @Test fun historySheetDark() = historySheet(dark = true)
 
