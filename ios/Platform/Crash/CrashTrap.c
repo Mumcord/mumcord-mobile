@@ -125,6 +125,13 @@ void mumcord_trap_write(int fd, uintptr_t pc, uintptr_t fp, uintptr_t stack_low,
 
 static void on_trap(int signal, siginfo_t *info, void *context) {
     (void)info;
+    /* The system ignores SA_RESETHAND for SIGTRAP (sigaction(2)): the default action is restored
+     * here, or the trap instruction would run this handler again after it returns. */
+    struct sigaction fallback;
+    memset(&fallback, 0, sizeof(fallback));
+    fallback.sa_handler = SIG_DFL;
+    sigemptyset(&fallback.sa_mask);
+    sigaction(signal, &fallback, NULL);
     int fd = open(record_path, O_WRONLY | O_CREAT | O_TRUNC, 0600);
     if (fd >= 0) {
         const ucontext_t *ucontext = (const ucontext_t *)context;
@@ -145,8 +152,8 @@ static void on_trap(int signal, siginfo_t *info, void *context) {
         mumcord_trap_write(fd, pc, fp, low, high);
         close(fd);
     }
-    /* SA_RESETHAND restored the default action: raising again ends the app as before, so the
-     * system still sees the crash. */
+    /* With the default action back, raising again ends the app as before, so the system still
+     * sees the crash. */
     raise(signal);
 }
 
@@ -168,7 +175,7 @@ int mumcord_trap_install(const char *path) {
     struct sigaction action;
     memset(&action, 0, sizeof(action));
     action.sa_sigaction = on_trap;
-    action.sa_flags = SA_SIGINFO | SA_RESETHAND | SA_ONSTACK;
+    action.sa_flags = SA_SIGINFO | SA_ONSTACK;
     sigemptyset(&action.sa_mask);
     return sigaction(SIGTRAP, &action, NULL) == 0 ? 0 : -1;
 }
