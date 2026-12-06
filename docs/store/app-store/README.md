@@ -27,23 +27,42 @@ The iPad set is landscape throughout.
 
 The same design as the Google Play set (see `../google-play/README.md`): the Mumcord website's
 page, gradient slab, sparkles, device frame and headline style. The phone frame here is a plain
-rounded rectangle with a thin bezel, without camera or buttons. Only iOS screenshots from
-`docs/images/screenshots/` are used, unchanged except for scaling.
+rounded rectangle with a thin bezel, without camera or buttons. Only iOS screenshots are used,
+unchanged except for scaling.
 
-| Store file | Source screenshot | Headline / line below |
+The screenshots are recorded for the store in `screenshots/`, by the app's own screenshot UI
+tests (`ios/Tests/UI`), on the store's display sizes: an iPhone 17 Pro Max simulator
+(1320 × 2868) and an iPad Pro 13-inch (M5) simulator (2752 × 2064, landscape), both with English
+language and region (US) and the status bar fixed at 9:41 with full Wi-Fi and battery:
+
+```sh
+xcrun simctl spawn <udid> defaults write -g AppleLanguages -array en
+xcrun simctl spawn <udid> defaults write -g AppleLocale en_US
+# reboot the simulator, then (again after every boot):
+xcrun simctl status_bar <udid> override --time "9:41" --dataNetwork wifi --wifiMode active \
+  --wifiBars 3 --batteryState charged --batteryLevel 100
+```
+
+The tests are the ones named in the table below (class `MumcordUITests/<class>/<test>`), run
+with `xcodebuild test-without-building … -only-testing:…` on each simulator; the PNG files are
+the attachments of the result bundle (`xcrun xcresulttool export attachments`), saved under the
+attachment's name. The files in `docs/images/screenshots/` stay as they are: they are recorded on
+the size of the mockups (iPhone 17, iPad Air 11-inch).
+
+| Store file | Recorded screenshot (`screenshots/`) | Headline / line below |
 | --- | --- | --- |
-| `iphone-01-channels.png` | `ios-channels-voice-bar-dark.png` | A tap means join / Whoever's talking gets a ring |
-| `iphone-02-hold-to-talk.png` | `ios-voice-view-ptt-dark.png` | Hold to talk / Or let voice activity open the mic |
-| `iphone-03-chat.png` | `ios-chat-light.png` | Channel chat / Replies, mentions, images and GIFs |
-| `iphone-04-streams.png` | `ios-streams-tile-dark.png` | Watch streams / A live tile shows up under their name |
-| `iphone-05-full-screen.png` | `ios-streams-full-screen-dark.png` | Goes full screen / Screen shares and cameras from your channel |
-| `iphone-06-messages.png` | `ios-messages-list-dark.png` | Private messages / With message requests and blocking |
-| `iphone-07-servers.png` | `ios-server-list-dark.png` | Any Mumble server / Nothing changes on the server |
-| `iphone-08-themes.png` | `ios-themes-light.png` | Light, dark or colourful / A theme code from the desktop is one paste away |
-| `ipad-01-two-columns.png` | `ios-tablet-channels-chat-landscape-dark.png` | Two columns on the big screen / Channels and the voice bar on the left, chat on the right |
-| `ipad-02-streams.png` | `ios-tablet-stream-landscape-dark.png` | Watch while you talk / The stream on the right, the channel chat below it |
-| `ipad-03-mini-window.png` | `ios-tablet-mini-window-dark.png` | Keep watching / A small window floats above chat and channels |
-| `ipad-04-person.png` | `ios-tablet-person-sheet-dark.png` | Set their volume / Tap a person and set their volume just for you |
+| `iphone-01-channels.png` | `ios-channels-voice-bar-dark.png` from `VoiceScreenshotUITests/testVoiceBarDark` | A tap means join / Whoever's talking gets a ring |
+| `iphone-02-hold-to-talk.png` | `ios-voice-view-ptt-dark.png` from `VoiceScreenshotUITests/testPushToTalkDark` | Hold to talk / Or let voice activity open the mic |
+| `iphone-03-chat.png` | `ios-chat-light.png` from `ChatScreenshotUITests/testChatLight` | Channel chat / Replies, mentions, images and GIFs |
+| `iphone-04-streams.png` | `ios-streams-tile-dark.png` from `StreamsScreenshotUITests/testTileDark` | Watch streams / A live tile shows up under their name |
+| `iphone-05-full-screen.png` | `ios-streams-full-screen-dark.png` from `StreamsScreenshotUITests/testFullScreenDark` | Goes full screen / Screen shares and cameras from your channel |
+| `iphone-06-messages.png` | `ios-messages-list-dark.png` from `MessagesScreenshotUITests/testListDark` | Private messages / With message requests and blocking |
+| `iphone-07-servers.png` | `ios-server-list-dark.png` from `AppScreenshotUITests/testServerListDark` | Any Mumble server / Nothing changes on the server |
+| `iphone-08-themes.png` | `ios-themes-light.png` from `ProfileThemesScreenshotUITests/testThemesLight` | Light, dark or colourful / A theme code from the desktop is one paste away |
+| `ipad-01-two-columns.png` | `ios-tablet-channels-chat-landscape-dark.png` from `TabletScreenshotUITests/testChannelsAndChatLandscapeDark` | Two columns on the big screen / Channels and the voice bar on the left, chat on the right |
+| `ipad-02-streams.png` | `ios-tablet-stream-landscape-dark.png` from `TabletScreenshotUITests/testStreamLandscapeDark` | Watch while you talk / The stream on the right, the channel chat below it |
+| `ipad-03-mini-window.png` | `ios-tablet-mini-window-dark.png` from `TabletScreenshotUITests/testMiniWindowDark` | Keep watching / A small window floats above chat and channels |
+| `ipad-04-person.png` | `ios-tablet-person-sheet-dark.png` from `TabletScreenshotUITests/testPersonSheetDark` | Set their volume / Tap a person and set their volume just for you |
 
 ## Regenerating
 
