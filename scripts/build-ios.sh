@@ -9,6 +9,12 @@
 #                                 MumcordBridge.xcframework, design tokens, Mumcord.xcodeproj
 #   scripts/build-ios.sh --test   the same, then build the app once and run every test group
 #                                 in the simulator, one after the other
+#   scripts/build-ios.sh --archive <version> <build number>
+#                                 the release build for phones and tablets (RELEASING.md): the
+#                                 bridge for the device only, then an unsigned Release archive at
+#                                 ios/build/Mumcord.xcarchive with that version
+#                                 (CFBundleShortVersionString, such as 0.1.0) and build number
+#                                 (CFBundleVersion, such as 57.1); scripts/export-ios.sh signs it
 #
 # CI splits the work over several jobs with these steps:
 #
@@ -54,6 +60,7 @@ XCFRAMEWORK="${IOS_DIR}/Bridge/MumcordBridge.xcframework"
 BUILD_DIR="${IOS_DIR}/build"
 BINDINGS_DIR="${BUILD_DIR}/bindings"
 TEST_PRODUCTS="${BUILD_DIR}/Mumcord.xctestproducts"
+ARCHIVE="${BUILD_DIR}/Mumcord.xcarchive"
 # The folder is named after the C module, so that its `module.modulemap` cannot clash with the
 # module map of another xcframework.
 HEADERS_DIR="${BUILD_DIR}/headers"
@@ -279,9 +286,18 @@ while [[ $# -gt 0 ]]; do
       [[ $# -ge 2 ]] || die "--test-without-building needs a group (${TEST_GROUPS[*]})"
       group="$2"
       shift ;;
+    --archive)
+      mode=archive
+      [[ $# -ge 3 ]] || die "--archive needs a version and a build number, such as: --archive 0.1.0 57.1"
+      version="$2"
+      build_number="$3"
+      # Apple's rules: up to three numbers separated by dots.
+      [[ "${version}" =~ ^[0-9]+(\.[0-9]+){0,2}$ ]] || die "'${version}' is not a version such as 0.1.0"
+      [[ "${build_number}" =~ ^[0-9]+(\.[0-9]+){0,2}$ ]] || die "'${build_number}' is not a build number such as 57.1"
+      shift 2 ;;
     --list-groups) mode=list-groups ;;
     --check-groups) mode=check-groups ;;
-    *) die "unknown argument '$1' (usage: scripts/build-ios.sh [--test | --build-for-testing | --test-without-building <group> | --list-groups | --check-groups])" ;;
+    *) die "unknown argument '$1' (usage: scripts/build-ios.sh [--test | --build-for-testing | --test-without-building <group> | --archive <version> <build number> | --list-groups | --check-groups])" ;;
   esac
   shift
 done
@@ -309,7 +325,10 @@ done
 
 cd "${REPO_ROOT}"
 
-for target in "${DEVICE_TARGET}" "${SIMULATOR_TARGET}"; do
+# A release runs on devices only; a simulator slice would only make the build longer.
+targets=("${DEVICE_TARGET}" "${SIMULATOR_TARGET}")
+[[ "${mode}" != archive ]] || targets=("${DEVICE_TARGET}")
+for target in "${targets[@]}"; do
   codecs="$("${REPO_ROOT}/scripts/build-codecs.sh" "${target}")"
   case "${target}" in
     "${DEVICE_TARGET}") sdk="iphoneos" ;;
@@ -322,23 +341,22 @@ for target in "${DEVICE_TARGET}" "${SIMULATOR_TARGET}"; do
     LIBVPX_STATIC_DIR="${codecs}/libvpx" DAV1D_STATIC_DIR="${codecs}/dav1d" \
     cargo build --package "${BRIDGE_PACKAGE}" --lib --release --target "${target}"
 done
-device_library="${CARGO_TARGET}/${DEVICE_TARGET}/release/${RUST_LIBRARY}"
-simulator_library="${CARGO_TARGET}/${SIMULATOR_TARGET}/release/${RUST_LIBRARY}"
+libraries=()
+for target in "${targets[@]}"; do
+  libraries+=(-library "${CARGO_TARGET}/${target}/release/${RUST_LIBRARY}" -headers "${HEADERS_DIR}")
+done
 
 log "Generating the Swift bindings"
 rm -rf "${BINDINGS_DIR}" "${HEADERS_DIR}" "${GENERATED_DIR}" "${XCFRAMEWORK}"
 mkdir -p "${BINDINGS_DIR}" "${HEADERS_DIR}/${FFI_MODULE}" "${GENERATED_DIR}"
 cargo run --package "${BRIDGE_PACKAGE}" --features bindgen --bin uniffi-bindgen -- \
-  generate --library "${simulator_library}" --language swift --out-dir "${BINDINGS_DIR}"
+  generate --library "${CARGO_TARGET}/${targets[0]}/release/${RUST_LIBRARY}" --language swift --out-dir "${BINDINGS_DIR}"
 cp "${BINDINGS_DIR}/MumcordBridge.swift" "${GENERATED_DIR}/"
 cp "${BINDINGS_DIR}/${FFI_MODULE}.h" "${HEADERS_DIR}/${FFI_MODULE}/"
 cp "${BINDINGS_DIR}/${FFI_MODULE}.modulemap" "${HEADERS_DIR}/${FFI_MODULE}/module.modulemap"
 
 log "Assembling $(basename "${XCFRAMEWORK}")"
-xcodebuild -create-xcframework \
-  -library "${device_library}" -headers "${HEADERS_DIR}" \
-  -library "${simulator_library}" -headers "${HEADERS_DIR}" \
-  -output "${XCFRAMEWORK}"
+xcodebuild -create-xcframework "${libraries[@]}" -output "${XCFRAMEWORK}"
 
 # The generated files must exist before XcodeGen runs: it lists the files of the source folders.
 log "Generating the design tokens, icons and fonts"
@@ -359,6 +377,23 @@ if [[ "${mode}" == build-for-testing || "${mode}" == test ]]; then
     -destination "platform=iOS Simulator,id=${SIMULATOR_ID}" \
     -derivedDataPath "${BUILD_DIR}/DerivedData" \
     -testProductsPath "${TEST_PRODUCTS}"
+fi
+
+if [[ "${mode}" == archive ]]; then
+  log "Archiving the app ${version} (${build_number})"
+  rm -rf "${ARCHIVE}"
+  # Unsigned: the build needs no secret. scripts/export-ios.sh signs the archive for the App
+  # Store with the distribution certificate and the provisioning profile.
+  xcodebuild archive \
+    -project "${IOS_DIR}/Mumcord.xcodeproj" \
+    -scheme Mumcord \
+    -configuration Release \
+    -destination "generic/platform=iOS" \
+    -derivedDataPath "${BUILD_DIR}/DerivedData" \
+    -archivePath "${ARCHIVE}" \
+    MARKETING_VERSION="${version}" \
+    CURRENT_PROJECT_VERSION="${build_number}" \
+    CODE_SIGNING_ALLOWED=NO
 fi
 
 if [[ "${mode}" == test ]]; then
