@@ -85,7 +85,8 @@ while IFS= read -r source; do
   class="${relative%.kt}"
   class="${class//\//.}"
   pattern="${class//./\\.}"
-  release_source="${source/\/src\/debug\//\/src\/release\/}"
+  # The replacement is written without backslashes: bash 3.2 (macOS) would keep them in the path.
+  release_source="${source/\/src\/debug\///src/release/}"
   if [[ -f "${release_source}" ]]; then
     # Only the release object, which has no setters.
     setters="$(grep -E "^${pattern}\.set[A-Z]" "${tmp}/names.txt" || true)"
