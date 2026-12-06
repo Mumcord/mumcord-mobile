@@ -53,7 +53,7 @@ on Mumcord for desktop in the same channel.
 - [ ] Hold the phone to your ear and also use the loudspeaker while the desktop person talks and you talk back, with the desktop person listening. Pass: no echo of the desktop voice comes back to them, and your own voice is not distorted. [FR-5.25]
 - [ ] Switch noise suppression off and on during a call with background noise (fan, street). Pass: with it on the noise is clearly lower; with it off it comes back. [FR-5.25]
 - [ ] Push-to-talk: nothing is heard on desktop until you hold "Hold to talk"; after you let go the sound stops almost at once. [AC-5.6, FR-5.21]
-- [ ] (Android) "Always on": choose it in the talk mode switch of the voice view. Pass: desktop hears you without anything being held and shows you talking all the time, also in a quiet room; there is no "Hold to talk" button; mute stops it at once and unmuting brings it back. [AC-5.44, FR-5.120]
+- [ ] "Always on": choose it in the talk mode switch of the voice view. Pass: desktop hears you without anything being held and shows you talking all the time, also in a quiet room; there is no "Hold to talk" button; mute stops it at once and unmuting brings it back. [AC-5.44, FR-5.120]
 - [ ] Mute, deafen and leave work from the voice bar on every tab and from the full voice view. Desktop shows the mute state. [AC-5.7, FR-5.22, FR-5.23]
 - [ ] Whisper to the desktop person: only they hear you while the button is held; a third person in the channel hears nothing. [AC-5.15, FR-5.24]
 - [ ] Person sheet: lower the volume of the desktop person and "Mute for me". Only your phone changes; others still hear them. [AC-5.14]
@@ -64,7 +64,7 @@ on Mumcord for desktop in the same channel.
 
 - [ ] Connect, set voice activity, lock the screen and talk both ways for 30 minutes. Pass: sound works in both directions the whole time with no dropouts. [AC-5.8, FR-5.30]
 - [ ] Push-to-talk mode, screen locked. Pass: the phone sends nothing while locked, and still plays what others say, with no gaps. [AC-5.8, FR-5.21]
-- [ ] (Android) "Always on" mode, screen locked. Pass: desktop keeps hearing you and showing you talking while the phone is locked, and the call notification and the phone's microphone indicator stay visible. [AC-5.44, FR-5.120]
+- [ ] "Always on" mode, screen locked. Pass: desktop keeps hearing you and showing you talking while the phone is locked; Android keeps the call notification and the microphone indicator visible, iOS the microphone indicator. [AC-5.44, FR-5.120]
 - [ ] Press the Home button or swipe to another app while someone is talking. Pass: the sound continues; note any audible gap longer than a second. [FR-5.30]
 - [ ] Leave the app in the background for several minutes and use other apps. Pass: the session is still connected when you come back. [FR-5.30]
 - [ ] While connected, check the phone shows the session as a call. Android: call-style notification with Mute, Deafen and Leave. iPhone: call indicator (green bar or pill). Pass: each control works and tapping opens the app. [AC-5.9, FR-5.31, FR-5.32]

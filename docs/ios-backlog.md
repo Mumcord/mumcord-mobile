@@ -394,28 +394,26 @@ App Store Connect API key as GitHub secrets in a protected environment (like
 `android-release`), created by the product manager. CI so far only builds and tests the
 simulator app; linking for a real device is first proven here.
 
-### "Always on" talk mode (FR-5.120, AC-5.44, decision D-12)
+### "Always on" talk mode (FR-5.120, AC-5.44, decision D-12) – done
 
-Android offers "Always on" as the third choice of the talk mode switch in the voice view and of
-Settings → Talk mode (Android commits `fae08a9`, screenshots `9b27f7e`, end-to-end scenario
-`f6564a6`). iOS only shows the mode when the desktop app chose it. The bridge needs nothing:
-`set_talk_mode(.continuous)` exists and is covered by the bridge's tests (`554bafa`). To port:
+Built on iOS after the Android commits `feat(android): offer the "Always on" talk mode in the
+voice view and the settings` and `test(android): screenshots of "Always on" in the voice view and
+the settings`, with the same bridge call (`setTalkMode(.continuous)`): "Always on" is the third
+choice of the talk mode switch in the voice view and of Settings → Talk mode, and applies at once
+like the other modes. The voice view has no "Hold to talk" button in this mode; it shows the
+microphone level with the hint "Everything your microphone picks up is sent until you mute
+yourself.", and the area grows with the hint at large text sizes. The first start keeps its two
+choices, the recommended default of the specification's open question (section 13). The fake
+engine reports the user as talking in this mode until they mute or deafen themselves; the debug
+option `always-on` starts with the mode saved. Tests: `AppModelVoiceTests`,
+`MoreControllerTests`, `VoiceFlowUITests`, `SettingsFlowUITests`, `AppFlowUITests`; screenshots
+`ios-voice-view-always-on`, `ios-large-text-voice-view-always-on`,
+`ios-settings-talk-mode-sheet`, and the voice view screenshots again with three segments.
 
-- `talkModes` in `VoiceScreen.swift` and `SettingsScreen.swift` list all three modes. The
-  first-start screen (`TalkModeChoiceScreen.swift`) keeps its two choices, which is the
-  recommended default of the specification's open question (section 13).
-- In "Always on" the voice view has no "Hold to talk" button. It shows the microphone level with
-  the hint "Everything your microphone picks up is sent until you mute yourself." (Android
-  `voice_level_hint_continuous`, the desktop's text, so its translations come with it) in place of
-  "Your microphone opens when you speak.", which iOS shows there today when the desktop chose
-  the mode. The area grows with the hint at large text sizes.
-- `FakeEngine.swift` reports the user as talking in this mode until they mute or deafen
-  themselves, as the engine does and as Android's `FakeEngine` does.
-- Tests as on Android: the switch and the settings sheet choose the mode, no hold button, the
-  voice bar says "Talking" until a mute (`VoiceFlowUITests`, the settings flow), dark and light
-  screenshots of the voice view and of the talk mode sheet.
-- Background and lock screen need no change: the microphone keeps running as with voice
-  activity (FR-5.30). Check on a real iPhone that the desktop keeps hearing it while locked.
+Background and lock screen need no change: the microphone keeps running as with voice activity
+(FR-5.30). Still open: the real-iPhone check that the desktop keeps hearing it while the phone is
+locked ([device checklist](device-checklist.md), section 2), and, as for every iOS feature, the
+end-to-end half against the local test server (plan step 11).
 
 ## Open points from the iOS work so far
 
