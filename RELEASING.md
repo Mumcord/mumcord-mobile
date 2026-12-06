@@ -2,12 +2,14 @@
 
 Releases are built by GitHub Actions (`.github/workflows/release.yml`). Pushing a version tag such as `v0.1.0` builds the Android app, signs it with the release key and creates a **draft** GitHub release with these files:
 
-| File                                    | What it is                                                                                 |
-| --------------------------------------- | ------------------------------------------------------------------------------------------ |
+| File                                    | What it is                                                                                     |
+| --------------------------------------- | ---------------------------------------------------------------------------------------------- |
 | `mumcord-mobile-0.1.0-arm64.apk`        | The app for Android 12 and later (64-bit ARM phones and tablets), signed with the release key |
-| `SHA256SUMS`                            | Checksums of all files, so people can check their download                                 |
-| `mumcord-mobile-0.1.0-android.cdx.json` | The SBOM: a list of everything the app is built from (CycloneDX format)                   |
-| `THIRD_PARTY_NOTICES.txt`               | The licences of all third-party software in the app                                       |
+| `SHA256SUMS`                            | Checksums of all files, so people can check their download                                     |
+| `mumcord-mobile-0.1.0-android.cdx.json` | The SBOM of the Android app: a list of everything it is built from (CycloneDX format)          |
+| `THIRD_PARTY_NOTICES-android.txt`       | The licences of all third-party software in the Android app                                    |
+| `mumcord-mobile-0.1.0-ios.cdx.json`     | The SBOM of the iOS app of the same version (built by the iOS workflow, see below)             |
+| `THIRD_PARTY_NOTICES-ios.txt`           | The licences of all third-party software in the iOS app, exactly as the app shows them         |
 
 Nothing becomes public until you publish the draft. The same tag also builds the iOS app and uploads it to TestFlight, in its own workflow; see [iOS release (TestFlight)](#ios-release-testflight).
 
@@ -110,12 +112,12 @@ Open **Actions** → **Release** and follow the run of the tag (about 30 to 60 m
 
 1. **Build the release APK**: works out the version from the tag, generates the third-party notices first (they are bundled into the APK for About → Third-party licences), builds the release APK and the app bundle for Google Play (arm64 only, without signing), checks that the APK is the product (`scripts/check-release-apk.sh`: right app id and version, not debuggable, no debug-only screens or test switches, exactly the generated notices inside), checks the app bundle by the same rules (`scripts/check-release-aab.sh`, which uses Google's `bundletool` to turn the bundle into an APK first), and writes the SBOM and the release notes. It fails when a dependency has a licence that is not allowed (`about.toml`). The release build shrinks the app: R8 removes unused Kotlin code and resources and renames the rest, and the engine library is packaged without its symbols. What turns a crash report back into readable names is kept for 90 days as the run artifact `android-symbols` (the unstripped engine libraries and R8's `mapping.txt`); download it and keep it with your release records if crash reports of that version may come in later.
 2. **Sign with the release key**: the only job that gets the secrets of `android-release`. It signs the APK with APK signature schemes v2 and v3 (`scripts/sign-apk.sh`), checks the signature and writes `SHA256SUMS`. It signs the app bundle with the same key (`scripts/sign-aab.sh`, with Java's `jarsigner`) and checks that signature too. The signed bundle is kept for 90 days as the run artifact `play-bundle`; its SHA-256 checksum is shown on the run's summary page.
-3. **Create the draft release**: attaches the files and writes the notes. Running it again for the same tag replaces the files of the draft; a published release is never changed.
+3. **Create the draft release**: waits until the iOS workflow of the same tag (**Release iOS**) has built and checked its archive and kept the iOS notices and SBOM as its run artifact `ios-release-files` (usually already done; it waits at most two hours), adds them to the files, writes `SHA256SUMS` for all files again, attaches everything and writes the notes. This job is the only one that writes the draft, so the Android and iOS files can never overwrite each other. If the iOS build failed, it stops without a draft: fix the iOS build, rerun it, then rerun this job. Running it again for the same tag replaces the files of the draft; a published release is never changed.
 
 ### 4. Check and publish
 
 1. Open **Releases** on GitHub; the new release is marked **Draft**.
-2. Check the notes (engine line, download section, "What's new") and the four files.
+2. Check the notes (engine line, download section, "What's new") and the six files.
 3. Optionally install the APK on a phone over the previous version: it must install as an update and keep all data.
 4. Click **Publish release**.
 
@@ -157,14 +159,14 @@ The same scripts work on a developer machine (toolchain from `scripts/setup-andr
 ```sh
 eval "$(scripts/setup-android.sh --env)"
 (cd android && ./gradlew :app:cyclonedxDirectBom -Pmumcord.versionName=0.1.0 -Pmumcord.versionCode=100)
-scripts/generate-notices.sh 0.1.0 android/app/build/reports/cyclonedx-direct/bom.json THIRD_PARTY_NOTICES.txt
+scripts/generate-notices.sh 0.1.0 android/app/build/reports/cyclonedx-direct/bom.json THIRD_PARTY_NOTICES-android.txt
 (cd android && ./gradlew assembleRelease bundleRelease -Pmumcord.versionName=0.1.0 -Pmumcord.versionCode=100 \
-  "-Pmumcord.noticesFile=$PWD/../THIRD_PARTY_NOTICES.txt")
+  "-Pmumcord.noticesFile=$PWD/../THIRD_PARTY_NOTICES-android.txt")
 scripts/check-release-apk.sh android/app/build/outputs/apk/release/app-release-unsigned.apk 0.1.0 100 \
-  android/app/build/outputs/mapping/release/mapping.txt THIRD_PARTY_NOTICES.txt
+  android/app/build/outputs/mapping/release/mapping.txt THIRD_PARTY_NOTICES-android.txt
 BUNDLETOOL_JAR=<path of bundletool-all-1.18.3.jar> scripts/check-release-aab.sh \
   android/app/build/outputs/bundle/release/app-release.aab 0.1.0 100 \
-  android/app/build/outputs/mapping/release/mapping.txt THIRD_PARTY_NOTICES.txt
+  android/app/build/outputs/mapping/release/mapping.txt THIRD_PARTY_NOTICES-android.txt
 scripts/generate-sbom.sh 0.1.0 android/app/build/reports/cyclonedx-direct/bom.json mumcord-mobile-0.1.0-android.cdx.json
 ```
 
@@ -180,8 +182,8 @@ The iOS app goes to **TestFlight**, Apple's test channel, for the **internal tes
 
 ### What happens on a tag
 
-1. **Build the iOS archive** (macOS runner, no secrets): builds the engine bridge for iPhones and iPads (`aarch64-apple-ios`) and an unsigned Release archive (`scripts/build-ios.sh --archive`), then checks it (`scripts/check-release-ios.sh`): right app and bridge ids, version and build number, built for devices only (no simulator code), none of the debug-only code (fake engine, test switches), no test bundles. The crash symbols (dSYMs) are kept for 90 days as the run artifact `ios-symbols`.
-2. **Sign and upload to TestFlight** (the only job with the secrets of `ios-release`): puts the distribution certificate into a temporary keychain and installs the provisioning profile (`scripts/ios-signing.sh`), signs and exports the `.ipa` for the App Store (`scripts/export-ios.sh`), checks it again plus the signature, the embedded profile and the entitlements, and uploads it to App Store Connect with Xcode's `altool` and the API key. At the end the keychain, the profile and the key file are removed again, also when a step failed. The signed `.ipa` is kept for 30 days as the run artifact `ios-app-store`.
+1. **Build the iOS archive** (macOS runner, no secrets): first generates the iOS app's third-party notices (`scripts/generate-notices.sh --ios`: the fonts, icons and video codecs, the full font licences, and the Rust crates of the bridge as built for `aarch64-apple-ios`; the app has no Swift packages or other vendored code) and its SBOM (`scripts/generate-sbom.sh --ios`, CycloneDX: the Rust crates of the bridge for iPhones plus libvpx, dav1d and libopus). It fails when a dependency has a licence that is not allowed (`about.toml`). Then it builds the engine bridge for iPhones and iPads (`aarch64-apple-ios`) and an unsigned Release archive (`scripts/build-ios.sh --archive`), then checks it (`scripts/check-release-ios.sh`): right app and bridge ids, version and build number, built for devices only (no simulator code), none of the debug-only code (fake engine, test switches), no test bundles, and exactly the generated notices inside for About → Third-party licences (the hand-written part that development builds carry is refused). Only then are the notices and the SBOM kept as the run artifact `ios-release-files`, which the Android workflow puts into the draft GitHub release. The crash symbols (dSYMs) are kept for 90 days as the run artifact `ios-symbols`.
+2. **Sign and upload to TestFlight** (the only job with the secrets of `ios-release`): puts the distribution certificate into a temporary keychain and installs the provisioning profile (`scripts/ios-signing.sh`), signs and exports the `.ipa` for the App Store (`scripts/export-ios.sh`), checks it again (with the same notices) plus the signature, the embedded profile and the entitlements, and uploads it to App Store Connect with Xcode's `altool` and the API key. At the end the keychain, the profile and the key file are removed again, also when a step failed. The signed `.ipa` is kept for 30 days as the run artifact `ios-app-store`.
 
 ### Versions and build numbers
 
@@ -228,15 +230,17 @@ The API key does not expire, but can be revoked in App Store Connect → **Users
 
 ### Test run without secrets
 
-Every pull request that changes the iOS release pipeline (the workflow, its scripts, `scripts/build-ios.sh`, `ios/project.yml`), and **Actions → Release iOS → Run workflow**, builds and checks the archive as a test and keeps it for 14 days as the run artifact `ios-archive`. It never uses the environment, signs nothing and uploads nothing. Signing, export and upload only run for a version tag.
+Every pull request that changes the iOS release pipeline (the workflow, its scripts, `scripts/build-ios.sh`, `ios/project.yml`), and **Actions → Release iOS → Run workflow**, builds and checks the archive, the notices and the SBOM as a test and keeps them as the run artifacts `ios-archive` (14 days) and `ios-release-files`. It never uses the environment, signs nothing and uploads nothing. Signing, export and upload only run for a version tag.
 
 ### Building and signing locally
 
-On a Mac with the tools of `scripts/build-ios.sh`, and the certificate and profile at hand (never in the repository folder):
+On a Mac with the tools of `scripts/build-ios.sh`, `cargo-about` and `cargo-cyclonedx` (versions in `scripts/license-tools.env`), and the certificate and profile at hand (never in the repository folder):
 
 ```sh
-scripts/build-ios.sh --archive 0.1.0 1
-scripts/check-release-ios.sh ios/build/Mumcord.xcarchive 0.1.0 1
+scripts/generate-notices.sh --ios 0.1.0 THIRD_PARTY_NOTICES-ios.txt
+scripts/generate-sbom.sh --ios 0.1.0 mumcord-mobile-0.1.0-ios.cdx.json
+MUMCORD_NOTICES_FILE="$PWD/THIRD_PARTY_NOTICES-ios.txt" scripts/build-ios.sh --archive 0.1.0 1
+scripts/check-release-ios.sh ios/build/Mumcord.xcarchive 0.1.0 1 THIRD_PARTY_NOTICES-ios.txt
 IOS_CERTIFICATE_PASSWORD=<password> scripts/ios-signing.sh install <distribution.p12> <profile.mobileprovision>   # prints the profile UUID
 scripts/export-ios.sh ios/build/Mumcord.xcarchive ios/build/export <team id> <profile UUID>
 scripts/check-release-ios.sh ios/build/export/Mumcord.ipa 0.1.0 1 <team id> <profile UUID>
