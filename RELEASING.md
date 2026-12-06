@@ -9,7 +9,7 @@ Releases are built by GitHub Actions (`.github/workflows/release.yml`). Pushing 
 | `mumcord-mobile-0.1.0-android.cdx.json` | The SBOM: a list of everything the app is built from (CycloneDX format)                   |
 | `THIRD_PARTY_NOTICES.txt`               | The licences of all third-party software in the app                                       |
 
-Nothing becomes public until you publish the draft. The iOS release (TestFlight) is not part of this workflow yet.
+Nothing becomes public until you publish the draft. The same tag also builds the iOS app and uploads it to TestFlight, in its own workflow; see [iOS release (TestFlight)](#ios-release-testflight).
 
 The same run also makes the **app bundle for Google Play**, `mumcord-mobile-0.1.0.aab` (Google Play accepts only this format, AAB, not APKs). It contains the same app as the APK, with the same version, and is signed with the same release key. It is not attached to the GitHub release; it is kept with the run, see [Upload to Google Play](#upload-to-google-play-manual-for-now).
 
@@ -173,3 +173,73 @@ Without `-Pmumcord.noticesFile` the APK carries only the hand-written `THIRD_PAR
 `bundletool` is Google's tool for app bundles: download the version the workflow pins (step "Download bundletool" in `.github/workflows/release.yml`) from its GitHub releases and check its SHA-256 checksum against the one there.
 
 `scripts/sign-apk.sh` and `scripts/sign-aab.sh` sign with any key given through their environment variables; never use the release key on a developer machine.
+
+## iOS release (TestFlight)
+
+The iOS app goes to **TestFlight**, Apple's test channel, for the **internal testers** first. It is built by its own workflow, `.github/workflows/release-ios.yml` (**Actions** → **Release iOS**), which starts on the same version tag as the Android release. Nothing goes to the App Store or to external testers automatically.
+
+### What happens on a tag
+
+1. **Build the iOS archive** (macOS runner, no secrets): builds the engine bridge for iPhones and iPads (`aarch64-apple-ios`) and an unsigned Release archive (`scripts/build-ios.sh --archive`), then checks it (`scripts/check-release-ios.sh`): right app and bridge ids, version and build number, built for devices only (no simulator code), none of the debug-only code (fake engine, test switches), no test bundles. The crash symbols (dSYMs) are kept for 90 days as the run artifact `ios-symbols`.
+2. **Sign and upload to TestFlight** (the only job with the secrets of `ios-release`): puts the distribution certificate into a temporary keychain and installs the provisioning profile (`scripts/ios-signing.sh`), signs and exports the `.ipa` for the App Store (`scripts/export-ios.sh`), checks it again plus the signature, the embedded profile and the entitlements, and uploads it to App Store Connect with Xcode's `altool` and the API key. At the end the keychain, the profile and the key file are removed again, also when a step failed. The signed `.ipa` is kept for 30 days as the run artifact `ios-app-store`.
+
+### Versions and build numbers
+
+- **Version** (`CFBundleShortVersionString`, what testers see): the tag without the `v`, by the same rule as Android (`scripts/release-version.sh`): `v0.1.0` → `0.1.0`.
+- **Build number** (`CFBundleVersion`): the run number of the workflow **Release iOS** and the attempt, for example `57.1`; a rerun of the same run gets `57.2`. Apple refuses a build number it has already seen for a version, and run numbers only grow, so every upload gets a new one. Test runs (pull requests, manual start) build version `0.0.0` and never upload.
+- Used by hand once: version `0.1.0`, build number `1` was the test upload from a developer Mac that proved the setup on 6 December 2026 (it is in TestFlight). The workflow's numbers always have two parts, such as `57.1`, and so never repeat it.
+- If the workflow file is ever renamed, GitHub starts its run numbers at 1 again: then build numbers could repeat. Keep the file name.
+
+### Where to see the build
+
+1. [App Store Connect](https://appstoreconnect.apple.com) → **Apps** → **Mumcord** → **TestFlight**.
+2. The build appears under **iOS Builds** with the version and build number, first as **Processing** (usually 10 to 30 minutes), then ready. Apple sends an email when processing is done or failed.
+3. **Export compliance**: Apple asks for every build whether the app uses encryption. As long as the app does not answer this itself (the `ITSAppUsesNonExemptEncryption` entry in its Info.plist, an open decision), the build shows **Missing Compliance**: click **Manage**, answer the questions, and only then can testers install it.
+4. **Internal testers**: **TestFlight** → **Internal Testing** → a group (create one, for example "Mumcord team", once) → add members of your App Store Connect team. With **Automatic distribution** on, every new build goes to the group by itself; otherwise add the build to the group by hand. Testers install the **TestFlight** app from the App Store and get an invitation by email.
+5. External testers and the public TestFlight link need Apple's beta review and are a separate step later.
+
+### One-time setup: the environment `ios-release`
+
+Like Android, the secrets are only given to the job of a version tag. The environment **`ios-release`** exists (Settings → Environments), with **Deployment branches and tags** limited to tags `v*`. Its secrets:
+
+| Name                               | What it is                                                                                      |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `IOS_DISTRIBUTION_CERT_P12_BASE64` | The certificate "Apple Distribution" with its private key, as a .p12 file in base64             |
+| `IOS_DISTRIBUTION_CERT_PASSWORD`   | The password of that .p12 file                                                                  |
+| `IOS_PROVISIONING_PROFILE_BASE64`  | The App Store provisioning profile "Mumcord App Store" (app id `app.mumcord.mobile`), in base64 |
+| `APPLE_TEAM_ID`                    | The Apple developer team id (ten characters)                                                    |
+| `APP_STORE_CONNECT_API_KEY_BASE64` | The App Store Connect API key (the `AuthKey_<id>.p8` file), in base64                           |
+| `APP_STORE_CONNECT_KEY_ID`         | The id of that API key                                                                          |
+| `APP_STORE_CONNECT_ISSUER_ID`      | The issuer id shown above the list of API keys in App Store Connect                              |
+
+The certificate, the profile and the API key are **never** in the repository, a chat or an email; keep the originals in your password manager or offline backup. Secrets cannot be read back; to change one, set it again, for example `base64 -i mumcord-app-store.mobileprovision | gh secret set IOS_PROVISIONING_PROFILE_BASE64 --env ios-release --repo Mumcord/mumcord-mobile`.
+
+### Renewing the certificate and the profile (before 6 December 2027)
+
+The distribution certificate and the provisioning profile expire on **6 December 2027**. After that no new build can be signed (apps already installed through TestFlight keep their own 90-day limit). Renew them a few weeks before:
+
+1. [developer.apple.com](https://developer.apple.com/account) → **Certificates, Identifiers & Profiles** → **Certificates** → **+** → **Apple Distribution**, with a new certificate signing request. Download the certificate and export it together with its private key as a .p12 file with a new password.
+2. **Profiles** → **+** → **App Store Connect** (distribution) → app id `app.mumcord.mobile` → the new certificate → name it, for example "Mumcord App Store". Download it.
+3. Replace the secrets `IOS_DISTRIBUTION_CERT_P12_BASE64`, `IOS_DISTRIBUTION_CERT_PASSWORD` and `IOS_PROVISIONING_PROFILE_BASE64` in `ios-release`. The workflow reads the profile's id from the file itself; nothing in the repository changes.
+4. Revoke the old certificate only after a release with the new one went through.
+
+The API key does not expire, but can be revoked in App Store Connect → **Users and Access** → **Integrations**; then make a new one (role **App Manager**) and replace the three `APP_STORE_CONNECT_*` secrets.
+
+### Test run without secrets
+
+Every pull request that changes the iOS release pipeline (the workflow, its scripts, `scripts/build-ios.sh`, `ios/project.yml`), and **Actions → Release iOS → Run workflow**, builds and checks the archive as a test and keeps it for 14 days as the run artifact `ios-archive`. It never uses the environment, signs nothing and uploads nothing. Signing, export and upload only run for a version tag.
+
+### Building and signing locally
+
+On a Mac with the tools of `scripts/build-ios.sh`, and the certificate and profile at hand (never in the repository folder):
+
+```sh
+scripts/build-ios.sh --archive 0.1.0 1
+scripts/check-release-ios.sh ios/build/Mumcord.xcarchive 0.1.0 1
+IOS_CERTIFICATE_PASSWORD=<password> scripts/ios-signing.sh install <distribution.p12> <profile.mobileprovision>   # prints the profile UUID
+scripts/export-ios.sh ios/build/Mumcord.xcarchive ios/build/export <team id> <profile UUID>
+scripts/check-release-ios.sh ios/build/export/Mumcord.ipa 0.1.0 1 <team id> <profile UUID>
+scripts/ios-signing.sh remove
+```
+
+Upload by hand only in an exception, and never with a build number the workflow could use.

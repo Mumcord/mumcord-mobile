@@ -4,6 +4,7 @@
 
 ### Added
 
+- iOS release: a version tag builds the iOS app for iPhones and iPads, signs it for the App Store and uploads it to TestFlight for the internal testers; the certificate, profile and API key exist only as CI secrets
 - Android release: a version tag also builds the app bundle (AAB) for Google Play, with the same version and signed with the same key as the APK, for the manual upload to Google Play's internal testing; it is kept with the release run, not attached to the GitHub release
 - Android: the "Always on" talk mode can be chosen on the phone – it is the third choice of the talk mode switch in the voice view and of Settings → Talk mode. The microphone is then sent all the time without a button, also in the background and with the screen locked, and the voice view shows the microphone level instead of "Hold to talk"; muting or deafening yourself stops it at once. The first start still explains voice activity and push-to-talk only
 - Android and iOS: 13 more languages from the desktop app, 37 in total – Bosnian, Hindi, Icelandic, Japanese, Korean, Norwegian Bokmål, Serbian, Turkish, Ukrainian, Simplified Chinese, Traditional Chinese (Hong Kong and Taiwan) and Klingon; plurals follow each language's own rules, and texts that only the phone app has stay English in them for now
