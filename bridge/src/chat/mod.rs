@@ -10,6 +10,7 @@
 mod api;
 mod content;
 mod images;
+mod typed;
 mod types;
 mod wire;
 

@@ -40,7 +40,8 @@ pub(crate) struct Parsed {
     pub(crate) images: Vec<(String, ImageData)>,
 }
 
-enum Node {
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) enum Node {
     Open(String, Vec<(String, String)>),
     Close(String),
     Text(String),
@@ -80,7 +81,7 @@ impl TokenSink for Collector {
     }
 }
 
-fn tokenize(html: &str) -> Vec<Node> {
+pub(super) fn tokenize(html: &str) -> Vec<Node> {
     let tokenizer = Tokenizer::new(Collector::default(), TokenizerOpts::default());
     let input = BufferQueue::default();
     input.push_back(StrTendril::from_slice(html));
