@@ -11,6 +11,8 @@ Releases are built by GitHub Actions (`.github/workflows/release.yml`). Pushing 
 
 Nothing becomes public until you publish the draft. The iOS release (TestFlight) is not part of this workflow yet.
 
+The same run also makes the **app bundle for Google Play**, `mumcord-mobile-0.1.0.aab` (Google Play accepts only this format, AAB, not APKs). It contains the same app as the APK, with the same version, and is signed with the same release key. It is not attached to the GitHub release; it is kept with the run, see [Upload to Google Play](#upload-to-google-play-manual-for-now).
+
 ## Versions
 
 The tag decides the version; nobody changes it in the code by hand.
@@ -106,8 +108,8 @@ git push origin v0.1.0
 
 Open **Actions** → **Release** and follow the run of the tag (about 30 to 60 minutes). Its jobs:
 
-1. **Build the release APK**: works out the version from the tag, generates the third-party notices first (they are bundled into the APK for About → Third-party licences), builds the release APK (arm64 only, without signing), checks that it is the product (`scripts/check-release-apk.sh`: right app id and version, not debuggable, no debug-only screens or test switches, exactly the generated notices inside), and writes the SBOM and the release notes. It fails when a dependency has a licence that is not allowed (`about.toml`). The release build shrinks the app: R8 removes unused Kotlin code and resources and renames the rest, and the engine library is packaged without its symbols. What turns a crash report back into readable names is kept for 90 days as the run artifact `android-symbols` (the unstripped engine libraries and R8's `mapping.txt`); download it and keep it with your release records if crash reports of that version may come in later.
-2. **Sign with the release key**: the only job that gets the secrets of `android-release`. It signs the APK with APK signature schemes v2 and v3 (`scripts/sign-apk.sh`), checks the signature and writes `SHA256SUMS`.
+1. **Build the release APK**: works out the version from the tag, generates the third-party notices first (they are bundled into the APK for About → Third-party licences), builds the release APK and the app bundle for Google Play (arm64 only, without signing), checks that the APK is the product (`scripts/check-release-apk.sh`: right app id and version, not debuggable, no debug-only screens or test switches, exactly the generated notices inside), checks the app bundle by the same rules (`scripts/check-release-aab.sh`, which uses Google's `bundletool` to turn the bundle into an APK first), and writes the SBOM and the release notes. It fails when a dependency has a licence that is not allowed (`about.toml`). The release build shrinks the app: R8 removes unused Kotlin code and resources and renames the rest, and the engine library is packaged without its symbols. What turns a crash report back into readable names is kept for 90 days as the run artifact `android-symbols` (the unstripped engine libraries and R8's `mapping.txt`); download it and keep it with your release records if crash reports of that version may come in later.
+2. **Sign with the release key**: the only job that gets the secrets of `android-release`. It signs the APK with APK signature schemes v2 and v3 (`scripts/sign-apk.sh`), checks the signature and writes `SHA256SUMS`. It signs the app bundle with the same key (`scripts/sign-aab.sh`, with Java's `jarsigner`) and checks that signature too. The signed bundle is kept for 90 days as the run artifact `play-bundle`; its SHA-256 checksum is shown on the run's summary page.
 3. **Create the draft release**: attaches the files and writes the notes. Running it again for the same tag replaces the files of the draft; a published release is never changed.
 
 ### 4. Check and publish
@@ -121,9 +123,32 @@ Open **Actions** → **Release** and follow the run of the tag (about 30 to 60 m
 
 Rename `## [Unreleased]` in `CHANGELOG.md` to `## [0.1.0] - <date>` and start a new empty `## [Unreleased]` section on top, in a normal pull request.
 
+## Upload to Google Play (manual for now)
+
+The app bundle is uploaded to Google Play by hand, into **internal testing** only (a closed group of testers you invite). The public store release and an automatic upload come later (specification, decision D-14).
+
+### Once, before the very first upload: Play App Signing with our own key
+
+Google Play signs the APKs it gives to phones with an **app signing key**. By default Google makes a new key for that, and then APKs from Google Play and from the GitHub release could not update each other. So Google Play must use **our release key** instead:
+
+1. Play Console → the app → **Setup** → **App signing**.
+2. Choose **Use a different key** → **Export and upload a key from Java keystore**.
+3. Google's PEPK tool encrypts the release key for Google; the product manager does this once on their own computer, with Claude's help, from the offline backup of the key. The key never goes to the repository or CI for this.
+
+Do this before the first upload: the app signing key is fixed with the first upload and cannot simply be changed afterwards. Our release key then also is the **upload key**: Google Play only accepts bundles signed with it, which is what the workflow does.
+
+### Each release
+
+1. In the run of the tag (**Actions** → **Release** → the run), download the artifact **`play-bundle`** at the bottom of the summary page. It is a zip file; inside is `mumcord-mobile-0.1.0.aab`. Optionally compare its SHA-256 checksum with the one on the summary page.
+2. Play Console → the app → **Test and release** → **Internal testing** → **Create new release**.
+3. Under **App bundles**, upload the `.aab` file. Google Play reads the version from it; it must be higher than the last uploaded one, which the tag rules above guarantee.
+4. Enter the release notes (the "What's new" text of `CHANGELOG.md`), **Next**, then save and roll it out to internal testing (it goes only to the internal testers).
+
+The first upload must be done this way by hand in any case: Google Play allows an automatic upload only after the app has a first release in the Play Console. The artifact is kept for 90 days; download it within that time.
+
 ## Test run without the release key
 
-Every pull request that changes the release pipeline (the workflow, its scripts, `about.toml`, the app's build file and R8 rules or the version catalog) runs the same build as a test, and **Actions → Release → Run workflow** starts one by hand. A test run signs with a throwaway key made inside the job, never touches the environment or its secrets, and creates no release. Its files are kept for 14 days as the run artifact `android-dry-run`. Its APK cannot update a real release: its key and version code differ.
+Every pull request that changes the release pipeline (the workflow, its scripts, `about.toml`, the app's build file and R8 rules or the version catalog) runs the same build as a test, and **Actions → Release → Run workflow** starts one by hand. A test run signs with a throwaway key made inside the job, never touches the environment or its secrets, and creates no release. Its files, including the app bundle signed with the throwaway key, are kept for 14 days as the run artifact `android-dry-run`. Its APK cannot update a real release, and Google Play refuses its app bundle: its key and version code differ.
 
 ## Building and checking a release locally
 
@@ -133,13 +158,18 @@ The same scripts work on a developer machine (toolchain from `scripts/setup-andr
 eval "$(scripts/setup-android.sh --env)"
 (cd android && ./gradlew :app:cyclonedxDirectBom -Pmumcord.versionName=0.1.0 -Pmumcord.versionCode=100)
 scripts/generate-notices.sh 0.1.0 android/app/build/reports/cyclonedx-direct/bom.json THIRD_PARTY_NOTICES.txt
-(cd android && ./gradlew assembleRelease -Pmumcord.versionName=0.1.0 -Pmumcord.versionCode=100 \
+(cd android && ./gradlew assembleRelease bundleRelease -Pmumcord.versionName=0.1.0 -Pmumcord.versionCode=100 \
   "-Pmumcord.noticesFile=$PWD/../THIRD_PARTY_NOTICES.txt")
 scripts/check-release-apk.sh android/app/build/outputs/apk/release/app-release-unsigned.apk 0.1.0 100 \
+  android/app/build/outputs/mapping/release/mapping.txt THIRD_PARTY_NOTICES.txt
+BUNDLETOOL_JAR=<path of bundletool-all-1.18.3.jar> scripts/check-release-aab.sh \
+  android/app/build/outputs/bundle/release/app-release.aab 0.1.0 100 \
   android/app/build/outputs/mapping/release/mapping.txt THIRD_PARTY_NOTICES.txt
 scripts/generate-sbom.sh 0.1.0 android/app/build/reports/cyclonedx-direct/bom.json mumcord-mobile-0.1.0-android.cdx.json
 ```
 
 Without `-Pmumcord.noticesFile` the APK carries only the hand-written `THIRD_PARTY_NOTICES` of the repository with a note; `check-release-apk.sh` without its last argument accepts that, the release workflow never does.
 
-`scripts/sign-apk.sh` signs with any key given through its environment variables; never use the release key on a developer machine.
+`bundletool` is Google's tool for app bundles: download the version the workflow pins (step "Download bundletool" in `.github/workflows/release.yml`) from its GitHub releases and check its SHA-256 checksum against the one there.
+
+`scripts/sign-apk.sh` and `scripts/sign-aab.sh` sign with any key given through their environment variables; never use the release key on a developer machine.

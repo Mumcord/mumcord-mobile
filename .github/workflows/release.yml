@@ -3,7 +3,9 @@
 # Android release (RELEASING.md). A pushed tag vX.Y.Z builds the release APK, signs it with the
 # release key of the GitHub environment `android-release`, and creates a draft GitHub release with
 # the APK, SHA256SUMS, the SBOM and the third-party notices. Nothing is public until the draft is
-# published by hand.
+# published by hand. The same build makes the app bundle (AAB) for Google Play, signed with the
+# same key; it is kept as the run artifact play-bundle for the manual upload and is never part of
+# the GitHub release.
 #
 # Pull requests that change the release pipeline, and a manual start, run the same build as a
 # test: signed with a throwaway key made inside the job, kept only as workflow artifacts. That
@@ -19,7 +21,9 @@ on:
       - "scripts/release-notes.sh"
       - "scripts/release-version.sh"
       - "scripts/sign-apk.sh"
+      - "scripts/sign-aab.sh"
       - "scripts/check-release-apk.sh"
+      - "scripts/check-release-aab.sh"
       - "scripts/generate-sbom.sh"
       - "scripts/sbom-merge.py"
       - "scripts/generate-notices.sh"
@@ -163,15 +167,16 @@ jobs:
           scripts/generate-notices.sh "${VERSION_NAME}" android/app/build/reports/cyclonedx-direct/bom.json \
             dist/THIRD_PARTY_NOTICES.txt
 
-      # lintVitalRelease runs with assembleRelease. The APK stays unsigned here: the key only
-      # exists in the signing job.
-      - name: Build the release APK
+      # lintVitalRelease runs with assembleRelease. The APK and the app bundle for Google Play
+      # come from one Gradle run, so they share the R8 run, its map, the native libraries and the
+      # notices. Both stay unsigned here: the key only exists in the signing job.
+      - name: Build the release APK and app bundle
         working-directory: android
         env:
           VERSION_NAME: ${{ steps.version.outputs.name }}
           VERSION_CODE: ${{ steps.version.outputs.code }}
         run: |
-          ./gradlew --console=plain assembleRelease \
+          ./gradlew --console=plain assembleRelease bundleRelease \
             "-Pmumcord.versionName=${VERSION_NAME}" "-Pmumcord.versionCode=${VERSION_CODE}" \
             "-Pmumcord.noticesFile=${GITHUB_WORKSPACE}/dist/THIRD_PARTY_NOTICES.txt"
 
@@ -184,12 +189,34 @@ jobs:
             "${VERSION_NAME}" "${VERSION_CODE}" android/app/build/outputs/mapping/release/mapping.txt \
             dist/THIRD_PARTY_NOTICES.txt
 
+      # Turns the app bundle into an APK for the check below.
+      - name: Download bundletool
+        env:
+          BUNDLETOOL_VERSION: "1.18.3"
+          BUNDLETOOL_SHA256: a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29
+        run: |
+          jar="${RUNNER_TEMP}/bundletool-all-${BUNDLETOOL_VERSION}.jar"
+          curl --fail --location --silent --show-error --output "${jar}" \
+            "https://github.com/google/bundletool/releases/download/${BUNDLETOOL_VERSION}/bundletool-all-${BUNDLETOOL_VERSION}.jar"
+          echo "${BUNDLETOOL_SHA256}  ${jar}" | sha256sum --check --quiet -
+          echo "BUNDLETOOL_JAR=${jar}" >> "$GITHUB_ENV"
+
+      - name: Check that the app bundle is the product
+        env:
+          VERSION_NAME: ${{ steps.version.outputs.name }}
+          VERSION_CODE: ${{ steps.version.outputs.code }}
+        run: |
+          scripts/check-release-aab.sh android/app/build/outputs/bundle/release/app-release.aab \
+            "${VERSION_NAME}" "${VERSION_CODE}" android/app/build/outputs/mapping/release/mapping.txt \
+            dist/THIRD_PARTY_NOTICES.txt
+
       - name: SBOM and release notes
         env:
           VERSION_NAME: ${{ steps.version.outputs.name }}
         run: |
           base="mumcord-mobile-${VERSION_NAME}"
           cp android/app/build/outputs/apk/release/app-release-unsigned.apk "dist/${base}-arm64-unsigned.apk"
+          cp android/app/build/outputs/bundle/release/app-release.aab "dist/${base}-unsigned.aab"
           android_sbom=android/app/build/reports/cyclonedx-direct/bom.json
           scripts/generate-sbom.sh "${VERSION_NAME}" "${android_sbom}" "dist/${base}-android.cdx.json"
           scripts/release-notes.sh "${VERSION_NAME}" "${base}-arm64.apk" "${base}-android.cdx.json" \
@@ -258,7 +285,8 @@ jobs:
             -validity 2 -dname "CN=Mumcord Mobile test run, O=not for release"
           base="mumcord-mobile-${VERSION_NAME}"
           scripts/sign-apk.sh "dist/${base}-arm64-unsigned.apk" "dist/${base}-arm64.apk"
-          rm -f "dist/${base}-arm64-unsigned.apk" "${SIGNING_KEYSTORE}"
+          scripts/sign-aab.sh "dist/${base}-unsigned.aab" "dist/${base}.aab"
+          rm -f "dist/${base}-arm64-unsigned.apk" "dist/${base}-unsigned.aab" "${SIGNING_KEYSTORE}"
           (cd dist && sha256sum -- *.apk *.cdx.json THIRD_PARTY_NOTICES.txt > SHA256SUMS && sha256sum --check SHA256SUMS)
           ls -l dist
 
@@ -320,9 +348,21 @@ jobs:
           printf '%s' "${KEYSTORE_BASE64}" | base64 --decode > "${SIGNING_KEYSTORE}"
           base="mumcord-mobile-${VERSION_NAME}"
           scripts/sign-apk.sh "dist/${base}-arm64-unsigned.apk" "dist/${base}-arm64.apk"
-          rm -f "dist/${base}-arm64-unsigned.apk"
+          # The app bundle goes to its own folder: it is for Google Play, not the GitHub release.
+          mkdir -p play
+          scripts/sign-aab.sh "dist/${base}-unsigned.aab" "play/${base}.aab"
+          rm -f "dist/${base}-arm64-unsigned.apk" "dist/${base}-unsigned.aab"
           (cd dist && sha256sum -- *.apk *.cdx.json THIRD_PARTY_NOTICES.txt > SHA256SUMS && sha256sum --check SHA256SUMS)
-          ls -l dist
+          ls -l dist play
+          {
+            echo "### App bundle for Google Play"
+            echo
+            echo "Run artifact \`play-bundle\`, for the manual upload (RELEASING.md). SHA-256:"
+            echo
+            echo '```'
+            (cd play && sha256sum -- *.aab)
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload the signed release
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -331,6 +371,14 @@ jobs:
           path: dist/
           if-no-files-found: error
           retention-days: 30
+
+      - name: Upload the app bundle for Google Play
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: play-bundle
+          path: play/
+          if-no-files-found: error
+          retention-days: 90
 
   publish:
     name: Create the draft release
