@@ -1,7 +1,7 @@
 # Acceptance criteria and their tests (Android)
 
 This page shows how each acceptance criterion of the specification (`specs/05-mobile-app-specification.md`
-in the Mumcord repository, section 11, AC-5.1 to AC-5.38) is checked on Android. iOS is paused
+in the Mumcord repository, section 11, AC-5.1 to AC-5.38 and AC-5.44) is checked on Android. iOS is paused
 (see `ios-backlog.md`); its half of every criterion is open.
 
 There are four kinds of proof:
@@ -27,7 +27,7 @@ All end-to-end scenarios and instrumented tests run in CI on every push to a pul
 |---|---|
 | End-to-end, some with instrumented tests for a part (AC-5.4's password channel is instrumented only) | 28 |
 | Instrumented or unit tests only | 2 (AC-5.20, AC-5.32) |
-| Automated as far as the emulator allows, the rest manual | 6 (AC-5.8, AC-5.10, AC-5.11, AC-5.12, AC-5.24, AC-5.33) |
+| Automated as far as the emulator allows, the rest manual | 7 (AC-5.8, AC-5.10, AC-5.11, AC-5.12, AC-5.24, AC-5.33, AC-5.44) |
 | Checked elsewhere (release check V10, desktop CI) | 3 (AC-5.34, AC-5.35, AC-5.36) |
 
 ## Criteria
@@ -72,6 +72,7 @@ All end-to-end scenarios and instrumented tests run in CI on every push to a pul
 | AC-5.36 | Desktop regression | The desktop build and its end-to-end tests in the Mumcord repository's CI |
 | AC-5.37 | Local network permission: explanation, system prompt, error with the way to settings | End-to-end `LocalNetworkFlowTest`; instrumented `AppFlowTest` |
 | AC-5.38 | Public servers from a local list: filters, ping, add, refresh keeps the list | End-to-end `PublicServersFlowTest` (the list is served inside the emulator, never the real list service); instrumented `PublicServersUiFlowTest` |
+| AC-5.44 | "Always on": chosen in the voice view, heard and shown as talking without touching the phone, also locked; mute stops it; no "Hold to talk" button | End-to-end `BackgroundVoiceFlowTest.withAlwaysOnChosenInTheVoiceViewThePhoneIsHeardWithoutAButtonAlsoWhileLockedAndAMuteStopsIt` (the phone starts in push-to-talk and is not heard; from the tap on "Always on" the second person hears it with nothing held, the hold button is gone, a silent microphone still shows the user talking, a mute stops the microphone, and the second person hears it for the whole minute the screen is locked). That other people see the user talking, also with a silent microphone, and no longer after a mute: the bridge's `live_voice.rs` against the local test server. Instrumented `VoiceUiFlowTest`, `SettingsUiFlowTest` (third choice of the switch and of the settings sheet, the voice bar); unit `VoiceControllerTest`, `SettingsUiTest`. Manual: locked for longer, the desktop's talking ring and the phone's microphone indicator on a real phone |
 | AC-5.45 | Edit and delete own messages; changes of others arrive in place; no action on messages of others; no "Edit" after 24 hours | End-to-end `ChatFlowTest` (the phone edits and deletes an own message and `e2e/chat-peer`, the desktop's engine on the host, must receive both; it then writes, edits and deletes a message of its own, which must change in place on the phone; a message of the second person offers neither action; with the debug build's `TestSettings.editWindowMs` the 24 hours are 1 ms and "Edit" is gone). Bridge test `live_chat` against the test server (channel and private chat, both directions, the reply that still finds its edited original). Instrumented `ChatUiFlowTest`; unit `ChatControllerTest`, `ChatStateTest`, `MessageNotificationCenterTest`. Not measured: "within a second"; the tests only wait for the change. Manual: the same against the desktop app, and an edit made while the connection is away |
 
 ## iOS so far
