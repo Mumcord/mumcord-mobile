@@ -3,14 +3,22 @@
 # Builds the Rust bridge and the app for iOS once, then runs the unit and UI tests in parallel
 # jobs, one per test group. The groups live in scripts/build-ios.sh (group_tests); the job
 # "iOS" at the end is the one name for branch protection.
+#
+# What runs depends on what a pull request changes (job "Changes"): the translations and the
+# test server script only need the checks of the job "Test groups"; everything else this
+# workflow starts for needs the build and the tests. Anything else (docs, store graphics,
+# Android, release scripts) does not start this workflow.
 name: CI iOS
 
 on:
   pull_request:
+    # Keep in step with the patterns of the job "Changes".
     paths: &ios-paths
       - "ios/**"
-      - "design/**"
       - "bridge/**"
+      - "design/tokens.json"
+      - "design/icons.json"
+      - "design/fonts/**"
       - "i18n/**"
       - "Cargo.toml"
       - "Cargo.lock"
@@ -22,18 +30,23 @@ on:
       - "scripts/test_translations.py"
       - "scripts/testenv.sh"
       - ".github/workflows/ci-ios.yml"
+  # main gets a complete run of every commit. A push to feat/first-version only builds: it saves
+  # the caches every pull request into it starts from (see "Caches" below), and its pull request
+  # into main runs the tests.
   push:
-    branches: [main]
+    branches: [main, feat/first-version]
     paths: *ios-paths
 
 permissions:
   contents: read
 
-# One group per commit: every pushed commit gets a complete run of its own. A later push
-# neither cancels a run that is in progress nor waits behind it.
+# A newer commit of a pull request cancels the run of the commit before it: that result is out
+# of date, and the run would hold macOS runners (five at a time for the whole organisation) that
+# the new one needs. Pushes (main, feat/first-version) are never cancelled: each of their
+# commits gets a complete run of its own.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.head.sha || github.sha }}
-  cancel-in-progress: false
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # Naming the shell turns on `pipefail`: without it a failing build piped into `tee` passes.
 defaults:
@@ -42,11 +55,62 @@ defaults:
 
 env:
   CARGO_TERM_COLOR: always
+  # Caches: only pushes save them; pull requests restore them. A cache saved by a pull request is
+  # visible to that pull request alone, and the repository's 10 GB hold about one full set, so
+  # caches saved by pull requests pushed out the shared ones and the next build started cold
+  # (28 instead of 8 minutes, nearly all of it the Rust bridge).
+  SAVE_CACHES: ${{ github.event_name == 'push' }}
   # No IOS_SIMULATOR: scripts/build-ios.sh takes "iPhone 17" when the runner has it and another
   # available iPhone simulator when not; a fixed name would fail on a runner without it. The test
   # group "tablet" runs on an iPad simulator, which the script picks (or creates) the same way.
 
 jobs:
+  changes:
+    name: Changes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      build: ${{ steps.classify.outputs.build }}
+      test: ${{ steps.classify.outputs.test }}
+    steps:
+      - name: Choose the jobs from the changed files
+        id: classify
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          build=false test=false
+          if [[ "${GITHUB_EVENT_NAME}" != pull_request ]]; then
+            build=true test=true
+            # A push to feat/first-version only refreshes the caches.
+            [[ "${GITHUB_REF}" != refs/heads/feat/first-version ]] || test=false
+          else
+            # Old and new names of every changed file. The list ends at 3000 files; a change
+            # that large is checked in full.
+            files="$(gh api --paginate "repos/${GITHUB_REPOSITORY}/pulls/${PR}/files" \
+              --jq '.[] | .filename, (.previous_filename // empty)')"
+            (($(wc -l <<<"${files}") < 3000)) || build=true
+            while IFS= read -r file; do
+              case "${file}" in
+                ios/* | bridge/* | design/tokens.json | design/icons.json | design/fonts/* \
+                  | Cargo.toml | Cargo.lock | engine.lock.toml | rust-toolchain.toml \
+                  | scripts/build-ios.sh | scripts/build-codecs.sh | .github/workflows/ci-ios.yml)
+                  build=true ;;
+                # The translations and the test server script: checked by "Test groups" alone.
+                # Anything else is not used by this workflow.
+                *) ;;
+              esac
+            done <<<"${files}"
+            test="${build}"
+          fi
+          {
+            echo "build=${build}"
+            echo "test=${test}"
+          } | tee -a "$GITHUB_OUTPUT"
+
   # Fails at once when a UI test class belongs to no group or the translated texts are out of
   # date, and hands the groups to the matrix.
   groups:
@@ -72,14 +136,23 @@ jobs:
       - id: list
         run: echo "matrix=$(scripts/build-ios.sh --list-groups)" >> "$GITHUB_OUTPUT"
 
+  # Starts with "Test groups", not after it: scripts/build-ios.sh checks the groups itself.
   build:
     name: Build for testing
-    needs: groups
+    needs: changes
+    if: needs.changes.outputs.build == 'true'
     # A fixed image instead of macos-latest: the Xcode version decides which simulators exist.
     runs-on: macos-26
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The screenshots in docs/images are most of the repository; no build reads them.
+          sparse-checkout: |
+            /*
+            !/docs/images/
+          sparse-checkout-cone-mode: false
+          filter: blob:none
 
       - name: Install build tools
         run: brew install xcodegen cmake meson ninja
@@ -92,6 +165,8 @@ jobs:
         run: rustup toolchain install
 
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ env.SAVE_CACHES == 'true' }}
 
       # The video codecs of device and simulator, built once per codec version, build script and
       # Xcode; scripts/build-ios.sh calls scripts/build-codecs.sh, which keeps a current build.
@@ -99,14 +174,25 @@ jobs:
         id: codecs
         run: echo "id=$(scripts/build-codecs.sh --id aarch64-apple-ios)" >> "$GITHUB_OUTPUT"
 
-      - name: Cache the video codecs
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - name: Restore the video codecs
+        id: codecs-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .codecs
           key: codecs-ios-${{ steps.codecs.outputs.id }}
 
+      # No cache for Xcode's DerivedData: a fresh checkout gives every source file a new date,
+      # so Xcode compiles everything again anyway (about two minutes). The project has no Swift
+      # packages to cache.
       - name: Build the app and its tests
         run: scripts/build-ios.sh --build-for-testing 2>&1 | tee "$RUNNER_TEMP/build-ios.log"
+
+      - name: Save the video codecs
+        if: env.SAVE_CACHES == 'true' && steps.codecs-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .codecs
+          key: codecs-ios-${{ steps.codecs.outputs.id }}
 
       # One archive instead of thousands of files: the artifact upload is much faster, and the
       # symbolic links inside the frameworks survive.
@@ -132,17 +218,27 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+  # Fifteen groups of about nine minutes of tests. The organisation runs five macOS jobs at a
+  # time, so they run in about three rounds; fewer, longer groups would end about as late (the
+  # same test minutes over the same five runners) but hold a failure back longer and make a
+  # rerun of a failed group cost more.
   test:
     name: Test ${{ matrix.group }}
-    needs: [groups, build]
+    needs: [changes, groups, build]
+    if: needs.changes.outputs.test == 'true'
     runs-on: macos-26
-    timeout-minutes: 45
+    # About 15 minutes; the rest is room for a slow runner.
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
         group: ${{ fromJSON(needs.groups.outputs.matrix) }}
     steps:
+      # Running the tests needs scripts/build-ios.sh and the test products, nothing else.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: scripts
+          filter: blob:none
 
       - name: Download the test products
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
@@ -207,11 +303,12 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
-  # The one name for branch protection: green only when every part is.
+  # The one name for branch protection. Green when every part passed or was not needed for this
+  # change; red when a part failed or was cancelled.
   ios:
     name: iOS
-    if: always()
-    needs: [groups, build, test]
+    if: ${{ !cancelled() }}
+    needs: [changes, groups, build, test]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -221,12 +318,12 @@ jobs:
         run: |
           echo "Results: $RESULTS"
           for result in $RESULTS; do
-            [[ "$result" == success ]] || exit 1
+            [[ "$result" == success || "$result" == skipped ]] || exit 1
           done
 
       # All screenshots in one artifact, as before the split.
       - name: Collect the screenshots
-        if: always()
+        if: ${{ !cancelled() && needs.test.result != 'skipped' }}
         continue-on-error: true
         uses: actions/upload-artifact/merge@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
