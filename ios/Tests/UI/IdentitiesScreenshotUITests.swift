@@ -27,7 +27,7 @@ final class IdentitiesScreenshotUITests: XCTestCase {
         "details-default": Shot(options: "servers", preset: "details-default", ready: { app in app.element("identity-export") }),
         "create": Shot(options: "plain", preset: "create", ready: { app in app.element("identity-create-confirm") }),
         "import-password": Shot(options: "plain", preset: "import", ready: { app in app.element("identity-import-confirm") }),
-        "import-wrong-password": Shot(options: "file-password", preset: "import-wrong", ready: { app in app.element(containing: "The password is wrong") }),
+        "import-wrong-password": Shot(options: "file-password", preset: "import-wrong", ready: { app in app.element(containing: "Wrong password") }),
         "export": Shot(options: "plain", preset: "export", ready: { app in app.element("identity-export-confirm") }),
         "delete": Shot(options: "servers,two-identities", preset: "delete", ready: { app in app.element("identity-delete-confirm") }),
         "scan-camera-explain": Shot(options: "camera-ask", taps: ["server-scan"], ready: { app in app.element("camera-continue") }),

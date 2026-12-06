@@ -59,7 +59,7 @@ final class IdentitiesFlowUITests: XCTestCase {
         let password = app.input("Password of the file")
         typeText("wrong", into: password)
         tapWhenReady(app.element("identity-import-confirm"))
-        expectAppears(app.element(containing: "The password is wrong"))
+        expectAppears(app.element(containing: "Wrong password"))
         typeText("secret", into: app.input("Password of the file"))
         tapWhenReady(app.element("identity-import-confirm"))
         expectAppears(app.row("identity-card", containing: "Imported"))
