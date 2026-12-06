@@ -3,9 +3,9 @@
 #
 # Checks that an iOS release build is the product and nothing else (RELEASING.md, "iOS release"):
 #
-#   scripts/check-release-ios.sh <Mumcord.xcarchive> <version> <build number>
+#   scripts/check-release-ios.sh <Mumcord.xcarchive> <version> <build number> [<notices>]
 #       the unsigned archive of `scripts/build-ios.sh --archive`
-#   scripts/check-release-ios.sh <Mumcord.ipa> <version> <build number> <team id> <profile UUID>
+#   scripts/check-release-ios.sh <Mumcord.ipa> <version> <build number> <team id> <profile UUID> [<notices>]
 #       the signed export of scripts/export-ios.sh, as it goes to TestFlight
 #
 # Both:
@@ -14,6 +14,9 @@
 # - every program and library inside for arm64 iPhones and iPads only: no simulator code
 # - none of the debug-only code (ios/Mumcord/Debug, the fake engine and its launch switches)
 # - no test bundles and no app extensions
+# - the generated third-party notices for About -> Third-party licences (THIRD_PARTY_NOTICES.txt
+#   in the app, from `scripts/generate-notices.sh --ios`), not the hand-written part that every
+#   other build carries; with <notices>, exactly that file. The release workflow always passes it
 # The .ipa also:
 # - signed by an "Apple Distribution" certificate of the team, and the signature verifies
 # - with the App Store profile of that UUID embedded, which has not expired
@@ -30,20 +33,22 @@ die() {
 }
 ok() { printf 'ok: %s\n' "$*"; }
 
-usage="usage: check-release-ios.sh <Mumcord.xcarchive> <version> <build number> | <Mumcord.ipa> <version> <build number> <team id> <profile UUID>"
-[[ $# -eq 3 || $# -eq 5 ]] || die "${usage}"
-input="$1" version="$2" build_number="$3" team="${4:-}" profile_uuid="${5:-}"
+usage="usage: check-release-ios.sh <Mumcord.xcarchive> <version> <build number> [<notices>] | <Mumcord.ipa> <version> <build number> <team id> <profile UUID> [<notices>]"
+[[ $# -ge 3 && $# -le 6 ]] || die "${usage}"
+input="$1" version="$2" build_number="$3"
 
 tmp="$(mktemp -d)"
 trap 'rm -rf "${tmp}"' EXIT
 
 case "${input}" in
   *.xcarchive)
-    [[ $# -eq 3 ]] || die "${usage}"
+    [[ $# -le 4 ]] || die "${usage}"
+    notices="${4:-}"
     app="${input}/Products/Applications/Mumcord.app"
     signed=false ;;
   *.ipa)
-    [[ $# -eq 5 ]] || die "${usage}"
+    [[ $# -ge 5 ]] || die "${usage}"
+    team="$4" profile_uuid="$5" notices="${6:-}"
     [[ -f "${input}" ]] || die "${input} does not exist"
     ditto -x -k "${input}" "${tmp}/ipa"
     app="${tmp}/ipa/Payload/Mumcord.app"
@@ -99,6 +104,19 @@ for marker in mumcordFakeEngine FakeEngine mumcordSetupDone; do
   fi
 done
 ok "no debug-only code"
+
+# The generated notices have the Rust crates of the bridge for iOS and no note of a development
+# build (ios/project.yml, phase "Bundle third-party notices").
+bundled="${app}/THIRD_PARTY_NOTICES.txt"
+[[ -s "${bundled}" ]] || die "the app has no third-party notices (THIRD_PARTY_NOTICES.txt) or they are empty"
+if grep -q -F '(development build)' "${bundled}" ||
+  ! grep -q -F 'RUST CRATES (compiled into the bridge framework, MumcordBridge.framework)' "${bundled}"; then
+  die "the app carries only the hand-written notices; build it with MUMCORD_NOTICES_FILE from 'scripts/generate-notices.sh --ios'"
+fi
+if [[ -n "${notices}" ]]; then
+  cmp -s "${notices}" "${bundled}" || die "the notices in the app are not the generated ${notices}"
+fi
+ok "generated third-party notices ($(grep -c -E '^  [^ ]+ [0-9]' "${bundled}") crates and libraries named)"
 
 encryption="$(value "${app}/Info.plist" ITSAppUsesNonExemptEncryption || echo "not set")"
 # The app declares itself exempt (RELEASING.md, "Export compliance"); without the entry every
