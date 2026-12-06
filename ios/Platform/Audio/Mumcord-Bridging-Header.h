@@ -7,3 +7,5 @@
 #include "../../../bridge/include/mumcord_video.h"
 /* The pictures of the shared camera (Platform/Camera). */
 #include "../../../bridge/include/mumcord_camera.h"
+/* Swift runtime failures as crash reports (Platform/Crash). */
+#include "../Crash/CrashTrap.h"

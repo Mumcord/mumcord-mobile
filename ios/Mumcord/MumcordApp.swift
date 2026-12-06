@@ -17,6 +17,8 @@ struct MumcordApp: App {
     #endif
 
     init() {
+        // First, so that a crash while anything else starts is saved too.
+        CrashReporting.install(log: AppLog.write)
         MumcordFonts.register()
         #if DEBUG
         // Debug builds can be started on a screen of the design system (see DesignDebugLaunch)

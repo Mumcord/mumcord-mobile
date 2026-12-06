@@ -143,6 +143,10 @@ targets:
       - path: Tests/Unit
     dependencies:
       - target: Mumcord
+    settings:
+      base:
+        # The C functions of the app that the tests call directly (the crash trap's writer).
+        SWIFT_OBJC_BRIDGING_HEADER: Tests/Unit/MumcordTests-Bridging-Header.h
 
   MumcordUITests:
     type: bundle.ui-testing
