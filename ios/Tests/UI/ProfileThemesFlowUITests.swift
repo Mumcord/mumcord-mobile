@@ -17,6 +17,7 @@ final class ProfileThemesFlowUITests: XCTestCase {
 
     override func tearDown() {
         if let phoneBefore { XCUIDevice.shared.appearance = phoneBefore }
+        probePhoneAppearance("after \(name)")
         super.tearDown()
     }
 
@@ -95,9 +96,14 @@ final class ProfileThemesFlowUITests: XCTestCase {
             XCUIDevice.shared.appearance = dark ? .light : .dark
             XCUIDevice.shared.appearance = dark ? .dark : .light
             let second = screenBecomes(dark: dark)
+            let host = probeHostAppearance(wanted)
+            let hostWorked = screenBecomes(dark: dark)
+            let toggle = hostWorked ? "not tried" : probeDeveloperToggle(in: settings)
+            let toggleWorked = hostWorked ? false : screenBecomes(dark: dark)
             settings.terminate()
             outcome = "the simulator did not switch to \(wanted) (Settings is not; XCUIDevice reports appearance \(reported))"
                 + (second ? "; asked a second time, it did" : "; asked a second time, it still did not")
+                + "; host: \(host), \(wanted) after it: \(hostWorked); Developer toggle: \(toggle), \(wanted) after it: \(toggleWorked)"
         }
         XCTFail(outcome, file: file, line: line)
     }
@@ -129,6 +135,8 @@ final class ProfileThemesFlowUITests: XCTestCase {
             check(ScreenColour(r: Int(bytes[index]), g: Int(bytes[index + 1]), b: Int(bytes[index + 2])))
         }
     }
+
+    func testAAAAppearanceProbe() { probePhoneAppearance("start of ProfileThemesFlow") }
 
     // MARK: Profile
 
