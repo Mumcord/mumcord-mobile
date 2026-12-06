@@ -48,6 +48,8 @@
 # Usage: e2e/run.sh [extra arguments for "am instrument"]
 #   e2e/run.sh                              run everything
 #   E2E_SCENARIO=LocalNetwork e2e/run.sh    run only the scenarios whose test name contains this
+#   E2E_SHARD=2/3 e2e/run.sh                run only the second of three equal shares of them
+#   E2E_LIST=1 E2E_SHARD=2/3 e2e/run.sh     print the scenarios that would run, and nothing else
 #
 # Needs the toolchain of scripts/setup-android.sh and its environment
 # (eval "$(scripts/setup-android.sh --env)"), KVM, cargo, and what scripts/testenv.sh needs.
@@ -55,6 +57,15 @@
 # Environment:
 #   MUMCORD_PORT_BASE     host port of the test server (default 64838)
 #   E2E_SCENARIO          run only the scenarios whose test name contains this text
+#   E2E_SHARD             <k>/<n>: run only the k-th of n shares of the scenarios (default 1/1, all
+#                         of them), so that n machines can run them in parallel. The scenarios
+#                         are dealt out in turn, in their order below; the history scenario stays
+#                         with the chat scenario it continues, and every share has its own test
+#                         server, so the ban scenario stays the last one of its share
+#   E2E_LIST              set to 1 to print the scenarios that would run and stop
+#   E2E_BUILD             "yes" (default) builds the app, the tests and the other people first;
+#                         "only" builds them and stops; "skip" uses them as an earlier
+#                         E2E_BUILD=only left them (CI builds once and hands them to every share)
 #   E2E_AVD               emulator device to start (default mumcord-test)
 #   E2E_BOOT_TIMEOUT      seconds the emulator may take to boot (default 300)
 #   E2E_TEST_TIMEOUT      seconds one scenario may take (default 600; the longest keeps the
@@ -244,11 +255,56 @@ die() {
   exit 1
 }
 
+SHARD="${E2E_SHARD:-1/1}"
+[[ "${SHARD}" =~ ^([1-9][0-9]*)/([1-9][0-9]*)$ ]] && ((BASH_REMATCH[1] <= BASH_REMATCH[2])) \
+  || die "E2E_SHARD must be <k>/<n> with k from 1 to n, not '${SHARD}'"
+SHARD_INDEX="${BASH_REMATCH[1]}"
+SHARD_COUNT="${BASH_REMATCH[2]}"
+BUILD="${E2E_BUILD:-yes}"
+[[ "${BUILD}" =~ ^(yes|only|skip)$ ]] || die "E2E_BUILD must be yes, only or skip, not '${BUILD}'"
+
+# Prints the scenarios of this run, one per line: those of its share (E2E_SHARD) whose test name
+# contains E2E_SCENARIO, in their order.
+selected_scenarios() {
+  local scenario permission microphone peer test turn=-1
+  for scenario in "${SCENARIOS[@]}"; do
+    read -r permission microphone peer test <<<"${scenario}"
+    # The history scenario goes on with the app data the chat scenario before it left.
+    [[ "${peer}" == "chat-restart" ]] || turn=$((turn + 1))
+    ((turn % SHARD_COUNT == SHARD_INDEX - 1)) || continue
+    [[ "${test}" == *"${E2E_SCENARIO:-}"* ]] || continue
+    printf '%s\n' "${scenario}"
+  done
+}
+
+# Read into an array first: a scenario's commands (adb shell) would read the rest of a list
+# given on standard input.
+selected=()
+while IFS= read -r scenario; do selected+=("${scenario}"); done < <(selected_scenarios)
+((${#selected[@]} > 0)) || die "no scenario matches E2E_SCENARIO=${E2E_SCENARIO:-} in the share ${SHARD}"
+if [[ "${E2E_LIST:-}" == 1 ]]; then
+  printf '%s\n' "${selected[@]##* }"
+  exit 0
+fi
+
+# The stream, tablet and camera scenarios need the sharer, e2e/stream-peer built with libvpx.
+needs_sharer() {
+  local scenario
+  for scenario in "${selected[@]}"; do
+    case "${scenario##* }" in
+      *.StreamFlowTest | *.CameraFlowTest | *.TabletFlowTest) return 0 ;;
+    esac
+  done
+  return 1
+}
+
 [[ -d "${ANDROID_HOME:-}" && -d "${JAVA_HOME:-}" ]] \
   || die 'ANDROID_HOME or JAVA_HOME is not set; run: eval "$(scripts/setup-android.sh --env)"'
 ADB="${ANDROID_HOME}/platform-tools/adb"
 EMULATOR="${ANDROID_HOME}/emulator/emulator"
-[[ -x "${ADB}" && -x "${EMULATOR}" ]] || die "adb or the emulator is missing; run scripts/setup-android.sh"
+# Building alone needs neither adb nor the emulator.
+[[ "${BUILD}" == only || (-x "${ADB}" && -x "${EMULATOR}") ]] \
+  || die "adb or the emulator is missing; run scripts/setup-android.sh"
 
 serial=""
 emulator_pid=""
@@ -752,6 +808,39 @@ start_emulator() {
   done
 }
 
+# Builds the app, the tests and the other people of the scenarios.
+build_all() {
+  step "building the app and the tests"
+  (cd "${REPO_ROOT}/android" && ./gradlew --console=plain --quiet :app:assembleDebug :e2e:assembleDebug)
+  (cd "${REPO_ROOT}" && cargo build --locked --quiet --package mumcord-voice-peer --package mumcord-chat-peer \
+    --package mumcord-transfer-maker)
+  # The sharer encodes VP9 on this machine, so it is built on its own with libvpx (a build
+  # together with the others would give them its codec and test features too).
+  if needs_sharer; then
+    pkg-config --exists vpx 2>/dev/null || die "libvpx is missing for the stream and camera scenarios (Debian: libvpx-dev, Arch: libvpx)"
+    (cd "${REPO_ROOT}" && cargo build --locked --quiet --package mumcord-stream-peer --features sharer)
+  fi
+}
+
+# Fails unless everything the scenarios of this run need is built.
+check_built() {
+  [[ -f "${APP_APK}" ]] || die "the app was not built at ${APP_APK}"
+  [[ -f "${TEST_APK}" ]] || die "the tests were not built at ${TEST_APK}"
+  [[ -x "${PEER_BINARY}" ]] || die "the second person's program was not built at ${PEER_BINARY}"
+  [[ -x "${CHAT_PEER_BINARY}" ]] || die "the chat person's program was not built at ${CHAT_PEER_BINARY}"
+  [[ -x "${TRANSFER_MAKER_BINARY}" ]] || die "the transfer maker was not built at ${TRANSFER_MAKER_BINARY}"
+  if needs_sharer; then
+    [[ -x "${STREAM_PEER_BINARY}" ]] || die "the sharer was not built at ${STREAM_PEER_BINARY}"
+  fi
+}
+
+if [[ "${BUILD}" == only ]]; then
+  build_all
+  check_built
+  step "built; E2E_BUILD=skip runs the scenarios with what was built"
+  exit 0
+fi
+
 mkdir -p "${OUT_DIR}"
 rm -f "${OUT_DIR}/instrument.txt" "${OUT_DIR}/logcat.txt" "${OUT_DIR}/emulator.log" \
   "${OUT_DIR}"/voice-*.log "${OUT_DIR}"/hung-screen.* "${CHAT_PEER_LOG}" "${RAW_CHAT_LOG}" "${IDENTITY_WATCH_LOG}" \
@@ -763,21 +852,12 @@ if [[ -n "${EVIDENCE_DIR}" ]]; then
   load_pid=$!
 fi
 
-step "building the app and the tests"
-(cd "${REPO_ROOT}/android" && ./gradlew --console=plain --quiet :app:assembleDebug :e2e:assembleDebug)
-(cd "${REPO_ROOT}" && cargo build --locked --quiet --package mumcord-voice-peer --package mumcord-chat-peer \
-  --package mumcord-transfer-maker)
-[[ -x "${PEER_BINARY}" ]] || die "the second person's program was not built at ${PEER_BINARY}"
-[[ -x "${CHAT_PEER_BINARY}" ]] || die "the chat person's program was not built at ${CHAT_PEER_BINARY}"
-[[ -x "${TRANSFER_MAKER_BINARY}" ]] || die "the transfer maker was not built at ${TRANSFER_MAKER_BINARY}"
-# The sharer encodes VP9 on this machine, so it is built on its own with libvpx (a build
-# together with the others would give them its codec and test features too).
-if [[ "${E2E_SCENARIO:-}" == "" || "${TEST_PACKAGE}.StreamFlowTest" == *"${E2E_SCENARIO}"* \
-  || "${TEST_PACKAGE}.CameraFlowTest" == *"${E2E_SCENARIO}"* || "${TEST_PACKAGE}.TabletFlowTest" == *"${E2E_SCENARIO}"* ]]; then
-  pkg-config --exists vpx 2>/dev/null || die "libvpx is missing for the stream and camera scenarios (Debian: libvpx-dev, Arch: libvpx)"
-  (cd "${REPO_ROOT}" && cargo build --locked --quiet --package mumcord-stream-peer --features sharer)
-  [[ -x "${STREAM_PEER_BINARY}" ]] || die "the sharer was not built at ${STREAM_PEER_BINARY}"
+if [[ "${BUILD}" == yes ]]; then
+  build_all
+else
+  step "using the app, the tests and the other people built before"
 fi
+check_built
 command -v python3 >/dev/null 2>&1 || die "python3 is required for the raw chat message and the identity watcher"
 
 step "starting the test server on port ${MUMCORD_PORT_BASE}"
@@ -968,9 +1048,8 @@ write_summary() {
 }
 
 scenarios_run=0
-for scenario in "${SCENARIOS[@]}"; do
+for scenario in "${selected[@]}"; do
   read -r permission microphone peer test <<<"${scenario}"
-  [[ "${test}" == *"${E2E_SCENARIO:-}"* ]] || continue
   name="${test##*.}"
   # As run_scenario names them; also read here, to keep them from a failed attempt and to show
   # their end after a failure.
@@ -1003,6 +1082,5 @@ for scenario in "${SCENARIOS[@]}"; do
   fi
   scenarios_run=$((scenarios_run + 1))
 done
-((scenarios_run > 0)) || die "no scenario matches E2E_SCENARIO=${E2E_SCENARIO:-}"
 ((retried == 0)) || step "PASSED with ${retried} retried scenario(s), see e2e/build/summary.md"
 step "PASSED"
