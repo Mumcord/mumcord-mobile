@@ -10,8 +10,8 @@ final class ChatFlowUITests: XCTestCase {
     }
 
     /// Connects to Nordlicht and opens the Chat tab.
-    private func openChat(_ options: String, tab: String = "Chat") -> XCUIApplication {
-        let app = launchApp("servers," + options)
+    private func openChat(_ options: String, tab: String = "Chat", arguments: [String] = []) -> XCUIApplication {
+        let app = launchApp("servers," + options, arguments: arguments)
         tapWhenReady(app.element("Connect to Nordlicht"))
         expectAppears(app.row("channel-row", containing: "Lobby"))
         tapWhenReady(app.element(tab))
@@ -55,16 +55,132 @@ final class ChatFlowUITests: XCTestCase {
         keepScreenshot(of: app, named: "ios-chat-literal-text-dark")
     }
 
-    func testHoldingAMessageStartsAReplyWhichCanBeGivenUp() {
+    /// Holds the line of text of a message (the lower half of its row).
+    private func hold(_ row: XCUIElement) {
+        row.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75)).press(forDuration: 1.2)
+    }
+
+    /// The "more" button of the message whose text is `text`: the button over the top end of
+    /// its row.
+    private func more(_ app: XCUIApplication, of text: String) -> XCUIElement {
+        let row = message(app, text)
+        expectAppears(row)
+        let buttons = app.buttons.matching(identifier: "Message actions").allElementsBoundByIndex
+        let match = buttons.first { abs($0.frame.midY - row.frame.minY) < 30 }
+        return match ?? app.buttons["Message actions"].firstMatch
+    }
+
+    func testTheActionsOfAMessageStartAReplyWhichCanBeGivenUp() {
         let app = openChat("chat")
         let anna = message(app, "Evening all! Ready for tonight's session?")
         expectAppears(anna)
-        // The lower half of the row is the line of text.
-        anna.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75)).press(forDuration: 1.2)
+        // Holding the message opens its actions.
+        hold(anna)
+        expectAppears(app.element("message-action-reply"))
+        expectAppears(app.element(containing: "Message from Anna"))
+        // A message of somebody else offers neither "Edit" nor "Delete".
+        XCTAssertFalse(app.element("message-action-edit").exists)
+        XCTAssertFalse(app.element("message-action-delete").exists)
+        tapWhenReady(app.element("message-action-reply"))
         // The reply bar; the words alone are also part of Lea's answer further down.
         expectAppears(app.element("Cancel reply"))
         tapWhenReady(app.element("Cancel reply"))
         expectGone(app.element("Cancel reply"))
+
+        // The button at the end of the message does the same without holding.
+        tapWhenReady(more(app, of: "Evening all! Ready for tonight's session?"))
+        tapWhenReady(app.element("message-action-reply"))
+        expectAppears(app.element("Cancel reply"))
+    }
+
+    /// Sends `text` as the user; it can be edited for the next 24 hours.
+    private func sendOwn(_ app: XCUIApplication, _ text: String) {
+        typeText(text, into: input(app))
+        tapWhenReady(app.element("chat-send"))
+        expectAppears(message(app, text))
+        expectGone(app.element("chat-pending"))
+    }
+
+    private func fieldValue(_ app: XCUIApplication) -> String {
+        (input(app).value as? String) ?? ""
+    }
+
+    private func expectField(_ app: XCUIApplication, _ text: String, file: StaticString = #filePath, line: UInt = #line) {
+        let shows = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", text), object: input(app))
+        XCTAssertEqual(XCTWaiter().wait(for: [shows], timeout: 10), .completed, "the field shows \(fieldValue(app))", file: file, line: line)
+    }
+
+    func testAnOwnMessageIsEditedInTheMessageFieldAndThenShowsEdited() {
+        let app = openChat("plain")
+        sendOwn(app, "the crahs")
+        typeText("typed before", into: input(app))
+        tapWhenReady(more(app, of: "the crahs"))
+        tapWhenReady(app.element("message-action-edit"))
+        expectAppears(app.element("chat-edit-bar"))
+        expectAppears(app.element(containing: "Editing message"))
+        expectField(app, "the crahs")
+        // Pictures cannot be added by editing, and nothing is sent as a new message.
+        XCTAssertFalse(app.element("chat-add-image").exists)
+        XCTAssertFalse(app.element("chat-send").exists)
+
+        // "Cancel" leaves the message as it was and brings back what was typed before.
+        tapWhenReady(app.element("chat-edit-cancel"))
+        expectGone(app.element("chat-edit-bar"))
+        expectField(app, "typed before")
+        XCTAssertFalse(message(app, "(edited)").exists)
+
+        tapWhenReady(more(app, of: "the crahs"))
+        tapWhenReady(app.element("message-action-edit"))
+        expectAppears(app.element("chat-edit-bar"))
+        replaceText(in: input(app), with: "the crash")
+        tapWhenReady(app.element("chat-edit-save"))
+        expectGone(app.element("chat-edit-bar"))
+        expectAppears(message(app, "the crash, (edited)"))
+        XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "chat-message").count, 1, "still one message")
+        expectField(app, "typed before")
+    }
+
+    func testAnOwnMessageIsDeletedAfterTheQuestionAndLeavesMessageDeleted() {
+        let app = openChat("plain")
+        sendOwn(app, "wrong channel, sorry")
+        tapWhenReady(more(app, of: "wrong channel, sorry"))
+        tapWhenReady(app.element("message-action-delete"))
+        expectAppears(app.element(containing: "Delete this message?"))
+        expectAppears(app.element(containing: "It will be removed for everyone who uses Mumcord."))
+        // "Cancel" changes nothing.
+        tapWhenReady(app.element("message-delete-cancel"))
+        expectGone(app.element("message-delete-confirm"))
+        expectAppears(message(app, "wrong channel, sorry"))
+
+        hold(message(app, "wrong channel, sorry"))
+        tapWhenReady(app.element("message-action-delete"))
+        tapWhenReady(app.element("message-delete-confirm"))
+        expectAppears(message(app, "Message deleted"))
+        XCTAssertFalse(message(app, "wrong channel, sorry").exists)
+        // The placeholder keeps the place of the message and offers nothing.
+        hold(message(app, "Message deleted"))
+        XCTAssertFalse(app.element("message-action-reply").waitForExistence(timeout: 2))
+        XCTAssertFalse(app.buttons["Message actions"].exists)
+    }
+
+    func testAMessageSomebodyElseEditsOrDeletesChangesInPlace() {
+        let app = openChat("chat,chat-changes-live")
+        let messages = app.descendants(matching: .any).matching(identifier: "chat-message")
+        expectAppears(message(app, "Evening all! Ready for tonight's game?, (edited)"))
+        XCTAssertFalse(message(app, "tonight's session").exists)
+        let count = messages.count
+        expectAppears(message(app, "Message deleted"))
+        XCTAssertFalse(message(app, "tonight's game").exists)
+        XCTAssertEqual(messages.count, count, "the message keeps its place")
+    }
+
+    func testEditIsNotOfferedOnAMessageSentTooLongAgo() {
+        // The test setting that shortens the 24 hours an edit is possible.
+        let app = openChat("plain", arguments: ["-mumcordEditWindowMs", "1"])
+        sendOwn(app, "yesterday's news")
+        tapWhenReady(more(app, of: "yesterday's news"))
+        expectAppears(app.element("message-action-delete"))
+        XCTAssertFalse(app.element("message-action-edit").exists, "deleting has no time limit, editing has")
     }
 
     func testTypingAnAtSignOffersNamesAndATapCompletesTheMention() {

@@ -40,7 +40,7 @@ final class ChatStateTests: XCTestCase {
 
     private func messageHeaders(_ rows: [ChatRow]) -> [Bool] {
         rows.compactMap { row -> Bool? in
-            if case .message(_, let showHeader) = row { return showHeader }
+            if case .message(let row) = row { return row.showHeader }
             return nil
         }
     }
@@ -440,5 +440,194 @@ final class ChatStateTests: XCTestCase {
         XCTAssertEqual(chatTabBadge(unread: unread, session: session, chatTabOpen: true), 0)
         XCTAssertEqual(chatTabBadge(unread: [:], session: session, chatTabOpen: false), 0)
         XCTAssertEqual(chatTabBadge(unread: unread, session: SessionState(), chatTabOpen: false), 0)
+    }
+
+    // MARK: Editing and deleting own messages
+
+    private let hour: Int64 = 60 * 60 * 1000
+    private var window: Int64 { 24 * hour }
+
+    private func own(_ id: String, _ text: String = "the crahs", sentAtMs: Int64? = nil) -> ChatMessage {
+        var message = chatMessage(id: id, chat: lobby, senderName: "Lea", own: true, sentAtMs: sentAtMs ?? at(18, 0), content: messageContent(text))
+        message.edit = .text(text: text)
+        message.quote = ReplyQuote(name: "Lea", snippet: text)
+        return message
+    }
+
+    func testEditIsOfferedOnOwnMessagesForTheTimeAnEditIsPossible() {
+        let sent = at(18, 0)
+        XCTAssertEqual(editAction(own("1"), nowMs: sent + window - 1, windowMs: window), .offered)
+        XCTAssertEqual(editAction(own("1"), nowMs: sent + window, windowMs: window), .hidden, "after 24 hours it is gone")
+        XCTAssertEqual(editAction(own("1"), nowMs: sent + 2000, windowMs: 2000), .hidden, "a shortened time for tests")
+        XCTAssertEqual(editAction(own("1"), nowMs: sent, windowMs: nil), .hidden, "the rules are not known yet")
+        XCTAssertEqual(editAction(message("2"), nowMs: sent, windowMs: window), .hidden, "never on messages of others")
+        // What the field cannot express is shown without function, with the reason.
+        var foreign = own("3")
+        foreign.edit = .unsupported
+        XCTAssertEqual(editAction(foreign, nowMs: sent, windowMs: window), .unsupported)
+        XCTAssertEqual(editAction(foreign, nowMs: sent + window, windowMs: window), .hidden)
+        // Nothing but a picture, and a deleted message, have nothing to edit.
+        var picture = own("4")
+        picture.edit = .notOffered
+        XCTAssertEqual(editAction(picture, nowMs: sent, windowMs: window), .hidden)
+        var deleted = own("5")
+        deleted.deleted = true
+        XCTAssertEqual(editAction(deleted, nowMs: sent, windowMs: window), .hidden)
+    }
+
+    func testDeleteIsForOwnMessagesAndADeletedMessageOffersNothing() {
+        XCTAssertTrue(own("1").canDelete)
+        XCTAssertFalse(message("2").canDelete)
+        XCTAssertTrue(message("2").hasActions, "reply is on every message")
+        var deleted = own("3")
+        deleted.deleted = true
+        XCTAssertFalse(deleted.canDelete)
+        XCTAssertFalse(deleted.hasActions)
+    }
+
+    func testAChangedMessageTakesThePlaceOfTheOneWithItsIdAndIsNoNewMessage() {
+        var local = ChatLocal()
+        local.chat = lobby
+        local.messages = [message("1"), message("2")]
+        local.atBottom = false
+        local.visible = true
+        var edited = message("1")
+        edited.content = messageContent("fixed")
+        edited.editedAtMs = 5
+        let after = local.changed(edited)
+        XCTAssertEqual(after.messages, [edited, message("2")])
+        XCTAssertEqual(after.newBelow, 0)
+        XCTAssertEqual(after.scrollToken, local.scrollToken)
+        XCTAssertEqual(local.changed(message("9")), local, "a message that is not shown changes nothing")
+    }
+
+    func testEditingPutsWhatWasTypedAsideAndBringsItBackWhenItEnds() {
+        var local = ChatLocal()
+        local.chat = lobby
+        local.messages = [own("1"), own("2", "second")]
+        local.draft = "typed"
+        local.cursor = 3
+        local.reply = ReplyTarget(messageId: "1", quote: own("1").quote)
+        local.actions = MessageActions(messageId: "1", edit: .offered)
+        let editing = local.editing(own("1"))
+        XCTAssertEqual(editing.draft, "the crahs")
+        XCTAssertEqual(editing.cursor, 9)
+        XCTAssertEqual(editing.edit, EditTarget(messageId: "1", original: "the crahs", putAside: "typed", putAsideCursor: 3))
+        XCTAssertNil(editing.reply)
+        XCTAssertNil(editing.actions)
+        // Editing another message instead keeps what was typed before the first.
+        var changedField = editing
+        changedField.draft = "half changed"
+        let other = changedField.editing(own("2", "second"))
+        XCTAssertEqual(other.draft, "second")
+        XCTAssertEqual(other.edit?.putAside, "typed")
+        let ended = other.editEnded()
+        XCTAssertNil(ended.edit)
+        XCTAssertEqual(ended.draft, "typed")
+        XCTAssertEqual(ended.cursor, 3)
+        // A message without text to edit cannot be edited.
+        XCTAssertEqual(local.editing(message("9")), local)
+    }
+
+    func testDeletingAMessageEndsWhatWasOpenAboutIt() {
+        var gone = own("1")
+        gone.deleted = true
+        gone.content = messageContent(blocks: [])
+        gone.edit = .notOffered
+        var typed = ChatLocal()
+        typed.chat = lobby
+        typed.messages = [own("1")]
+        typed.draft = "typed"
+        let afterEdit = typed.editing(own("1")).changed(gone)
+        XCTAssertNil(afterEdit.edit, "editing ends")
+        XCTAssertEqual(afterEdit.draft, "typed", "what was typed before is back")
+
+        var open = ChatLocal()
+        open.chat = lobby
+        open.messages = [own("1"), own("2")]
+        open.reply = ReplyTarget(messageId: "1", quote: own("1").quote)
+        open.actions = MessageActions(messageId: "1", edit: .offered)
+        open.deleteAsk = "1"
+        let closed = open.changed(gone)
+        XCTAssertNil(closed.reply)
+        XCTAssertNil(closed.actions)
+        XCTAssertNil(closed.deleteAsk)
+        // What is open about another message stays.
+        var another = open
+        another.reply = ReplyTarget(messageId: "2", quote: own("2").quote)
+        another.actions = nil
+        another.deleteAsk = "2"
+        let kept = another.changed(gone)
+        XCTAssertEqual(kept.reply?.messageId, "2")
+        XCTAssertEqual(kept.deleteAsk, "2")
+    }
+
+    private func messageRows(_ rows: [ChatRow]) -> [MessageRow] {
+        rows.compactMap { row -> MessageRow? in
+            if case .message(let row) = row { return row }
+            return nil
+        }
+    }
+
+    func testAReplyShowsWhatBecameOfTheMessageItAnswers() {
+        var original = own("1")
+        original.quoteKeys = ["k1"]
+        original.quote.snippet = "the crash"
+        original.editedAtMs = 5
+        var reply = message("2")
+        reply.replyKey = "k1"
+        var untouched = message("3")
+        untouched.replyKey = "k9"
+        let shown = messageRows(rows(original, reply, untouched))
+        XCTAssertNil(shown[0].original)
+        XCTAssertEqual(shown[1].original, .edited(snippet: "the crash"))
+        XCTAssertNil(shown[2].original, "its original is as it was: the quoted words stand")
+        original.deleted = true
+        XCTAssertEqual(messageRows(rows(original, reply))[1].original, .deleted)
+    }
+
+    func testTheMessageBeingEditedIsMarkedInTheList() {
+        let shown = messageRows(chatRows(messages: [own("1"), own("2")], pending: [], hints: [], calendar: utc, editingId: "2"))
+        XCTAssertEqual(shown.map(\.editing), [false, true])
+    }
+
+    func testAnEditCanBeSavedWithinTheLimitAlsoWithoutText() {
+        let limits = ChatLimits(text: 5, image: 0, allowHtml: true)
+        XCTAssertTrue(canSave("12345", limits: limits))
+        XCTAssertFalse(canSave("123456", limits: limits))
+        XCTAssertTrue(canSave("", limits: limits), "no text asks about deleting")
+        XCTAssertFalse(canSend("", limits: limits))
+    }
+
+    func testTheSheetOfTheQuestionComesBeforeTheActionsOfAMessage() throws {
+        var local = ChatLocal()
+        local.chat = lobby
+        local.messages = [own("1")]
+        local.actions = MessageActions(messageId: "1", edit: .offered)
+        XCTAssertEqual(try uiState(local).sheet, .messageActions(own("1"), edit: .offered))
+        local.deleteAsk = "1"
+        local.deleting = true
+        XCTAssertEqual(try uiState(local).sheet, .deleteMessage(own("1"), busy: true))
+    }
+
+    func testWhileEditingTheSaveButtonFollowsTheLimitAndWaitsForTheEngine() throws {
+        var local = ChatLocal()
+        local.chat = lobby
+        local.messages = [own("1")]
+        local = local.editing(own("1"))
+        local.draft = ""
+        XCTAssertTrue(try uiState(local).canSend, "no text can be saved: it asks")
+        local.edit?.saving = true
+        XCTAssertFalse(try uiState(local).canSend)
+    }
+
+    func testTheShortenedEditTimeIsReadFromTheLaunchArguments() throws {
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: "ChatStateTests.editWindow"))
+        defaults.removePersistentDomain(forName: "ChatStateTests.editWindow")
+        XCTAssertNil(TestSettings.editWindowMs(defaults))
+        defaults.set("2000", forKey: "mumcordEditWindowMs")
+        XCTAssertEqual(TestSettings.editWindowMs(defaults), 2000)
+        defaults.set("-1", forKey: "mumcordEditWindowMs")
+        XCTAssertNil(TestSettings.editWindowMs(defaults))
     }
 }

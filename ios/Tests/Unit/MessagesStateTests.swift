@@ -95,6 +95,13 @@ final class MessagesStateTests: XCTestCase {
         XCTAssertEqual(ui.rows[0].preview, .picture)
     }
 
+    func testADeletedLastMessageSaysSoAndNothingOfItsText() throws {
+        var gone = chatMessage(id: "d", chat: annaChat, content: messageContent(blocks: []))
+        gone.deleted = true
+        let ui = try XCTUnwrap(state(conversations: [conversation(annaChat, name: "Anna", session: nil, last: gone)]))
+        XCTAssertEqual(ui.rows[0].preview, .deleted)
+    }
+
     func testTheSearchFiltersByNameAndOnlyWhileItIsOpen() throws {
         let list = [
             conversation(annaChat, name: "Anna", session: nil),

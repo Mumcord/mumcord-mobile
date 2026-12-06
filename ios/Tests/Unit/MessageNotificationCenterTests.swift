@@ -116,6 +116,33 @@ final class MessageNotificationCenterTests: XCTestCase {
         XCTAssertEqual(last?.lines.first?.text, "text 2")
     }
 
+    func testADeletedMessageLeavesItsNotificationAndAnEditedOneChangesNothing() async throws {
+        _ = await makeConnected()
+        let notifier = self.notifier
+        box.engine.notify(privateMessage("m1", preview: "the door code is 4711"))
+        box.engine.notify(privateMessage("m2", preview: "see you there"))
+        await assertEventually { notifier.shown.count == 2 }
+
+        // An edit never notifies; what is shown stays as it was.
+        var edited = chatMessage(id: "m2", chat: annaChat, content: messageContent("see you there at 8"))
+        edited.editedAtMs = 6000
+        box.engine.changed(edited)
+        var gone = chatMessage(id: "m1", chat: annaChat, content: messageContent(blocks: []))
+        gone.deleted = true
+        box.engine.changed(gone)
+        await assertEventually { notifier.shown.count == 3 }
+        XCTAssertEqual(
+            notifier.shown.last?.lines,
+            [MessageNotice.Line(sender: "Anna", text: "see you there", atMillis: 42)],
+            "nothing of the deleted text is left"
+        )
+
+        gone.id = "m2"
+        box.engine.changed(gone)
+        await assertEventually { notifier.cancelled == [annaChat.notificationKey] }
+        XCTAssertEqual(notifier.shown.count, 3, "the notification goes with its last message")
+    }
+
     func testAMentionIsNamedByItsChannel() async {
         _ = await makeConnected()
         let notifier = self.notifier

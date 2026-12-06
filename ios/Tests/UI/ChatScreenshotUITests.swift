@@ -71,7 +71,66 @@ final class ChatScreenshotUITests: XCTestCase {
         capture(app, "chat-empty", theme: theme)
     }
 
+    // Edited and deleted messages (FR-5.121): an edit by somebody else, a deleted message with a
+    // reply to it, an own edited message and an own edit that was not sent yet.
+
+    private func changes(theme: String) {
+        let app = openChat("chat,chat-changes", theme: theme)
+        expectAppears(app.row("chat-message", containing: "Message deleted"))
+        capture(app, "chat-changes", theme: theme)
+    }
+
+    private func messageActions(theme: String) {
+        let app = openChat("chat,chat-changes,chat-message-actions", theme: theme)
+        expectAppears(app.element("message-action-edit"))
+        capture(app, "chat-message-actions", theme: theme)
+    }
+
+    private func editing(theme: String) {
+        let app = openChat("chat,chat-changes,chat-editing", theme: theme)
+        expectAppears(app.element("chat-edit-bar"))
+        capture(app, "chat-editing", theme: theme)
+    }
+
+    private func deleteQuestion(theme: String) {
+        let app = openChat("chat,chat-changes,chat-delete", theme: theme)
+        expectAppears(app.element("message-delete-confirm"))
+        capture(app, "chat-delete", theme: theme)
+    }
+
     // MARK: Tests, one per state and theme
+
+    func testChangesDark() {
+        changes(theme: "dark")
+    }
+
+    func testChangesLight() {
+        changes(theme: "light")
+    }
+
+    func testMessageActionsDark() {
+        messageActions(theme: "dark")
+    }
+
+    func testMessageActionsLight() {
+        messageActions(theme: "light")
+    }
+
+    func testEditingDark() {
+        editing(theme: "dark")
+    }
+
+    func testEditingLight() {
+        editing(theme: "light")
+    }
+
+    func testDeleteQuestionDark() {
+        deleteQuestion(theme: "dark")
+    }
+
+    func testDeleteQuestionLight() {
+        deleteQuestion(theme: "light")
+    }
 
     func testChatDark() {
         chat(theme: "dark")

@@ -718,4 +718,248 @@ final class ChatControllerTests: XCTestCase {
         controller.closeViewer()
         XCTAssertNil(controller.local.viewer)
     }
+
+    // MARK: Editing and deleting own messages
+
+    /// An own message that was just sent, in the open Lobby chat.
+    private func withOwnMessage(
+        _ text: String = "the crahs",
+        configure: @escaping @Sendable (FakeEngine) -> Void = { _ in }
+    ) async -> (ConnectedChat, ChatMessage) {
+        let chat = await makeConnected(configure: configure)
+        let controller = chat.controller
+        await openLobby(controller)
+        controller.changeDraft(text, cursor: text.utf16.count)
+        controller.send()
+        await assertEventually { controller.local.messages.count == 1 && controller.local.pending.isEmpty }
+        return (chat, controller.local.messages[0])
+    }
+
+    private func shown(_ controller: ChatController, _ id: String) -> ChatMessage? {
+        controller.local.messages.first { $0.id == id }
+    }
+
+    private func incomingInLobby(_ id: String, _ text: String = "Hello") -> ChatMessage {
+        chatMessage(id: id, chat: lobby, senderName: "Anna", senderSession: ChatMockup.anna, sentAtMs: 1_000_000, content: messageContent(text))
+    }
+
+    func testTheActionsOfAnOwnMessageOfferEditAndDeleteThoseOfOthersOnlyReply() async throws {
+        let (chat, own) = await withOwnMessage()
+        let controller = chat.controller
+        controller.openActions(own)
+        guard case .messageActions(let message, let edit) = try ui(chat).sheet else { return XCTFail("no actions") }
+        XCTAssertEqual(message.id, own.id)
+        XCTAssertEqual(edit, .offered)
+        XCTAssertTrue(message.canDelete)
+
+        box.engine.receive(incomingInLobby("theirs"))
+        await assertEventually { self.shown(controller, "theirs") != nil }
+        controller.openActions(try XCTUnwrap(shown(controller, "theirs")))
+        guard case .messageActions(let theirs, let theirEdit) = try ui(chat).sheet else { return XCTFail("no actions") }
+        XCTAssertEqual(theirEdit, .hidden)
+        XCTAssertFalse(theirs.canDelete)
+        // Reply is on the sheet of every message.
+        controller.startReply(theirs)
+        XCTAssertNil(try ui(chat).sheet, "the sheet closes")
+        XCTAssertEqual(try ui(chat).reply?.messageId, "theirs")
+    }
+
+    func testEditLoadsTheTextIntoTheFieldAndSaveShowsTheMessageAsEdited() async throws {
+        let (chat, own) = await withOwnMessage()
+        let controller = chat.controller
+        controller.changeDraft("typed before", cursor: 12)
+        controller.startReply(own)
+        controller.openActions(own)
+        controller.startEdit(own.id)
+        var state = try ui(chat)
+        XCTAssertEqual(state.draft, "the crahs")
+        XCTAssertEqual(state.edit?.messageId, own.id)
+        XCTAssertNil(state.reply, "replying and editing exclude each other")
+        XCTAssertNil(state.sheet, "the sheet closes")
+        XCTAssertTrue(state.rows.contains { if case .message(let row) = $0 { row.editing } else { false } })
+
+        controller.changeDraft("the crash", cursor: 9)
+        controller.send()
+        await assertEventually { controller.local.edit == nil }
+        let edited = try XCTUnwrap(shown(controller, own.id))
+        XCTAssertEqual(edited.content.plainText(), "the crash")
+        XCTAssertEqual(edited.editedAtMs, box.engine.editedAtMs)
+        XCTAssertEqual(box.engine.messages[lobby]?.count, 1, "one message, not a new one")
+        state = try ui(chat)
+        XCTAssertEqual(state.draft, "typed before", "what was typed before comes back")
+        XCTAssertEqual(state.announcement, .edited)
+        controller.announced()
+        XCTAssertNil(controller.local.announcement)
+    }
+
+    func testCancelAndUnchangedTextEndEditingWithoutChangingTheMessage() async throws {
+        let (chat, own) = await withOwnMessage()
+        let controller = chat.controller
+        controller.startEdit(own.id)
+        controller.changeDraft("something else", cursor: 14)
+        controller.cancelEdit()
+        XCTAssertNil(controller.local.edit)
+        XCTAssertEqual(controller.local.draft, "")
+
+        controller.startEdit(own.id)
+        controller.changeDraft("the crahs  ", cursor: 11)
+        controller.send()
+        XCTAssertNil(controller.local.edit)
+        XCTAssertNil(shown(controller, own.id)?.editedAtMs, "no marker")
+        XCTAssertNil(controller.local.announcement, "no word about it")
+    }
+
+    func testSavingNoTextAsksAboutDeletingAndNoGoesBackToEditing() async throws {
+        let (chat, own) = await withOwnMessage()
+        let controller = chat.controller
+        controller.startEdit(own.id)
+        controller.changeDraft("", cursor: 0)
+        XCTAssertTrue(try ui(chat).canSend, "no text can be saved: it asks")
+        controller.send()
+        await assertEventually { controller.local.deleteAsk != nil }
+        guard case .deleteMessage(let asked, _) = try ui(chat).sheet else { return XCTFail("no question") }
+        XCTAssertEqual(asked.id, own.id)
+        controller.cancelDelete()
+        XCTAssertNil(try ui(chat).sheet)
+        XCTAssertEqual(controller.local.edit?.messageId, own.id, "editing goes on")
+        XCTAssertEqual(shown(controller, own.id)?.deleted, false)
+
+        controller.send()
+        await assertEventually { controller.local.deleteAsk != nil }
+        controller.confirmDelete()
+        await assertEventually { self.shown(controller, own.id)?.deleted == true }
+        XCTAssertNil(controller.local.edit, "editing ended with the message")
+    }
+
+    func testDeleteAsksFirstAndLeavesThePlaceholderInPlaceOfTheMessage() async throws {
+        let (chat, own) = await withOwnMessage()
+        let controller = chat.controller
+        controller.openActions(own)
+        controller.askDelete(own.id)
+        guard case .deleteMessage(let asked, false) = try ui(chat).sheet else { return XCTFail("no question") }
+        XCTAssertEqual(asked.id, own.id)
+        XCTAssertEqual(box.engine.messages[lobby]?.first?.deleted, false, "nothing happens before the answer")
+
+        controller.confirmDelete()
+        await assertEventually { self.shown(controller, own.id)?.deleted == true }
+        let placeholder = try XCTUnwrap(shown(controller, own.id))
+        XCTAssertEqual(placeholder.content.plainText(), "")
+        XCTAssertNil(try ui(chat).sheet)
+        XCTAssertEqual(controller.local.announcement, .deleted)
+        // The placeholder offers nothing.
+        controller.openActions(placeholder)
+        controller.startReply(placeholder)
+        XCTAssertNil(try ui(chat).sheet)
+        XCTAssertNil(controller.local.reply)
+    }
+
+    func testEditIsNoLongerOfferedOnceTheTimeForEditingIsOver() async throws {
+        let dayAgo = Int64(Date().timeIntervalSince1970 * 1000) - 25 * 60 * 60 * 1000
+        let (chat, own) = await withOwnMessage { $0.ownSentAtMs = dayAgo }
+        let controller = chat.controller
+        controller.openActions(own)
+        guard case .messageActions(let message, let edit) = try ui(chat).sheet else { return XCTFail("no actions") }
+        XCTAssertEqual(edit, .hidden)
+        XCTAssertTrue(message.canDelete, "deleting has no time limit")
+        controller.startEdit(own.id)
+        XCTAssertNil(controller.local.edit)
+    }
+
+    func testAShortenedEditTimeHidesEdit() async throws {
+        let store = makeStore(box, server: mockupServer(), servers: [savedServer(1, "Nordlicht")])
+        let controller = ChatController(chats: ChatStore(session: store), editWindowMs: { 1 })
+        await store.loadServers()
+        await store.connectServer(1, password: nil, channelPath: [])
+        await assertEventually { store.state.showsServer }
+        await openLobby(controller)
+        controller.changeDraft("yesterday's news", cursor: 16)
+        controller.send()
+        await assertEventually { controller.local.messages.count == 1 }
+        try await Task.sleep(nanoseconds: 5_000_000)
+        controller.openActions(controller.local.messages[0])
+        XCTAssertEqual(controller.local.actions?.edit, .hidden)
+    }
+
+    func testAMessageChangedBySomebodyElseIsReplacedAndNeverCountsAsNew() async throws {
+        let chat = await makeConnected()
+        let controller = chat.controller
+        await openLobby(controller)
+        box.engine.receive(incomingInLobby("a1"))
+        await assertEventually { self.shown(controller, "a1") != nil }
+        controller.setAtBottom(false)
+        let scroll = controller.local.scrollToken
+
+        var edited = incomingInLobby("a1", "fixed")
+        edited.editedAtMs = 5
+        box.engine.changed(edited)
+        await assertEventually { self.shown(controller, "a1")?.editedAtMs == 5 }
+        XCTAssertEqual(shown(controller, "a1")?.content.plainText(), "fixed")
+        XCTAssertEqual(controller.local.messages.count, 1)
+        XCTAssertEqual(controller.local.newBelow, 0)
+        XCTAssertEqual(controller.local.scrollToken, scroll)
+
+        // Deleted while the user was answering it: nothing of its text stays in the reply bar.
+        controller.startReply(try XCTUnwrap(shown(controller, "a1")))
+        var gone = incomingInLobby("a1", "")
+        gone.deleted = true
+        box.engine.changed(gone)
+        await assertEventually { self.shown(controller, "a1")?.deleted == true }
+        XCTAssertNil(controller.local.reply)
+    }
+
+    func testAnEditThatFailsKeepsTheTextInTheFieldAndSaysSo() async throws {
+        let (chat, own) = await withOwnMessage()
+        let controller = chat.controller
+        box.engine.changeFailure = BridgeError.Io(detail: "no")
+        controller.startEdit(own.id)
+        controller.changeDraft("the crash", cursor: 9)
+        controller.send()
+        await assertEventually { controller.local.notice != nil }
+        XCTAssertEqual(controller.local.notice, .changeFailed)
+        XCTAssertEqual(controller.local.draft, "the crash")
+        XCTAssertEqual(controller.local.edit?.messageId, own.id)
+        XCTAssertTrue(try ui(chat).canSend, "it can be saved again")
+
+        controller.dismissNotice()
+        controller.cancelEdit()
+        controller.askDelete(own.id)
+        controller.confirmDelete()
+        await assertEventually { controller.local.notice != nil }
+        XCTAssertEqual(controller.local.notice, .deleteFailed)
+        XCTAssertEqual(shown(controller, own.id)?.deleted, false)
+        XCTAssertNil(try ui(chat).sheet)
+    }
+
+    func testAChangeThatWasNotSentCanBeTriedAgainOrDiscarded() async throws {
+        let (chat, own) = await withOwnMessage { $0.changesWait = true }
+        let controller = chat.controller
+        controller.startEdit(own.id)
+        controller.changeDraft("the crash", cursor: 9)
+        controller.send()
+        await assertEventually { controller.local.edit == nil }
+        let waiting = try XCTUnwrap(shown(controller, own.id))
+        XCTAssertEqual(waiting.content.plainText(), "the crash", "the new text shows at once")
+        XCTAssertEqual(waiting.pendingChange?.kind, .edit)
+        XCTAssertNil(waiting.editedAtMs, "not edited for other people yet")
+        XCTAssertEqual(controller.local.announcement, .editNotSent)
+
+        // Still no connection: trying again says so and the change keeps waiting.
+        controller.retryChange(own.id)
+        await assertEventually { controller.local.notice != nil }
+        XCTAssertEqual(controller.local.notice, .changeFailed)
+        XCTAssertEqual(shown(controller, own.id)?.pendingChange?.kind, .edit)
+
+        controller.discardChange(own.id)
+        await assertEventually { self.shown(controller, own.id)?.pendingChange == nil }
+        XCTAssertEqual(shown(controller, own.id)?.content.plainText(), "the crahs", "the original again")
+
+        controller.startEdit(own.id)
+        controller.changeDraft("the crash", cursor: 9)
+        controller.send()
+        await assertEventually { self.shown(controller, own.id)?.pendingChange != nil }
+        box.engine.changesWait = false
+        controller.retryChange(own.id)
+        await assertEventually { self.shown(controller, own.id)?.pendingChange == nil }
+        XCTAssertEqual(shown(controller, own.id)?.editedAtMs, box.engine.editedAtMs)
+    }
 }

@@ -66,7 +66,7 @@ extension XCTestCase {
     /// `textSize` is a Dynamic Type size such as "UICTContentSizeCategoryAccessibilityL".
     /// `language` is the language of the texts, English unless a test asks for another one.
     /// `accessibilityProbe` adds the element that lists what VoiceOver reaches (see
-    /// `voiceOverElements`).
+    /// `voiceOverElements`). `arguments` are further launch arguments, such as a `TestSettings` value.
     func launchApp(
         _ options: String,
         setupDone: Bool = true,
@@ -75,7 +75,8 @@ extension XCTestCase {
         locale: String? = nil,
         textSize: String? = nil,
         language: String = "en",
-        accessibilityProbe: Bool = false
+        accessibilityProbe: Bool = false,
+        arguments extra: [String] = []
     ) -> XCUIApplication {
         let app = XCUIApplication()
         var arguments = ["-mumcordFakeEngine", options] + languageArguments(language)
@@ -85,6 +86,7 @@ extension XCTestCase {
         if let locale { arguments += ["-AppleLocale", locale] }
         if let textSize { arguments += ["-UIPreferredContentSizeCategoryName", textSize] }
         if accessibilityProbe { arguments += ["-mumcordAccessibilityProbe", "YES"] }
+        arguments += extra
         app.launchArguments = arguments
         app.launch()
         // A cold simulator takes its time; nothing is tapped before the app is on screen.
