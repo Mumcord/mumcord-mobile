@@ -27,17 +27,6 @@ final class SettingsFlowUITests: XCTestCase {
         expectAppears(app.element("settings-talk-mode"))
     }
 
-    /// Scrolls the settings until the element is above the bars at the bottom, so it can be tapped.
-    private func scrollTo(_ element: XCUIElement, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
-        let bars = app.element(containing: "Voice connected")
-        var swipes = 0
-        while swipes < 4, !element.exists || element.frame.isEmpty || element.frame.maxY > bars.frame.minY {
-            app.swipeUp()
-            swipes += 1
-        }
-        expectAppears(element, file: file, line: line)
-    }
-
     private func expect(_ app: XCUIApplication, _ id: String, on: Bool, file: StaticString = #filePath, line: UInt = #line) {
         let wanted = NSPredicate(format: "identifier == %@ AND value == %@", id, on ? "1" : "0")
         expectAppears(app.switches.matching(wanted).firstMatch, file: file, line: line)
@@ -73,7 +62,7 @@ final class SettingsFlowUITests: XCTestCase {
         expect(app, "settings-reduced-voice", on: true)
         expect(app, "settings-idle-disconnect", on: true)
 
-        scrollTo(toggle(app, "settings-sender-only"), in: app)
+        revealAboveTheVoiceBar(toggle(app, "settings-sender-only"), in: app)
         expectAppears(app.element(containing: "NOTIFICATIONS"))
         expectAppears(app.element(containing: "Notifications only arrive while you are connected to a server."))
         // "Chat" is also the name of a tab; the section is found by its row.
@@ -96,7 +85,7 @@ final class SettingsFlowUITests: XCTestCase {
         expect(app, "settings-load-media", on: false)
         expect(app, "settings-reduced-voice", on: true)
         expect(app, "settings-idle-disconnect", on: true)
-        scrollTo(toggle(app, "settings-sender-only"), in: app)
+        revealAboveTheVoiceBar(toggle(app, "settings-sender-only"), in: app)
         expect(app, "settings-notify-private", on: false)
         expect(app, "settings-notify-mentions", on: false)
         expect(app, "settings-sender-only", on: true)
@@ -130,7 +119,7 @@ final class SettingsFlowUITests: XCTestCase {
         expectGone(app.element("settings-option-2"))
         expectAppears(app.row("settings-default-output", containing: "Earpiece"))
 
-        scrollTo(app.element("settings-history"), in: app)
+        revealAboveTheVoiceBar(app.element("settings-history"), in: app)
         tapWhenReady(app.element("settings-history"))
         expectAppears(app.element(containing: "Older messages are deleted from this phone automatically. The server is not affected."))
         for choice in ["Never", "7 days", "30 days", "90 days", "365 days"] {

@@ -130,6 +130,39 @@ extension XCTestCase {
         while isBelowTheVisibleArea(element, in: app) && swipes < 6 {
             app.swipeUp()
             swipes += 1
+            awaitScrollEnd(of: element)
+        }
+    }
+
+    /// Scrolls a screen with the voice bar (and the tabs) below its list, such as the settings,
+    /// until the element lies above the bar, where a tap reaches it. A swipe that did not move
+    /// the list (seen on GitHub's slow runners) is simply repeated; one swipe and a tap on a
+    /// row that was still below the bar missed it.
+    func revealAboveTheVoiceBar(_ element: XCUIElement, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        expectAppears(element, file: file, line: line)
+        let bar = app.element("voice-bar")
+        var swipes = 0
+        while swipes < 6 {
+            let limit = bar.exists ? bar.frame.minY : app.frame.maxY
+            if !element.frame.isEmpty, element.frame.maxY <= limit { return }
+            app.swipeUp()
+            swipes += 1
+            awaitScrollEnd(of: element)
+        }
+        XCTFail("still below the voice bar after \(swipes) swipes: \(element)", file: file, line: line)
+    }
+
+    /// A list goes on moving for a moment after a swipe; a frame read or a tap during that moment
+    /// is out of date. Waits until the element's frame holds still across two reads (at most
+    /// three seconds; a list that does not scroll holds still at once).
+    func awaitScrollEnd(of element: XCUIElement) {
+        let deadline = Date().addingTimeInterval(3)
+        var before = element.frame
+        while Date() < deadline {
+            Thread.sleep(forTimeInterval: 0.2)
+            let now = element.frame
+            if now == before { return }
+            before = now
         }
     }
 

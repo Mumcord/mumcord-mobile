@@ -82,8 +82,7 @@ final class MoreScreenshotUITests: XCTestCase {
     /// The rest of the settings: "Notifications" and "Chat".
     private func settingsEnd(theme: String) {
         let app = openSettings(theme: theme)
-        app.swipeUp()
-        expectAppears(app.element("settings-history"))
+        revealAboveTheVoiceBar(app.element("settings-history"), in: app)
         capture(app, "settings-end", theme: theme)
     }
 
@@ -98,8 +97,9 @@ final class MoreScreenshotUITests: XCTestCase {
     /// After how many days chat history is deleted; it has no mockup.
     private func historySheet(theme: String) {
         let app = openSettings(theme: theme)
-        app.swipeUp()
-        tapWhenReady(app.element("settings-history"))
+        let history = app.element("settings-history")
+        revealAboveTheVoiceBar(history, in: app)
+        history.tapCenter()
         expectAppears(app.element("settings-option-4"))
         capture(app, "settings-history-sheet", theme: theme)
     }

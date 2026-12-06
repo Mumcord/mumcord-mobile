@@ -31,9 +31,7 @@ final class LanguageScreenshotUITests: XCTestCase {
         tapWhenReady(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Mehr")).firstMatch)
         tapWhenReady(app.element("more-settings"))
         expectAppears(app.element("settings-talk-mode"))
-        app.swipeUp()
-        app.swipeUp()
-        expectAppears(app.element("settings-language"))
+        revealAboveTheVoiceBar(app.element("settings-language"), in: app)
         // The list bounces after the swipe; the picture shows it at rest.
         awaitStillScreen()
         capture(app, "settings", theme: theme)

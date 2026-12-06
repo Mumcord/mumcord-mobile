@@ -152,9 +152,8 @@ final class MessagesFlowUITests: XCTestCase {
         XCTAssertFalse(app.element(containing: "Show sender only").exists)
         tapWhenReady(app.element("more-settings"))
         expectAppears(app.element("settings"))
-        app.swipeUp()
         let senderOnly = app.switches.matching(identifier: "settings-sender-only").firstMatch
-        expectAppears(senderOnly)
+        revealAboveTheVoiceBar(senderOnly, in: app)
         XCTAssertEqual(senderOnly.value as? String, "0")
         senderOnly.tapCenter()
         expectAppears(app.switches.matching(NSPredicate(format: "identifier == %@ AND value == %@", "settings-sender-only", "1")).firstMatch)
