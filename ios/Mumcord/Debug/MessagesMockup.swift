@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
+#if DEBUG
 import Foundation
 import MumcordBridge
 
@@ -100,3 +101,4 @@ enum MessagesMockup {
         return Int64(date.timeIntervalSince1970 * 1000)
     }
 }
+#endif
