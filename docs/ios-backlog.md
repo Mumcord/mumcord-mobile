@@ -142,20 +142,20 @@ the server list yet (`android/app/src/main/kotlin/app/mumcord/mobile/ui/servers/
 so there Settings, Themes and Identities are only reachable through the More tab while connected.
 iOS brings the icon back as the mockup shows it; Android should follow the same way.
 
-Languages (task 8.1 for iOS and the language of task 8.3, FR-5.82): `scripts/translations.py`
-also writes `ios/Mumcord/Resources/<language>.lproj/Localizable.strings` for the 23 languages
-besides English and a `Localizable.stringsdict` with the plurals for all 24, from the same sources
-as Android. The iOS English file stays the source of the iOS texts; an iOS text takes the
-translation of the Android text of the same name where both say the same in English, otherwise
-a desktop text's translation with the same English, otherwise it stays English. The plurals use
-each language's CLDR forms (Polish, Czech, Irish and the others with more than two forms are
-right now); the number that picks the form is passed apart from the text's arguments, as on
-Android. The app follows the system's language for the app and saves it as the shared
-`language` setting at every start. Settings has a "Language" section with "Display language",
-which shows the language under its own name or "Follow system". CI checks that the written files
-are current (`ci-ios.yml`, job "Test groups"). Unit tests `StringsPluralTests` (English, German,
-Polish, Czech), `AppLanguagesTests`, `MoreControllerTests`; UI tests `LanguageFlowUITests`,
-screenshots `ios-lang-de-*`.
+Languages (task 8.1 for iOS and the language of task 8.3, FR-5.82): `scripts/translations.py` also
+writes `ios/Mumcord/Resources/<language>.lproj/Localizable.strings` for the 36 languages besides
+English and a `Localizable.stringsdict` with the plurals for all 37, from the same sources as
+Android. The iOS English file stays the source of the iOS texts; an iOS text takes the translation
+of the Android text of the same name where both say the same in English, otherwise a desktop text's
+translation with the same English, otherwise it stays English. The plurals use each language's CLDR
+forms (Polish, Czech, Irish, Ukrainian and the others with more than two forms are right now;
+Japanese, Korean, Chinese and Klingon have one); the number that picks the form is passed apart from
+the text's arguments, as on Android. The app follows the system's language for the app and saves it
+as the shared `language` setting at every start. Settings has a "Language" section with "Display
+language", which shows the language under its own name or "Follow system". CI checks that the
+written files are current (`ci-ios.yml`, job "Test groups"). Unit tests `StringsPluralTests`
+(English, German, Polish, Czech, Ukrainian, Japanese, Chinese, Klingon), `AppLanguagesTests`,
+`MoreControllerTests`; UI tests `LanguageFlowUITests`, screenshots `ios-lang-de-*`.
 
 **Note for the maintainer: intended differences from Android.**
 

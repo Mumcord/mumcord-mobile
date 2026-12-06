@@ -112,10 +112,12 @@ every other build carries the hand-written `THIRD_PARTY_NOTICES` with a note.
 
 ### Translations
 
-The app ships the 24 languages of the desktop app (FR-5.82). The English texts are written by
-hand in each module's `res/values/strings*.xml` files; each language's files of the same names
-(`values-<language>/strings*.xml`) are written by `scripts/translations.py` and never edited by
-hand. After adding or changing an English text:
+The app ships the 37 languages of the desktop app (FR-5.82): the 24 official languages of the EU and
+Bosnian, Hindi, Icelandic, Japanese, Korean, Norwegian Bokmål, Serbian, Turkish, Ukrainian,
+Simplified Chinese, Traditional Chinese as written in Hong Kong and in Taiwan, and Klingon. The
+English texts are written by hand in each module's `res/values/strings*.xml` files; each language's
+files of the same names (`values-<language>/strings*.xml`) are written by `scripts/translations.py`
+and never edited by hand. After adding or changing an English text:
 
 ```sh
 scripts/testenv.sh fetch                 # the desktop translations of the pinned engine into .engine/
@@ -134,15 +136,28 @@ unknown or missing placeholders and prints how many texts each language has tran
 `python3 -B scripts/translations.py check`, which fails when a written file is out of date, and
 the script's tests (`python3 -B -m unittest discover -s scripts -p 'test_translations.py'`).
 
+A language has the desktop's code everywhere: its folder under `ui/src/locales/`, its
+`i18n/mobile/<language>.json` and the shared `language` setting (`de`, `tlh` for Klingon, `zh`
+for Simplified Chinese, `zh-HK` and `zh-TW` for Traditional Chinese). Only the folders of the
+written texts differ where a platform asks for it: Android writes a region with an `r`
+(`values-zh-rHK`, `values-zh-rTW`), and iOS names the written Chinese by script (`zh-Hans.lproj`
+for `zh`, `zh-Hant.lproj` for `zh-TW`, `zh-HK.lproj`). As on the desktop, a phone in Traditional
+Chinese shows the Hong Kong texts in Hong Kong and Macau and the Taiwanese texts everywhere
+else. A new language of the desktop is added to `LANGUAGES` and the plural categories in the
+script, to `APP_LANGUAGES` (`AppLanguages.kt`), `appLanguages` (`AppLanguages.swift`) and the
+bridge's `LANGUAGES` (`bridge/src/convert/local.rs`).
+
 From Android 13 on, Settings → Language picks the app's language (the system's per-app language,
 `res/xml/locales_config.xml`) and saves it as the shared `language` setting; a language chosen in
 the phone's own settings is saved there too. Android 12 has no language per app, so the app
-follows the phone's language and the row is hidden.
+follows the phone's language and the row is hidden. The list shows each language under its own
+name, which the phone gives; Klingon, which the phone has no name for, and the three written
+Chinese, which it names alike, have the desktop's names.
 
 The iOS app's English texts are written by hand in
 `ios/Mumcord/Resources/en.lproj/Localizable.strings` (keys equal the Android names; plural forms
 end in `.one` and `.other`). The same script writes `<language>.lproj/Localizable.strings` for
-the other 23 languages and a `Localizable.stringsdict` with the plurals for all 24, English too;
+the other 36 languages and a `Localizable.stringsdict` with the plurals for all 37, English too;
 run it after changing an English iOS text. An iOS text takes the Android text's translation
 where both say the same in English, otherwise a desktop text's with the same English, otherwise
 it stays English; `python3 -B scripts/translations.py generate --verbose` lists those. iOS's

@@ -27,7 +27,7 @@ The list describes the Android app. iOS follows it, see the [iOS backlog](docs/i
 - **Chat and messages:** channel chat with replies, mentions, links, images and GIFs, private conversations, message requests, blocking, and notifications for private messages and mentions.
 - **Identities:** create an identity, import a `.p12` file, export a password-protected backup, or receive your identity and server list from the desktop app by scanning a QR code.
 - **Streams and camera:** watch screen shares and cameras of the people in your channel (live tile, full screen, floating mini window, picture-in-picture), and share your phone camera after a private preview.
-- **Profile, themes and languages:** your comment and avatar, dark, light or system theme with built-in themes and theme codes from the desktop app, and the 24 languages of the desktop app.
+- **Profile, themes and languages:** your comment and avatar, dark, light or system theme with built-in themes and theme codes from the desktop app, and the 37 languages of the desktop app.
 - **Moderation:** move people, server mute, kick and ban with the same rules as the desktop app.
 - **Activity log:** who joined, moved, left or started a screen share, by day, with filters.
 - **Tablet:** a two-column layout with channels and chat side by side on wide windows.
