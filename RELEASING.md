@@ -197,6 +197,7 @@ The iOS app goes to **TestFlight**, Apple's test channel, for the **internal tes
 3. **Export compliance**: Apple asks for every build whether the app uses encryption. As long as the app does not answer this itself (the `ITSAppUsesNonExemptEncryption` entry in its Info.plist, an open decision), the build shows **Missing Compliance**: click **Manage**, answer the questions, and only then can testers install it.
 4. **Internal testers**: **TestFlight** → **Internal Testing** → a group (create one, for example "Mumcord team", once) → add members of your App Store Connect team. With **Automatic distribution** on, every new build goes to the group by itself; otherwise add the build to the group by hand. Testers install the **TestFlight** app from the App Store and get an invitation by email.
 5. External testers and the public TestFlight link need Apple's beta review and are a separate step later.
+6. **The link of the update notice**: the app's update notice ("Version X is available.") opens the TestFlight page whose address is the repository variable `IOS_TESTFLIGHT_URL` (**Settings** → **Secrets and variables** → **Actions** → **Variables**), for example the public TestFlight link `https://testflight.apple.com/join/…` once it exists. Only an `https` address counts; while the variable is not set, the notice only names the version and has no button.
 
 ### One-time setup: the environment `ios-release`
 

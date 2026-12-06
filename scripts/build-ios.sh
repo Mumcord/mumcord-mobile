@@ -14,7 +14,10 @@
 #                                 bridge for the device only, then an unsigned Release archive at
 #                                 ios/build/Mumcord.xcarchive with that version
 #                                 (CFBundleShortVersionString, such as 0.1.0) and build number
-#                                 (CFBundleVersion, such as 57.1); scripts/export-ios.sh signs it
+#                                 (CFBundleVersion, such as 57.1); scripts/export-ios.sh signs it.
+#                                 MUMCORD_TESTFLIGHT_URL (the TestFlight page the update notice
+#                                 opens) and MUMCORD_NOTICES_FILE (the generated third-party
+#                                 notices) are passed on to the build when set
 #
 # CI splits the work over several jobs with these steps:
 #
@@ -397,6 +400,8 @@ if [[ "${mode}" == archive ]]; then
     -archivePath "${ARCHIVE}" \
     MARKETING_VERSION="${version}" \
     CURRENT_PROJECT_VERSION="${build_number}" \
+    MUMCORD_TESTFLIGHT_URL="${MUMCORD_TESTFLIGHT_URL:-}" \
+    MUMCORD_NOTICES_FILE="${MUMCORD_NOTICES_FILE:-}" \
     CODE_SIGNING_ALLOWED=NO
 fi
 

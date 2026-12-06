@@ -112,6 +112,9 @@ jobs:
         env:
           VERSION: ${{ steps.version.outputs.version }}
           BUILD_NUMBER: ${{ steps.version.outputs.build-number }}
+          # The TestFlight page the update notice opens (FR-5.102); empty until the product
+          # manager sets the repository variable, and then the notice has no action.
+          MUMCORD_TESTFLIGHT_URL: ${{ vars.IOS_TESTFLIGHT_URL }}
         run: scripts/build-ios.sh --archive "${VERSION}" "${BUILD_NUMBER}" 2>&1 | tee "$RUNNER_TEMP/build-ios.log"
 
       - name: Check that the archive is the product
