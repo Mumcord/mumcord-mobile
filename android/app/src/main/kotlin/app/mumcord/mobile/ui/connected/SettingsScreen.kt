@@ -21,7 +21,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.mumcord.mobile.R
 import app.mumcord.mobile.bridge.DefaultOutput
-import app.mumcord.mobile.bridge.TalkMode
 import app.mumcord.mobile.design.components.MumcordAppBar
 import app.mumcord.mobile.design.components.MumcordIcon
 import app.mumcord.mobile.design.components.MumcordLevelMeter
@@ -345,8 +344,8 @@ fun SettingsSheetHost(
     when (state.sheet) {
         SettingsSheet.TalkMode -> ChoiceSheet(
             title = stringResource(R.string.voice_talk_mode),
-            options = CHOOSABLE_TALK_MODES.map { Choice(talkModeText(it), MumcordIcons.Mic, it == state.talkMode) },
-            onSelect = { actions.selectTalkMode(CHOOSABLE_TALK_MODES[it]) },
+            options = TALK_MODES.map { Choice(talkModeText(it), MumcordIcons.Mic, it == state.talkMode) },
+            onSelect = { actions.selectTalkMode(TALK_MODES[it]) },
             onDismiss = actions::closeSheet,
             topInsets = topInsets,
             bottomInsets = bottomInsets,
@@ -417,13 +416,6 @@ private fun ChoiceSheet(
         }
         if (note != null) MumcordNote(note)
     }
-}
-
-@Composable
-private fun talkModeText(mode: TalkMode): String = when (mode) {
-    TalkMode.VOICE_ACTIVITY -> stringResource(R.string.talk_mode_voice_activity)
-    TalkMode.PUSH_TO_TALK -> stringResource(R.string.talk_mode_push_to_talk)
-    TalkMode.CONTINUOUS -> stringResource(R.string.talk_mode_continuous)
 }
 
 @Composable

@@ -2,7 +2,10 @@
 package app.mumcord.mobile.ui
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasStateDescription
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.isNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
@@ -185,6 +188,40 @@ class VoiceUiFlowTest {
     }
 
     @Test
+    fun alwaysOnIsTheThirdChoiceOfTheSwitchHasNoHoldButtonAndTalksUntilMuted() {
+        val viewModel = connect()
+        compose.runOnUiThread { viewModel.connected.openVoice() }
+        await { shown(VOICE_HOLD_TEST_TAG) }
+        assertFalse(viewModel.self()!!.talking)
+
+        // Chosen in the voice view: it applies at once, nothing has to be held.
+        compose.onNodeWithText("Always on").performClick()
+        await { engine.talkMode == TalkMode.CONTINUOUS && shown(VOICE_LEVEL_TEST_TAG) && !shown(VOICE_HOLD_TEST_TAG) }
+        await { viewModel.self()?.talking == true }
+        assertEquals(emptyList<Boolean>(), engine.pushToTalkCalls.toList())
+
+        // Mute stops it at once, unmuting brings it back.
+        compose.onNodeWithTag(VOICE_MUTE_TEST_TAG).performClick()
+        await { viewModel.self()?.selfMuted == true && viewModel.self()?.talking == false }
+        compose.onNodeWithTag(VOICE_MUTE_TEST_TAG).performClick()
+        await { viewModel.self()?.selfMuted == false && viewModel.self()?.talking == true }
+
+        // The voice bar shows the same on every tab and mutes from there too.
+        compose.onNodeWithTag(VOICE_COLLAPSE_TEST_TAG).performClick()
+        await { !shown(VOICE_VIEW_TEST_TAG) && voiceBarSays("Talking") }
+        compose.onNodeWithContentDescription("Mute microphone").performClick()
+        await { viewModel.self()?.selfMuted == true && voiceBarSays("Not talking") }
+        compose.onNodeWithContentDescription("Unmute microphone").performClick()
+        await { voiceBarSays("Talking") }
+
+        // The other modes are one tap away again.
+        compose.runOnUiThread { viewModel.connected.openVoice() }
+        await { shown(VOICE_LEVEL_TEST_TAG) }
+        compose.onNodeWithText("Push-to-talk").performClick()
+        await { engine.talkMode == TalkMode.PUSH_TO_TALK && shown(VOICE_HOLD_TEST_TAG) && viewModel.self()?.talking == false }
+    }
+
+    @Test
     fun theVoiceViewMutesDeafensAndLeaves() {
         val viewModel = connect()
         compose.runOnUiThread { viewModel.connected.openVoice() }
@@ -277,6 +314,11 @@ class VoiceUiFlowTest {
     }
 
     private fun shown(tag: String): Boolean = compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
+
+    /** What TalkBack reads as the state of the voice bar: "Talking" or "Not talking". */
+    private fun voiceBarSays(state: String): Boolean = compose
+        .onAllNodes(hasAnyAncestor(hasTestTag(VOICE_BAR_TEST_TAG)) and hasStateDescription(state))
+        .fetchSemanticsNodes().isNotEmpty()
 
     private fun exists(text: String): Boolean =
         compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() ||

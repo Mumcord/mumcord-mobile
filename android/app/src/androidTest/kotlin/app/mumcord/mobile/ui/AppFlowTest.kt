@@ -154,8 +154,10 @@ class AppFlowTest {
     fun firstStartChooseTheTalkModeAddAServerConnectTrustSeeTheChannelsAndDisconnect() {
         start(setupDone = false, servers = emptyList(), prompt = CertificatePrompt(fingerprint, null))
 
-        // Nothing is picked for the user.
+        // Nothing is picked for the user. The first start explains voice activity and
+        // push-to-talk only; "Always on" is chosen later, in the voice view or the settings.
         compose.onNodeWithTag(TALK_MODE_CONTINUE_TEST_TAG).assertIsNotEnabled()
+        assertTrue(compose.onAllNodesWithText("Always on").fetchSemanticsNodes().isEmpty())
         compose.onNodeWithTag(TALK_MODE_PUSH_TO_TALK_TEST_TAG).performClick()
         compose.onNodeWithTag(TALK_MODE_CONTINUE_TEST_TAG).assertIsEnabled().performClick()
 

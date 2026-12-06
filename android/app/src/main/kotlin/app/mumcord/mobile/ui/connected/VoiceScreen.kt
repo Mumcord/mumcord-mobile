@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -62,10 +63,10 @@ import kotlinx.coroutines.flow.StateFlow
 const val VOICE_VIEW_TEST_TAG = "voice-view"
 
 /**
- * The talk modes the app offers, in the order of the switch and the settings sheet. "Always on"
- * ([TalkMode.CONTINUOUS]) is only chosen on the desktop; the app shows it but offers no way to pick it.
+ * The talk modes in the order of the switch of the voice view and of the settings sheet
+ * (FR-5.20). The first-start screen explains only the first two.
  */
-internal val CHOOSABLE_TALK_MODES = listOf(TalkMode.VOICE_ACTIVITY, TalkMode.PUSH_TO_TALK)
+internal val TALK_MODES = listOf(TalkMode.VOICE_ACTIVITY, TalkMode.PUSH_TO_TALK, TalkMode.CONTINUOUS)
 const val VOICE_COLLAPSE_TEST_TAG = "voice-collapse"
 const val VOICE_TILE_TEST_TAG = "voice-tile"
 const val VOICE_MUTE_TEST_TAG = "voice-mute"
@@ -90,9 +91,9 @@ private val SHEET_SHAPE = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
 /**
  * The full voice view (mockup `03-voice-expanded`): the people of the own channel, the large
  * mute, deafen and leave buttons, the talk mode switch and, in thumb reach, the hold-to-talk
- * button, or the microphone level in voice activity mode. It covers the whole screen; the
- * chevron, a swipe down on it and the back gesture close it. The banners of the connected
- * screens stay visible above the buttons.
+ * button, or the microphone level in the modes without a button (voice activity and "Always
+ * on", FR-5.120). It covers the whole screen; the chevron, a swipe down on it and the back
+ * gesture close it. The banners of the connected screens stay visible above the buttons.
  */
 @Composable
 fun VoiceScreen(
@@ -137,12 +138,9 @@ fun VoiceScreen(
             camera?.let { CameraBar(it.state, it.actions) }
             VoiceActions(voice, actions, onLeave, onMicrophone, camera)
             MumcordSegmentedPill(
-                options = listOf(
-                    stringResource(R.string.talk_mode_voice_activity),
-                    stringResource(R.string.talk_mode_push_to_talk),
-                ),
-                selectedIndex = CHOOSABLE_TALK_MODES.indexOf(voice.talkMode),
-                onSelect = { actions.selectTalkMode(CHOOSABLE_TALK_MODES[it]) },
+                options = TALK_MODES.map { talkModeText(it) },
+                selectedIndex = TALK_MODES.indexOf(voice.talkMode),
+                onSelect = { actions.selectTalkMode(TALK_MODES[it]) },
                 modifier = Modifier
                     .testTag(VOICE_TALK_MODE_TEST_TAG)
                     .semantics { contentDescription = talkModeLabel },
@@ -160,10 +158,26 @@ fun VoiceScreen(
                     modifier = Modifier.testTag(VOICE_HOLD_TEST_TAG),
                 )
             } else {
-                InputLevel(actions.inputLevel)
+                InputLevel(
+                    level = actions.inputLevel,
+                    hint = stringResource(
+                        if (voice.talkMode == TalkMode.CONTINUOUS) {
+                            R.string.voice_level_hint_continuous
+                        } else {
+                            R.string.voice_level_hint
+                        },
+                    ),
+                )
             }
         }
     }
+}
+
+@Composable
+internal fun talkModeText(mode: TalkMode): String = when (mode) {
+    TalkMode.VOICE_ACTIVITY -> stringResource(R.string.talk_mode_voice_activity)
+    TalkMode.PUSH_TO_TALK -> stringResource(R.string.talk_mode_push_to_talk)
+    TalkMode.CONTINUOUS -> stringResource(R.string.talk_mode_continuous)
 }
 
 /** The channel and the state of the connection (`.vhead__titles`). */
@@ -318,18 +332,20 @@ private fun VoiceActions(
 }
 
 /**
- * The microphone level, where the hold-to-talk button is in push-to-talk mode. The level is
- * collected here and read while drawing, so its up to 20 changes a second redraw only the bar.
+ * The microphone level, where the hold-to-talk button is in push-to-talk mode, below a [hint]
+ * that says when the microphone is sent in this mode. The level is collected here and read
+ * while drawing, so its up to 20 changes a second redraw only the bar. The area is as high as
+ * the button and grows with a hint of several lines.
  */
 @Composable
-private fun InputLevel(level: StateFlow<Int>) {
+private fun InputLevel(level: StateFlow<Int>, hint: String) {
     val percent by level.collectAsStateWithLifecycle()
     Column(
         verticalArrangement = Arrangement.spacedBy(MumcordSpace.s2, Alignment.CenterVertically),
-        modifier = Modifier.fillMaxWidth().height(TALK_AREA_HEIGHT).padding(horizontal = MumcordSpace.s2),
+        modifier = Modifier.fillMaxWidth().heightIn(min = TALK_AREA_HEIGHT).padding(horizontal = MumcordSpace.s2),
     ) {
         BasicText(
-            text = stringResource(R.string.voice_level_hint),
+            text = hint,
             style = MumcordTheme.typography.small.copy(color = MumcordTheme.colors.textMuted),
         )
         MumcordLevelMeter(

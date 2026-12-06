@@ -252,6 +252,7 @@
     <string name="output_question_speaker">Lautsprecher</string>
     <string name="output_question_earpiece">Hörmuschel</string>
     <string name="voice_level_hint">Dein Mikrofon öffnet sich, wenn du sprichst.</string>
+    <string name="voice_level_hint_continuous">Alles, was dein Mikrofon aufnimmt, wird gesendet, bis du dich stummschaltest.</string>
     <string name="person_whisper">%1$s anflüstern</string>
     <string name="channel_shout">In den Kanal rufen</string>
     <string name="whisper_to_person">Halten, um %1$s anzuflüstern</string>

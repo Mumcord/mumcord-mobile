@@ -252,6 +252,7 @@
     <string name="output_question_speaker">Loudspeaker</string>
     <string name="output_question_earpiece">Earpiece</string>
     <string name="voice_level_hint">Your microphone opens when you speak.</string>
+    <string name="voice_level_hint_continuous">Kaikki, mitä mikrofonisi poimii, lähetetään, kunnes mykistät itsesi.</string>
     <string name="person_whisper">Whisper to %1$s</string>
     <string name="channel_shout">Shout to channel</string>
     <string name="whisper_to_person">Hold to whisper to %1$s</string>

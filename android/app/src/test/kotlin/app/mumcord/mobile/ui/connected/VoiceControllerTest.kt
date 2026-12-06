@@ -161,6 +161,60 @@ class VoiceControllerTest {
     }
 
     @Test
+    fun alwaysOnIsChosenLikeTheOtherModesAndLetsGoOfTheButton() = runTest(dispatcher) {
+        val viewModel = connected()
+        viewModel.connected.setTalkHeld(true)
+        viewModel.connected.selectTalkMode(TalkMode.CONTINUOUS)
+        runCurrent()
+        assertEquals(TalkMode.CONTINUOUS, engine.talkMode)
+        assertEquals(TalkMode.CONTINUOUS, viewModel.voice.talkMode)
+        assertEquals(listOf(true, false), engine.pushToTalkCalls.toList())
+        assertFalse(viewModel.voice.talkHeld)
+
+        // There is no button in this mode, so nothing can hold it.
+        viewModel.connected.setTalkHeld(true)
+        runCurrent()
+        assertEquals(listOf(true, false), engine.pushToTalkCalls.toList())
+        assertFalse(viewModel.voice.talkHeld)
+    }
+
+    @Test
+    fun inAlwaysOnTheUserTalksWithoutAButtonUntilMutedOrDeafened() = runTest(dispatcher) {
+        val viewModel = connected(TalkMode.VOICE_ACTIVITY)
+        assertFalse(viewModel.voice.talking)
+        viewModel.connected.selectTalkMode(TalkMode.CONTINUOUS)
+        runCurrent()
+        assertTrue(viewModel.voice.talking)
+
+        viewModel.connected.toggleMute()
+        runCurrent()
+        assertEquals(MuteControl.Muted, viewModel.voice.mute)
+        assertFalse("A mute stops the sending", viewModel.voice.talking)
+        viewModel.connected.toggleMute()
+        runCurrent()
+        assertTrue(viewModel.voice.talking)
+
+        viewModel.connected.toggleDeafen()
+        runCurrent()
+        assertFalse("Deafen implies mute", viewModel.voice.talking)
+        // Unmuting also ends the deafen.
+        viewModel.connected.toggleMute()
+        runCurrent()
+        assertTrue(viewModel.voice.talking)
+
+        viewModel.connected.selectTalkMode(TalkMode.VOICE_ACTIVITY)
+        runCurrent()
+        assertFalse(viewModel.voice.talking)
+    }
+
+    @Test
+    fun alwaysOnChosenEarlierTalksFromTheStartOfAConnection() = runTest(dispatcher) {
+        val viewModel = connected(TalkMode.CONTINUOUS)
+        assertEquals(TalkMode.CONTINUOUS, viewModel.voice.talkMode)
+        assertTrue(viewModel.voice.talking)
+    }
+
+    @Test
     fun theButtonIsLetGoWhenTheAppLeavesTheScreenTheViewClosesOrTheConnectionEnds() = runTest(dispatcher) {
         val viewModel = connected()
         // The app goes to the background.

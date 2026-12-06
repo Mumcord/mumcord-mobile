@@ -214,6 +214,13 @@ class SettingsUiTest {
         assertEquals(TalkMode.PUSH_TO_TALK, engine.talkMode)
         assertEquals(TalkMode.PUSH_TO_TALK, viewModel.settings!!.talkMode)
 
+        viewModel.more.openSheet(SettingsSheet.TalkMode)
+        viewModel.more.selectTalkMode(TalkMode.CONTINUOUS)
+        runCurrent()
+        assertNull(viewModel.settings!!.sheet)
+        assertEquals(TalkMode.CONTINUOUS, engine.talkMode)
+        assertEquals(TalkMode.CONTINUOUS, viewModel.settings!!.talkMode)
+
         viewModel.more.openSheet(SettingsSheet.HistoryAge)
         viewModel.more.selectHistoryAge(30u)
         runCurrent()

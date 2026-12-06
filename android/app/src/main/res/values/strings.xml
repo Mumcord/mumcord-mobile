@@ -273,6 +273,7 @@
     <string name="output_question_speaker">Loudspeaker</string>
     <string name="output_question_earpiece">Earpiece</string>
     <string name="voice_level_hint">Your microphone opens when you speak.</string>
+    <string name="voice_level_hint_continuous">Everything your microphone picks up is sent until you mute yourself.</string>
     <string name="person_whisper">Whisper to %1$s</string>
     <string name="channel_shout">Shout to channel</string>
     <string name="whisper_to_person">Hold to whisper to %1$s</string>

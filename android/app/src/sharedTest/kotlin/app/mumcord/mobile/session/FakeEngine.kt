@@ -471,8 +471,19 @@ class FakeEngine(
             talkModeFailure = null
             throw it
         }
+        val left = talkMode == TalkMode.CONTINUOUS && mode != TalkMode.CONTINUOUS
         talkMode = mode
+        if (connectedServerId != null && (left || mode == TalkMode.CONTINUOUS)) {
+            change(server.selfSession) { if (left) it.copy(talking = false) else it.alwaysOn() }
+        }
     }
+
+    /**
+     * In "Always on" the engine sends the microphone all the time and reports the user as
+     * talking until they mute themselves. In the other modes the user talks when a test says so.
+     */
+    private fun Person.alwaysOn(): Person =
+        if (talkMode == TalkMode.CONTINUOUS) copy(talking = !selfMuted) else this
 
     @Volatile
     var pushToTalkPressed = false
@@ -673,7 +684,7 @@ class FakeEngine(
     override suspend fun setSelfMute(muted: Boolean) {
         selfMuted = muted
         if (!muted) selfDeafened = false
-        change(server.selfSession) { it.copy(selfMuted = muted, selfDeafened = it.selfDeafened && muted) }
+        change(server.selfSession) { it.copy(selfMuted = muted, selfDeafened = it.selfDeafened && muted).alwaysOn() }
     }
 
     // Deafening also mutes, as in Mumble.
@@ -681,7 +692,7 @@ class FakeEngine(
         selfDeafened = deafened
         if (deafened) selfMuted = true
         change(server.selfSession) {
-            it.copy(selfDeafened = deafened, selfMuted = it.selfMuted || deafened)
+            it.copy(selfDeafened = deafened, selfMuted = it.selfMuted || deafened).alwaysOn()
         }
     }
 
@@ -1336,5 +1347,6 @@ class FakeEngine(
     private fun finishConnecting() {
         emit(BridgeEvent.ConnectionChanged(ConnectionState.Connected))
         emit(BridgeEvent.ServerSynced(server))
+        if (talkMode == TalkMode.CONTINUOUS) change(server.selfSession) { it.alwaysOn() }
     }
 }

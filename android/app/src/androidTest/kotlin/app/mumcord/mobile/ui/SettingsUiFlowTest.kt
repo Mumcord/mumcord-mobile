@@ -194,6 +194,13 @@ class SettingsUiFlowTest {
         await { engine.talkMode == TalkMode.PUSH_TO_TALK && !shown(settingsOptionTestTag(1)) }
         compose.onNodeWithText("Push-to-talk").assertIsDisplayed()
 
+        // "Always on" is the third choice of the same sheet.
+        tap(SETTINGS_TALK_MODE_TEST_TAG)
+        compose.onNodeWithTag(settingsOptionTestTag(0)).assertIsDisplayed()
+        compose.onNodeWithTag(settingsOptionTestTag(2)).assertIsDisplayed().performClick()
+        await { engine.talkMode == TalkMode.CONTINUOUS && !shown(settingsOptionTestTag(2)) }
+        compose.onNodeWithText("Always on").assertIsDisplayed()
+
         tap(SETTINGS_HISTORY_TEST_TAG)
         compose.onNodeWithText("Older messages are deleted from this phone automatically. The server is not affected.")
             .assertIsDisplayed()
