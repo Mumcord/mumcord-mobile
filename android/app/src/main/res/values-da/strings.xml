@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Written by scripts/translations.py from Mumcord e53141d82649 (ui/src/locales/da) and i18n/mobile/da.json. Do not edit by hand. -->
+<!-- Written by scripts/translations.py from Mumcord e7749000c062 (ui/src/locales/da) and i18n/mobile/da.json. Do not edit by hand. -->
 <resources>
     <string name="action_cancel">Annullér</string>
     <string name="action_back">Tilbage</string>

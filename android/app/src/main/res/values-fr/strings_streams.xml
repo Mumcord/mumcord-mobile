@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Written by scripts/translations.py from Mumcord e53141d82649 (ui/src/locales/fr) and i18n/mobile/fr.json. Do not edit by hand. -->
+<!-- Written by scripts/translations.py from Mumcord e7749000c062 (ui/src/locales/fr) and i18n/mobile/fr.json. Do not edit by hand. -->
 <resources>
     <string name="stream_title_screen">Écran de %1$s</string>
     <string name="stream_title_camera">%1$s\'s camera</string>
