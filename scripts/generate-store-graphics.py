@@ -8,8 +8,8 @@ The look is the one of the Mumcord website (mumcord.app, repository Mumcord/mumc
 indigo page with its violet glow, the tilted gradient slab with grain behind the phones, the
 drawn phone frame (src/components/Phone.astro there), the four-point sparkles, and headlines in
 Archivo, expanded and black, in capitals, with one word on a peach sticker. The screenshots are
-the app's own (docs/images/screenshots/), unchanged; the Android set only uses Android
-screenshots and the Apple set only iOS ones. Nothing the script writes is edited by hand; run it
+the app's own, unchanged: the Android set uses Android screenshots from docs/images/screenshots/,
+the Apple set iOS screenshots recorded for it (docs/store/app-store/screenshots/). Nothing the script writes is edited by hand; run it
 again after a screenshot, the icon master or a caption changes. See the READMEs next to the
 images.
 
@@ -31,6 +31,9 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
 ROOT = Path(__file__).resolve().parent.parent
 SHOTS = ROOT / "docs/images/screenshots"
+# The iOS screens of the App Store set, recorded for it on the store's own display sizes (iPhone
+# 17 Pro Max, iPad Pro 13-inch) in English with the clock at 9:41; see docs/store/app-store/README.md.
+APPLE_SHOTS = ROOT / "docs/store/app-store/screenshots"
 ICON = ROOT / "design/icon/mumcord-icon.svg"
 ARCHIVO = ROOT / "docs/store/fonts/archivo/Archivo[wdth,wght].ttf"
 PLAY = ROOT / "docs/store/google-play"
@@ -440,12 +443,18 @@ def draw_text_block(canvas: Image.Image, shot: Shot, x: float, y: float, size: f
 # ── the compositions ───────────────────────────────────────────────────────────────────────────
 
 
+def screenshot(name: str) -> Image.Image:
+    """An app screenshot by file name without \".png\": the iOS ones of the App Store recording,
+    the Android ones from docs/images/screenshots."""
+    return Image.open((APPLE_SHOTS if name.startswith("ios-") else SHOTS) / f"{name}.png")
+
+
 def phone_image(shot: Shot, index: int, size: tuple[int, int], kind: str) -> Image.Image:
     """Headline on top, the phone below it on a tilted slab."""
     w, h = size
     u = w / 1080
     canvas = page_background(size)
-    src = Image.open(SHOTS / f"{shot.source}.png")
+    src = screenshot(shot.source)
     text_bottom = draw_text_block(Image.new("RGBA", size), shot, w / 2, 0, 104 * u, w * 0.86, "center")
     top = 96 * u
     phone_top = top + text_bottom + 58 * u
@@ -472,7 +481,7 @@ def tablet_image(shot: Shot, index: int, size: tuple[int, int], layout: str, gro
     The headline has the same size in every image of the group."""
     w, h = size
     canvas = page_background(size)
-    src = Image.open(SHOTS / f"{shot.source}.png")
+    src = screenshot(shot.source)
     tone = TONES[index % len(TONES)]
     turn = -3 if index % 2 == 0 else 3
     if layout == "side":
