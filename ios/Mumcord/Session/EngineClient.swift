@@ -49,6 +49,10 @@ protocol EngineClient: AnyObject, Sendable {
     func sendMessage(chat: ChatId, text: String, replyTo: ReplyQuote?) async throws -> ChatMessage
     func sendImage(chat: ChatId, bytes: Data, mime: String) async throws -> ChatMessage
     func sendGifFavourite(chat: ChatId, url: String) async throws -> ChatMessage
+    func editMessage(chat: ChatId, messageId: String, text: String) async throws -> ChatMessage
+    func deleteMessage(chat: ChatId, messageId: String) async throws -> ChatMessage
+    func retryMessageChange(chat: ChatId, messageId: String) async throws -> ChatMessage
+    func discardMessageChange(chat: ChatId, messageId: String) async throws -> ChatMessage
     func chatImage(chat: ChatId, messageId: String, imageId: String) async throws -> ImageData
     func loadRemoteImage(url: String, loadMedia: Bool) async throws -> ImageData?
     func mentionCandidates(query: String, limit: UInt32) -> [MentionCandidate]

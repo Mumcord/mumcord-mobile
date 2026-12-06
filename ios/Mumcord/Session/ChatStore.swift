@@ -24,6 +24,7 @@ final class ChatStore: @unchecked Sendable {
     private var counts: [ChatId: Int] = [:]
     private var unreadObservers: [UUID: AsyncStream<[ChatId: Int]>.Continuation] = [:]
     private var incomingObservers: [UUID: AsyncStream<ChatMessage>.Continuation] = [:]
+    private var changedObservers: [UUID: AsyncStream<ChatMessage>.Continuation] = [:]
     private var notificationObservers: [UUID: AsyncStream<ChatNotification>.Continuation] = [:]
     private let conversationList = Observed<[Conversation]>([])
     private let requestList = Observed(noRequests)
@@ -54,6 +55,10 @@ final class ChatStore: @unchecked Sendable {
                 switch event {
                 case .chatMessageReceived(let message):
                     self?.publish(message)
+                    if !message.chat.isChannel { self?.refreshConversations() }
+                case .chatMessageChanged(let message):
+                    self?.publishChange(message)
+                    // It may be the last message of a conversation in the list.
                     if !message.chat.isChannel { self?.refreshConversations() }
                 case .chatNotification(let notification):
                     self?.publish(notification)
@@ -154,6 +159,18 @@ final class ChatStore: @unchecked Sendable {
         }
     }
 
+    /// Messages that were edited or deleted, by their author on any device or by the user: each
+    /// replaces the message with the same id wherever it is shown. Never a new message.
+    func changed() -> AsyncStream<ChatMessage> {
+        let id = UUID()
+        return AsyncStream(bufferingPolicy: .bufferingNewest(Self.incomingBuffer)) { continuation in
+            lock.lock()
+            changedObservers[id] = continuation
+            lock.unlock()
+            continuation.onTermination = { [weak self] _ in self?.removeObserver(id) }
+        }
+    }
+
     /// Messages worth a system notification: private messages and mentions in a chat that is
     /// not on screen.
     func notifications() -> AsyncStream<ChatNotification> {
@@ -170,6 +187,7 @@ final class ChatStore: @unchecked Sendable {
         lock.lock()
         unreadObservers[id] = nil
         incomingObservers[id] = nil
+        changedObservers[id] = nil
         notificationObservers[id] = nil
         lock.unlock()
     }
@@ -190,6 +208,14 @@ final class ChatStore: @unchecked Sendable {
         lock.lock()
         defer { lock.unlock() }
         for observer in incomingObservers.values {
+            observer.yield(message)
+        }
+    }
+
+    private func publishChange(_ message: ChatMessage) {
+        lock.lock()
+        defer { lock.unlock() }
+        for observer in changedObservers.values {
             observer.yield(message)
         }
     }
@@ -224,6 +250,26 @@ final class ChatStore: @unchecked Sendable {
     private func sent(to chat: ChatId, _ outcome: Outcome<ChatMessage>) -> Outcome<ChatMessage> {
         if case .ok = outcome, !chat.isChannel { refreshConversations() }
         return outcome
+    }
+
+    /// Replaces the text of an own message; the result is the message as it is now.
+    func edit(_ chat: ChatId, messageId: String, text: String) async -> Outcome<ChatMessage> {
+        await session.call("edit message") { try await $0.editMessage(chat: chat, messageId: messageId, text: text) }
+    }
+
+    /// Deletes an own message; "Message deleted" stays in its place.
+    func delete(_ chat: ChatId, messageId: String) async -> Outcome<ChatMessage> {
+        await session.call("delete message") { try await $0.deleteMessage(chat: chat, messageId: messageId) }
+    }
+
+    /// Sends an own change that is waiting or was refused once more.
+    func retryChange(_ chat: ChatId, messageId: String) async -> Outcome<ChatMessage> {
+        await session.call("retry message change") { try await $0.retryMessageChange(chat: chat, messageId: messageId) }
+    }
+
+    /// Drops an edit that was not sent; the message shows what other people still see.
+    func discardChange(_ chat: ChatId, messageId: String) async -> Outcome<ChatMessage> {
+        await session.call("discard message change") { try await $0.discardMessageChange(chat: chat, messageId: messageId) }
     }
 
     /// The bytes of an image that was sent inside a message.

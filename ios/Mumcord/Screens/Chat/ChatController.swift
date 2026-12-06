@@ -4,7 +4,8 @@ import Foundation
 import MumcordBridge
 import Observation
 
-/// What the user does in one chat: reading back, writing, replying, sending pictures and GIFs.
+/// What the user does in one chat: reading back, writing, replying, editing and deleting own
+/// messages, sending pictures and GIFs.
 /// It is told which chat to show (`open`) and whether its screen is the one the user looks at
 /// (`setShown`, `setResumed`), so the same controller serves the channel chat and a private
 /// conversation.
@@ -23,6 +24,11 @@ final class ChatController {
     /// follows the user from channel to channel; a private conversation must not hand its text
     /// to the next person.
     @ObservationIgnored private let keepDraft: Bool
+    /// The time of the moment in milliseconds.
+    @ObservationIgnored private let now: () -> Int64
+    /// How long an own message can be edited, when a test shortens it; the product takes the
+    /// time from the engine (24 hours).
+    @ObservationIgnored private let editWindowMs: () -> Int64?
     /// Names this screen among the screens that show chats; see `ChatStore.setOpenChat`.
     @ObservationIgnored private let owner = UUID()
     /// The chat's screen is the one on top (its tab is selected).
@@ -33,15 +39,29 @@ final class ChatController {
     @ObservationIgnored private var mentionTask: Task<Void, Never>?
     @ObservationIgnored private var nextPendingId: Int64 = 1
 
-    init(chats: ChatStore, keepDraft: Bool = true) {
+    init(
+        chats: ChatStore,
+        keepDraft: Bool = true,
+        now: @escaping () -> Int64 = { Int64(Date().timeIntervalSince1970 * 1000) },
+        editWindowMs: @escaping () -> Int64? = { nil }
+    ) {
         self.chats = chats
         self.keepDraft = keepDraft
+        self.now = now
+        self.editWindowMs = editWindowMs
         let incoming = chats.incoming()
         Task { [weak self] in
             for await message in incoming {
                 guard let self else { return }
                 self.local = self.local.received(message)
                 self.markSeen()
+            }
+        }
+        let changed = chats.changed()
+        Task { [weak self] in
+            for await message in changed {
+                guard let self else { return }
+                self.local = self.local.changed(message)
             }
         }
         let unreadStates = chats.unreadStates()
@@ -63,13 +83,15 @@ final class ChatController {
     private func load(_ chat: ChatId?) {
         pageTask?.cancel()
         mentionTask?.cancel()
+        // An edit belongs to the chat that is left; what was typed before it comes back.
+        let before = local.editEnded()
         // What was typed is kept: joining another channel must not throw a text away.
-        let keep = keepDraft || local.chat == chat
+        let keep = keepDraft || before.chat == chat
         var next = ChatLocal()
         next.chat = chat
         next.loading = chat != nil
-        next.draft = keep ? local.draft : ""
-        next.cursor = keep ? local.cursor : 0
+        next.draft = keep ? before.draft : ""
+        next.cursor = keep ? before.cursor : 0
         next.visible = local.visible
         local = next
         syncOpenChat()
@@ -186,8 +208,13 @@ final class ChatController {
         local.mentions = []
     }
 
+    /// Replying and editing exclude each other: a reply ends an edit that was begun.
     func startReply(_ message: ChatMessage) {
-        local.reply = ReplyTarget(messageId: message.id, quote: message.quote)
+        guard message.hasActions else { return }
+        var next = local.editEnded()
+        next.reply = ReplyTarget(messageId: message.id, quote: message.quote)
+        next.actions = nil
+        local = next
     }
 
     func cancelReply() {
@@ -196,6 +223,10 @@ final class ChatController {
 
     /// Sends what was typed. The text leaves the field at once and stays visible until it is out.
     func send() {
+        if local.edit != nil {
+            save()
+            return
+        }
         guard local.chat != nil, canSend(local.draft, limits: local.limits) else { return }
         mentionTask?.cancel()
         let text = local.draft.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -263,6 +294,132 @@ final class ChatController {
                 self.local = self.local.sendFailed(send.id, error.sendFailure)
             }
         }
+    }
+
+    // MARK: Changing own messages
+
+    private func editWindow() -> Int64? {
+        editWindowMs() ?? local.limits?.editWindowMs
+    }
+
+    /// The actions of a message, asked for by holding it or with its "more" button.
+    func openActions(_ message: ChatMessage) {
+        guard message.hasActions else { return }
+        local.actions = MessageActions(messageId: message.id, edit: editAction(message, nowMs: now(), windowMs: editWindow()))
+    }
+
+    /// "Edit": the text of the message goes into the message field.
+    func startEdit(_ messageId: String) {
+        // The time for editing may have run out while the actions were open.
+        if let message = local.messages.first(where: { $0.id == messageId }),
+           editAction(message, nowMs: now(), windowMs: editWindow()) == .offered {
+            mentionTask?.cancel()
+            local = local.editing(message)
+        } else {
+            local.actions = nil
+        }
+    }
+
+    func cancelEdit() {
+        if local.edit?.saving == true { return }
+        local = local.editEnded()
+    }
+
+    /// "Save": the message gets the text of the field. Text that was not changed ends editing
+    /// without a word. No text at all would leave nothing of the message, which is a deletion
+    /// and asks first; a message with a picture keeps the picture and loses its caption.
+    private func save() {
+        guard let chat = local.chat, let waiting = local.edit else { return }
+        if waiting.saving || !canSave(local.draft, limits: local.limits) { return }
+        let text = local.draft.trimmingCharacters(in: .whitespacesAndNewlines)
+        if text == waiting.original {
+            local = local.editEnded()
+            return
+        }
+        mentionTask?.cancel()
+        local.edit?.saving = true
+        local.mentions = []
+        Task { [weak self, chats] in
+            let result = await chats.edit(chat, messageId: waiting.messageId, text: text)
+            guard let self else { return }
+            // Not when the message was deleted elsewhere meanwhile: editing ended with that.
+            let editing = self.local.edit?.messageId == waiting.messageId
+            switch result {
+            case .ok(let message):
+                var next = self.local.changed(message)
+                if editing { next = next.editEnded() }
+                next.announcement = message.editAnnouncement
+                self.local = next
+            case .failed(let error):
+                guard editing else { return }
+                self.local.edit = waiting
+                if text.isEmpty, error == .invalidInput {
+                    self.local.deleteAsk = waiting.messageId
+                } else {
+                    // The text stays in the field: nothing the user typed is lost.
+                    self.local.notice = .changeFailed
+                }
+            }
+        }
+    }
+
+    /// "Delete": asks first, every time.
+    func askDelete(_ messageId: String) {
+        local.actions = nil
+        local.deleteAsk = messageId
+    }
+
+    /// The answer was no. An edit that led to the question goes on.
+    func cancelDelete() {
+        if local.deleting { return }
+        local.deleteAsk = nil
+    }
+
+    func confirmDelete() {
+        guard let chat = local.chat, let messageId = local.deleteAsk, !local.deleting else { return }
+        local.deleting = true
+        Task { [weak self, chats] in
+            let result = await chats.delete(chat, messageId: messageId)
+            guard let self else { return }
+            var next = self.local
+            next.deleting = false
+            next.deleteAsk = nil
+            switch result {
+            case .ok(let message):
+                next = next.changed(message)
+                next.announcement = message.pendingChange == nil ? .deleted : .notDeletedYet
+            case .failed:
+                next.notice = .deleteFailed
+            }
+            self.local = next
+        }
+    }
+
+    /// "Try again" on a change that was not sent.
+    func retryChange(_ messageId: String) {
+        change { chats, chat in await chats.retryChange(chat, messageId: messageId) }
+    }
+
+    /// "Discard edit" and "Dismiss": the message shows what other people see.
+    func discardChange(_ messageId: String) {
+        change { chats, chat in await chats.discardChange(chat, messageId: messageId) }
+    }
+
+    private func change(_ command: @escaping @Sendable (ChatStore, ChatId) async -> Outcome<ChatMessage>) {
+        guard let chat = local.chat else { return }
+        Task { [weak self, chats] in
+            let result = await command(chats, chat)
+            guard let self else { return }
+            switch result {
+            case .ok(let message): self.local = self.local.changed(message)
+            case .failed: self.local.notice = .changeFailed
+            }
+        }
+    }
+
+    /// The screen reader was given the words.
+    func announced() {
+        local.announcement = nil
     }
 
     // MARK: Sheets, links, pictures
@@ -340,6 +497,16 @@ final class ChatController {
     func dismissSheet() {
         local.sheet = nil
         local.linkWarning = nil
+        local.actions = nil
+        if !local.deleting { local.deleteAsk = nil }
+    }
+}
+
+private extension ChatMessage {
+    var editAnnouncement: ChatAnnouncement? {
+        if pendingChange != nil { return .editNotSent }
+        // Text that says the same as before changed nothing.
+        return editedAtMs == nil ? nil : .edited
     }
 }
 

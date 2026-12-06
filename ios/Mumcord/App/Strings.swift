@@ -284,6 +284,35 @@ enum Strings {
     static var chatRefused: String { text("chat_refused") }
     static var chatImageRefused: String { text("chat_image_refused") }
     static var chatDiscard: String { text("chat_discard") }
+    static var chatMessageActions: String { text("chat_message_actions") }
+    static func chatActionsTitle(_ p1: String) -> String { format("chat_actions_title", p1) }
+    static var chatEdit: String { text("chat_edit") }
+    static var chatEditAction: String { text("chat_edit_action") }
+    static var chatEditUnsupported: String { text("chat_edit_unsupported") }
+    static var chatEditing: String { text("chat_editing") }
+    static var chatEditCancel: String { text("chat_edit_cancel") }
+    static var chatEditSave: String { text("chat_edit_save") }
+    static var chatEditSaveShort: String { text("chat_edit_save_short") }
+    static var chatEditAnnounce: String { text("chat_edit_announce") }
+    static var chatEdited: String { text("chat_edited") }
+    static var chatDelete: String { text("chat_delete") }
+    static var chatDeleteAction: String { text("chat_delete_action") }
+    static var chatDeleteTitle: String { text("chat_delete_title") }
+    static var chatDeleteLead: String { text("chat_delete_lead") }
+    static var chatDeleteWarning: String { text("chat_delete_warning") }
+    static var chatDeleteFailed: String { text("chat_delete_failed") }
+    static var chatMessageDeleted: String { text("chat_message_deleted") }
+    static var chatEditNotSent: String { text("chat_edit_not_sent") }
+    static var chatEditNotSentLabel: String { text("chat_edit_not_sent_label") }
+    static var chatNotDeletedYet: String { text("chat_not_deleted_yet") }
+    static var chatNotDeletedYetLabel: String { text("chat_not_deleted_yet_label") }
+    static var chatChangeNotConnected: String { text("chat_change_not_connected") }
+    static var chatChangeOthersOriginal: String { text("chat_change_others_original") }
+    static var chatChangeRefused: String { text("chat_change_refused") }
+    static var chatEditExpired: String { text("chat_edit_expired") }
+    static var chatEditDiscard: String { text("chat_edit_discard") }
+    static var chatChangeDismiss: String { text("chat_change_dismiss") }
+    static var chatChangeFailed: String { text("chat_change_failed") }
     static func chatCharactersLeft(_ p1: Int) -> String {
         plural("chat_characters_left", count: p1, p1)
     }

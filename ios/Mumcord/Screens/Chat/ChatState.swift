@@ -54,6 +54,43 @@ enum ChatNotice: Equatable {
     case gifSaved
     case gifNotSaved
     case imageUnreadable
+    case changeFailed
+    case deleteFailed
+}
+
+/// The own message whose text is in the message field for editing.
+struct EditTarget: Equatable {
+    let messageId: String
+    /// The text that was loaded into the field; saving it unchanged changes nothing.
+    let original: String
+    /// What was typed before editing began; it comes back when editing ends.
+    let putAside: String
+    let putAsideCursor: Int
+    /// The edit is on its way to the engine.
+    var saving = false
+}
+
+/// What "Edit" is on a message when its actions are opened.
+enum EditAction: Equatable {
+    /// Not offered: not an own message, nothing to edit, or sent too long ago.
+    case hidden
+    /// Shown without function: the message field cannot express what the message holds.
+    case unsupported
+    case offered
+}
+
+/// The actions of one message, as they were when the user asked for them.
+struct MessageActions: Equatable {
+    let messageId: String
+    let edit: EditAction
+}
+
+/// What the user just did to an own message, said to a screen reader.
+enum ChatAnnouncement: Equatable {
+    case edited
+    case deleted
+    case editNotSent
+    case notDeletedYet
 }
 
 /// Everything the chat screen remembers about the chat that is open. It is replaced when
@@ -93,6 +130,14 @@ struct ChatLocal: Equatable {
     var urlToOpen: String?
     var viewer: ChatImageSource?
     var notice: ChatNotice?
+    var edit: EditTarget?
+    /// The message whose actions are open.
+    var actions: MessageActions?
+    /// The id of the message the user is asked about deleting.
+    var deleteAsk: String?
+    /// The deletion is on its way to the engine.
+    var deleting = false
+    var announcement: ChatAnnouncement?
 }
 
 extension ChatLocal {
@@ -168,6 +213,68 @@ extension ChatLocal {
         if atBottom { next.newBelow = 0 }
         return next
     }
+
+    // MARK: Changing own messages
+
+    /// A message was edited or deleted, here or by its author elsewhere: it takes the place of
+    /// the one with the same id. It is no new message, so the list does not move and nothing is
+    /// counted. What was open about a message that is deleted now (its actions, the question, a
+    /// reply to it, editing it) ends, and nothing of its text stays behind.
+    func changed(_ message: ChatMessage) -> ChatLocal {
+        guard let index = messages.firstIndex(where: { $0.id == message.id }) else { return self }
+        var next = self
+        next.messages[index] = message
+        guard message.deleted else { return next }
+        if next.actions?.messageId == message.id { next.actions = nil }
+        if next.deleteAsk == message.id { next.deleteAsk = nil }
+        if next.reply?.messageId == message.id { next.reply = nil }
+        return next.edit?.messageId == message.id ? next.editEnded() : next
+    }
+
+    /// Editing `message` begins: its text goes into the message field and what was typed there
+    /// is put aside. Replying and editing exclude each other.
+    func editing(_ message: ChatMessage) -> ChatLocal {
+        guard case .text(let text) = message.edit else { return self }
+        var next = editEnded()
+        next.edit = EditTarget(messageId: message.id, original: text, putAside: next.draft, putAsideCursor: next.cursor)
+        next.draft = text
+        next.cursor = text.utf16.count
+        next.reply = nil
+        next.mentions = []
+        next.actions = nil
+        return next
+    }
+
+    /// Editing ends, saved or given up: the field shows again what was typed before it began.
+    func editEnded() -> ChatLocal {
+        guard let target = edit else { return self }
+        var next = self
+        next.edit = nil
+        next.draft = target.putAside
+        next.cursor = target.putAsideCursor
+        next.mentions = []
+        return next
+    }
+}
+
+extension ChatMessage {
+    /// A deleted message offers nothing: no reply, no edit, no delete.
+    var hasActions: Bool { !deleted }
+
+    var canDelete: Bool { own && !deleted }
+}
+
+/// What "Edit" is for `message` at `nowMs`. Editing is possible for `windowMs` after the
+/// message was sent (24 hours); after that it is not offered any more, and it never is on
+/// messages of other people. Nil while the server's rules are not known yet.
+func editAction(_ message: ChatMessage, nowMs: Int64, windowMs: Int64?) -> EditAction {
+    guard message.own, !message.deleted, let windowMs else { return .hidden }
+    if nowMs - message.sentAtMs >= windowMs { return .hidden }
+    switch message.edit {
+    case .text: return .offered
+    case .unsupported: return .unsupported
+    case .notOffered: return .hidden
+    }
 }
 
 /// `older` followed by `newer`, every id once; the first occurrence wins.
@@ -210,18 +317,35 @@ struct ChatDay: Hashable {
     }
 }
 
+/// What a reply shows of the message it answers once that one was edited or deleted. The reply
+/// carries the words it quoted inside itself; they are not shown any more.
+enum ReplyOriginal: Equatable {
+    case deleted
+    /// `snippet` is the start of the current text; empty for a message without text.
+    case edited(snippet: String)
+}
+
+/// One message of the chat list. `showHeader` is false for a message that continues the group
+/// of the one above it; `editing` marks the message whose text is in the message field;
+/// `original` is set for a reply to a message that was edited or deleted since.
+struct MessageRow: Equatable {
+    let message: ChatMessage
+    let showHeader: Bool
+    var editing = false
+    var original: ReplyOriginal?
+}
+
 /// One row of the chat list. `id` is stable, so the list keeps its place when rows are added.
 enum ChatRow: Equatable, Identifiable {
     case day(ChatDay)
-    /// `showHeader` is false for a message that continues the group of the one above it.
-    case message(ChatMessage, showHeader: Bool)
+    case message(MessageRow)
     case pending(PendingSend, showHeader: Bool)
     case hint(UnsupportedHint)
 
     var id: String {
         switch self {
         case .day(let day): "day-\(day.year)-\(day.month)-\(day.day)"
-        case .message(let message, _): "message-\(message.id)"
+        case .message(let row): "message-\(row.message.id)"
         case .pending(let send, _): "pending-\(send.id)"
         case .hint(let hint): "hint-\(hint.id)"
         }
@@ -230,14 +354,20 @@ enum ChatRow: Equatable, Identifiable {
 
 /// The rows of a chat, oldest first: a separator before the first message of each day, the
 /// messages (those of blocked people are left out), the own messages still on their way, and
-/// the calm hints for things this app cannot show.
+/// the calm hints for things this app cannot show. `editingId` is the message being edited.
 func chatRows(
     messages: [ChatMessage],
     pending: [PendingSend],
     hints: [UnsupportedHint],
-    calendar: Calendar
+    calendar: Calendar,
+    editingId: String? = nil
 ) -> [ChatRow] {
     var rows: [ChatRow] = []
+    // An edited or deleted message keeps the keys of what replies quoted from it before.
+    var changed: [String: ChatMessage] = [:]
+    for message in messages {
+        for key in message.quoteKeys { changed[key] = message }
+    }
     var previous: ChatMessage?
     for message in messages where !message.blocked {
         let day = message.day(calendar)
@@ -247,7 +377,10 @@ func chatRows(
         if let previous, !newDay {
             grouped = previous.sameSender(message) && message.sentAtMs - previous.sentAtMs <= groupGapMs
         }
-        rows.append(.message(message, showHeader: !grouped))
+        let original = message.replyKey.flatMap { changed[$0] }.map { original -> ReplyOriginal in
+            original.deleted ? .deleted : .edited(snippet: original.quote.snippet)
+        }
+        rows.append(.message(MessageRow(message: message, showHeader: !grouped, editing: message.id == editingId, original: original)))
         previous = message
     }
     for (index, send) in pending.enumerated() {
@@ -340,7 +473,12 @@ func charactersLeft(_ text: String, limits: ChatLimits?) -> Int? {
 }
 
 func canSend(_ text: String, limits: ChatLimits?) -> Bool {
-    if text.allSatisfy(\.isWhitespace) { return false }
+    !text.allSatisfy(\.isWhitespace) && canSave(text, limits: limits)
+}
+
+/// Whether an edit can be saved: within the server's limit, as a new message. No text at all is
+/// allowed; it asks about deleting the message, or leaves a picture without its caption.
+func canSave(_ text: String, limits: ChatLimits?) -> Bool {
     let limit = limits.map { Int($0.text) } ?? 0
     return limit <= 0 || text.unicodeScalars.count <= limit
 }
@@ -352,6 +490,10 @@ enum ChatSheet: Equatable {
     case gifs([GifFavourite])
     case imageSource
     case linkWarning(SafeLink)
+    /// What can be done with the message: reply, and for an own one edit and delete.
+    case messageActions(ChatMessage, edit: EditAction)
+    /// The question before the message is deleted; `busy` while the deletion is on its way.
+    case deleteMessage(ChatMessage, busy: Bool)
 }
 
 /// The other person of a private conversation; `online` while they are on the server.
@@ -378,8 +520,12 @@ struct ChatUiState: Equatable {
     let historyStart: Bool
     let draft: String
     let charactersLeft: Int?
+    /// While a message is being edited: whether the edit can be saved.
     let canSend: Bool
     let reply: ReplyTarget?
+    /// The message being edited; the message field then holds its text.
+    let edit: EditTarget?
+    let announcement: ChatAnnouncement?
     let mentions: [MentionCandidate]
     let newMessages: Int
     let scrollToken: Int
@@ -458,8 +604,14 @@ private func chatUiState(
     peer: ChatPeer?
 ) -> ChatUiState {
     let sheet: ChatSheet?
+    let deleteAsk = local.deleteAsk.flatMap { id in local.messages.first { $0.id == id } }
+    let actionsOf = local.actions.flatMap { open in local.messages.first { $0.id == open.messageId }.map { ($0, open.edit) } }
     if let link = local.linkWarning {
         sheet = .linkWarning(link)
+    } else if let deleteAsk {
+        sheet = .deleteMessage(deleteAsk, busy: local.deleting)
+    } else if let actionsOf {
+        sheet = .messageActions(actionsOf.0, edit: actionsOf.1)
     } else {
         switch local.sheet {
         case .gifs: sheet = .gifs(local.gifs)
@@ -473,7 +625,13 @@ private func chatUiState(
         people: people,
         serverName: serverName,
         selfName: server.people[server.selfSession]?.name ?? "",
-        rows: chatRows(messages: local.messages, pending: local.pending, hints: session.hints, calendar: calendar),
+        rows: chatRows(
+            messages: local.messages,
+            pending: local.pending,
+            hints: session.hints,
+            calendar: calendar,
+            editingId: local.edit?.messageId
+        ),
         loading: local.loading,
         loadingOlder: local.loadingOlder,
         loadFailed: local.loadFailed,
@@ -481,8 +639,11 @@ private func chatUiState(
         historyStart: local.pagedOlder && !local.hasMore,
         draft: local.draft,
         charactersLeft: charactersLeft(local.draft, limits: local.limits),
-        canSend: canSend(local.draft, limits: local.limits),
+        canSend: local.edit.map { !$0.saving && canSave(local.draft, limits: local.limits) }
+            ?? canSend(local.draft, limits: local.limits),
         reply: local.reply,
+        edit: local.edit,
+        announcement: local.announcement,
         mentions: local.mentions,
         newMessages: local.newBelow,
         scrollToken: local.scrollToken,

@@ -32,6 +32,13 @@ import UIKit
 ///         chat-link-warning the Chat tab warns about a misleading link
 ///         chat-viewer      the Chat tab shows the picture of Ben's message large
 ///         chat-gifs        the Chat tab shows the GIF favourites
+///         chat-changes     with chat: the Lobby chat has edited and deleted messages and an own
+///                          edit that was not sent yet (`ChatMockup.changes`)
+///         chat-message-actions with chat-changes: the actions of Lea's edited message are open
+///         chat-editing     with chat-changes: Lea's edited message is being edited
+///         chat-delete      with chat-changes: the question before Lea's message is deleted
+///         chat-changes-live with chat: a second after the Chat tab shows Anna's first message,
+///                          Anna edits it; two seconds later she deletes it
 ///         tablet-chat      the Lobby chat of the tablet mockup `21-tablet-channels-chat`
 ///         tablet-stream-chat the Lobby chat of the tablet mockup `22-tablet-stream`, whose two
 ///                          messages the strip under the stream shows
@@ -215,7 +222,7 @@ struct AppDebugLaunch {
                 engine.levelOnConnect = 60
             }
             if options.contains("chat") {
-                var messages = ChatMockup.messages()
+                var messages = options.contains("chat-changes") ? ChatMockup.changes() : ChatMockup.messages()
                 if options.contains("chat-misleading") {
                     var run = span("nordlicht.example")
                     run.link = ChatMockup.misleadingLink
@@ -547,6 +554,9 @@ extension AppDebugLaunch {
         if options.contains("activity-live") {
             reportLiveActivity(model, engine)
         }
+        if options.contains("chat-changes-live") {
+            changeAnnasMessage(model, engine)
+        }
         return model
     }
 
@@ -588,6 +598,26 @@ extension AppDebugLaunch {
         }
     }
 
+    /// Lets Anna edit and then delete her first message of the mockup while the Chat tab shows it.
+    @MainActor
+    private func changeAnnasMessage(_ model: AppModel, _ engine: Observed<FakeEngine?>) {
+        Task { @MainActor in
+            while model.connectedLocal.tab != .chat || !model.chat.local.messages.contains(where: { $0.id == "m1" }) {
+                try? await Task.sleep(nanoseconds: 50_000_000)
+            }
+            guard var message = model.chat.local.messages.first(where: { $0.id == "m1" }) else { return }
+            try? await Task.sleep(nanoseconds: 1_000_000_000)
+            message.content = messageContent("Evening all! Ready for tonight's game?")
+            message.editedAtMs = Int64(Date().timeIntervalSince1970 * 1000)
+            engine.value?.changed(message)
+            try? await Task.sleep(nanoseconds: 2_000_000_000)
+            message.content = messageContent(blocks: [])
+            message.quote.snippet = ""
+            message.deleted = true
+            engine.value?.changed(message)
+        }
+    }
+
     /// Puts the Chat tab into the state the options name once its messages are there, through
     /// the same calls the screen makes, so screenshot tests reach states that need no typing.
     @MainActor
@@ -623,6 +653,20 @@ extension AppDebugLaunch {
             }
             if options.contains("chat-gifs") {
                 chat.openGifs()
+            }
+            // "Edit" is offered once the server's rules are known.
+            while chat.local.limits == nil {
+                try? await Task.sleep(nanoseconds: 50_000_000)
+            }
+            let ownEdited = chat.local.messages.first { $0.id == ChatMockup.ownEditedId }
+            if options.contains("chat-message-actions"), let ownEdited {
+                chat.openActions(ownEdited)
+            }
+            if options.contains("chat-editing") {
+                chat.startEdit(ChatMockup.ownEditedId)
+            }
+            if options.contains("chat-delete") {
+                chat.askDelete(ChatMockup.ownEditedId)
             }
         }
     }

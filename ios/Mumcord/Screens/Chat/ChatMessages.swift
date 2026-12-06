@@ -22,36 +22,69 @@ private extension View {
     }
 }
 
-/// One message of somebody (or an own one that is out). Holding its text starts a reply.
-/// A screen reader gets the message as one stop: who, when and what, with replying, opening
-/// its pictures and its links as actions.
+/// One message of somebody (or an own one that is out). Holding its text opens its actions
+/// (reply, and for an own one edit and delete); the small "more" button at its end does the
+/// same. A screen reader gets the message as one stop: who, when and what, with the same actions,
+/// opening its pictures and its links. A deleted message keeps its place with name and time and
+/// offers nothing.
 struct MessageItem: View {
-    let message: ChatMessage
-    let showHeader: Bool
+    let row: MessageRow
     let actions: ChatController
     let loader: ChatImageLoader
     let clock: ChatClock
 
     var body: some View {
-        let highlighted = message.mentionsMe && !message.own
+        let message = row.message
+        let mentioned = message.mentionsMe && !message.own
         let time = clock.time(message.sentAtMs)
+        let edited = message.editedAtMs != nil && !message.deleted ? Strings.chatEdited : nil
+        let open = { actions.openActions(message) }
         MumcordMessage(
             // The name is untrusted text and shown as plain characters.
             author: message.senderName,
             time: time,
             initials: message.senderName.initials(1),
             colorSlot: avatarSlot(message.senderName),
-            showHeader: showHeader,
-            highlighted: highlighted
+            showHeader: row.showHeader,
+            highlighted: mentioned || row.editing,
+            edited: edited,
+            reservesMore: message.hasActions
         ) {
-            MessageBody(message: message, actions: actions, loader: loader)
+            if message.deleted {
+                MumcordDeletedMessage(text: Strings.chatMessageDeleted)
+                    .accessibilityIdentifier("chat-deleted")
+            } else {
+                // In a message without the line of name and time, the marker ends the text.
+                MessageBody(row: row, edited: row.showHeader ? nil : edited, actions: actions, loader: loader, onHold: open)
+            }
+            if let pending = message.pendingChange {
+                PendingChangeLines(messageId: message.id, pending: pending, actions: actions)
+            }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(message.spokenText(time: time))
-        .accessibilityValue(highlighted ? Strings.chatMentionsYou : "")
+        .accessibilityLabel(message.spokenText(time: time, edited: edited))
+        .accessibilityValue(mentioned ? Strings.chatMentionsYou : "")
         .accessibilityActions {
             // The titles are given as plain characters: a host name is untrusted text.
-            Button(action: { actions.startReply(message) }, label: { Text(verbatim: Strings.chatReplyAction) })
+            if message.hasActions {
+                Button(action: { actions.startReply(message) }, label: { Text(verbatim: Strings.chatReplyAction) })
+            }
+            if message.own, !message.deleted, case .text = message.edit {
+                Button(action: { actions.startEdit(message.id) }, label: { Text(verbatim: Strings.chatEditAction) })
+            }
+            if message.canDelete {
+                Button(action: { actions.askDelete(message.id) }, label: { Text(verbatim: Strings.chatDeleteAction) })
+            }
+            if let pending = message.pendingChange {
+                if pending.state == .expired {
+                    Button(action: { actions.discardChange(message.id) }, label: { Text(verbatim: Strings.chatChangeDismiss) })
+                } else {
+                    Button(action: { actions.retryChange(message.id) }, label: { Text(verbatim: Strings.chatRetry) })
+                    if pending.kind == .edit {
+                        Button(action: { actions.discardChange(message.id) }, label: { Text(verbatim: Strings.chatEditDiscard) })
+                    }
+                }
+            }
             ForEach(message.imageSources(), id: \.self) { source in
                 Button(action: { actions.openViewer(source) }, label: { Text(verbatim: Strings.chatImageOpenAction) })
                 if case .remote(let url, true) = source {
@@ -64,6 +97,12 @@ struct MessageItem: View {
             }
         }
         .accessibilityIdentifier("chat-message")
+        // Outside the message's one stop, so it can be reached and tapped on its own.
+        .overlay(alignment: .topTrailing) {
+            if message.hasActions {
+                MumcordMessageMoreButton(label: Strings.chatMessageActions, action: open)
+            }
+        }
     }
 }
 
@@ -93,9 +132,14 @@ extension ChatMessage {
     }
 
     /// The message as a screen reader says it: who, when, what it answers, its text and a word
-    /// for each picture. All of it is untrusted text and only ever spoken.
-    func spokenText(time: String) -> String {
+    /// for each picture, and whether it was edited. A deleted message is only its name, time
+    /// and "Message deleted". All of it is untrusted text and only ever spoken.
+    func spokenText(time: String, edited: String? = nil) -> String {
         var parts = [senderName, time]
+        if deleted {
+            parts.append(Strings.chatMessageDeleted)
+            return parts.joined(separator: ", ")
+        }
         if let reply = content.reply {
             parts.append(Strings.chatReplyingTo(reply.name))
         }
@@ -109,31 +153,55 @@ extension ChatMessage {
             }
         }
         if content.truncated { parts.append(Strings.chatTruncated) }
+        if let edited { parts.append(edited) }
         return parts.joined(separator: ", ")
     }
 }
 
+/// The text and pictures of a message. `edited` is the marker that ends a message shown
+/// without its line of name and time.
 private struct MessageBody: View {
-    let message: ChatMessage
+    let row: MessageRow
+    let edited: String?
     let actions: ChatController
     let loader: ChatImageLoader
+    let onHold: () -> Void
     @Environment(\.mumcordTheme) private var theme
     @ScaledMetric(relativeTo: .body) private var scale: CGFloat = 1
 
     var body: some View {
+        let message = row.message
         let colors = theme.colors
-        let reply = { actions.startReply(message) }
+        let reply = onHold
+        // An edit that other people have not received yet is greyed like a message on its way.
+        let textColor = message.pendingChange == nil || message.pendingChange?.state == .expired ? colors.text : colors.textSecondary
+        let blocks = message.content.blocks
+        let markerInText: Bool = {
+            guard edited != nil, case .paragraph(let spans)? = blocks.last else { return false }
+            return spans.contains { !$0.text.isEmpty }
+        }()
         if let quote = message.content.reply {
-            // Both are untrusted text and shown as plain characters.
-            MumcordReplyQuote(name: quote.name, text: quote.snippet.isEmpty ? Strings.chatImageWord : quote.snippet)
+            // Both are untrusted text and shown as plain characters. Once the original was
+            // edited or deleted, the words quoted from it are not shown any more.
+            let words: String = switch row.original {
+            case .deleted: Strings.chatMessageDeleted
+            case .edited(let snippet): snippet
+            case nil: quote.snippet
+            }
+            MumcordReplyQuote(name: quote.name, text: words.isEmpty ? Strings.chatImageWord : words, italic: row.original == .deleted)
                 .onHold(reply)
         }
-        ForEach(Array(message.content.blocks.enumerated()), id: \.offset) { _, block in
+        ForEach(Array(blocks.enumerated()), id: \.offset) { index, block in
             switch block {
             case .paragraph(let spans):
                 if spans.contains(where: { !$0.text.isEmpty }) {
-                    ChatParagraph(spans: spans, onLink: actions.tapLink)
-                        .onHold(reply)
+                    ChatParagraph(
+                        spans: spans,
+                        onLink: actions.tapLink,
+                        color: textColor,
+                        marker: markerInText && index == blocks.count - 1 ? edited : nil
+                    )
+                    .onHold(reply)
                 }
                 ForEach(spans.inlineMedia(), id: \.url) { link in
                     InlineImage(source: .remote(url: link.url, gif: link.kind == .gif), actions: actions, loader: loader)
@@ -149,7 +217,7 @@ private struct MessageBody: View {
                     // Shown exactly as it was sent.
                     Text(verbatim: text)
                         .font(.system(size: TextToken.small.size * scale, design: .monospaced))
-                        .foregroundStyle(colors.text)
+                        .foregroundStyle(textColor)
                         .padding(.horizontal, MumcordSpace.s3)
                         .padding(.vertical, MumcordSpace.s2)
                 }
@@ -161,10 +229,49 @@ private struct MessageBody: View {
                 InlineImage(source: message.imageSource(image), actions: actions, loader: loader)
             }
         }
+        if let edited, !markerInText {
+            ParagraphText(edited, style: .caption, color: colors.textMuted)
+        }
         if message.content.truncated {
             ParagraphText(Strings.chatTruncated, style: .caption, color: colors.textMuted)
                 .padding(.top, 2)
         }
+    }
+}
+
+/// Under an own message whose edit or deletion other people have not received yet: what is the
+/// matter, and what can be done about it.
+private struct PendingChangeLines: View {
+    let messageId: String
+    let pending: PendingChange
+    let actions: ChatController
+    @Environment(\.mumcordTheme) private var theme
+
+    var body: some View {
+        ParagraphText(words, style: .caption, color: theme.colors.danger)
+            .padding(.top, 2)
+            .accessibilityIdentifier("chat-change-pending")
+        HStack(spacing: MumcordSpace.s2) {
+            if pending.state == .expired {
+                MumcordButton(text: Strings.chatChangeDismiss, style: .ghost, small: true) { actions.discardChange(messageId) }
+            } else {
+                MumcordButton(text: Strings.chatRetry, style: .secondary, small: true) { actions.retryChange(messageId) }
+                    .accessibilityIdentifier("chat-change-retry")
+                // A deletion that waits has erased the text already; there is nothing to go back to.
+                if pending.kind == .edit {
+                    MumcordButton(text: Strings.chatEditDiscard, style: .ghost, small: true) { actions.discardChange(messageId) }
+                        .accessibilityIdentifier("chat-change-discard")
+                }
+            }
+        }
+        .padding(.top, MumcordSpace.s1)
+    }
+
+    private var words: String {
+        let reason = pending.state == .refused ? Strings.chatChangeRefused : Strings.chatChangeNotConnected
+        if pending.state == .expired { return Strings.chatEditExpired }
+        if pending.kind == .delete { return Strings.chatNotDeletedYet + " " + reason }
+        return [Strings.chatEditNotSent, reason, Strings.chatChangeOthersOriginal].joined(separator: " ")
     }
 }
 
@@ -195,13 +302,15 @@ private struct ChatParagraph: View {
     let spans: [Span]
     let onLink: (SafeLink) -> Void
     var color: Color?
+    /// "(edited)" in the style of the time, at the end of the text.
+    var marker: String?
     @Environment(\.mumcordTheme) private var theme
     @ScaledMetric(relativeTo: .body) private var scale: CGFloat = 1
 
     var body: some View {
         let colors = theme.colors
         let content = chatText(spans, styles: styles)
-        ParagraphText(content.text, style: .body, color: color ?? colors.text)
+        ParagraphText(content.text + markerText, style: .body, color: color ?? colors.text)
             .tint(colors.accentText)
             // The only way a tap on a run leads anywhere: the placeholder of the run is looked
             // up among the links of this paragraph. Everything else ends here, handled.
@@ -209,6 +318,14 @@ private struct ChatParagraph: View {
                 if let link = chatLink(for: url, in: content.links) { onLink(link) }
                 return .handled
             })
+    }
+
+    private var markerText: AttributedString {
+        guard let marker else { return AttributedString() }
+        var text = AttributedString(" " + marker)
+        text.font = Font(MumcordFonts.font(.caption, scale: scale))
+        text.foregroundColor = theme.colors.textMuted
+        return text
     }
 
     private var styles: ChatTextStyles {

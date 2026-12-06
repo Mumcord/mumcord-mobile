@@ -81,6 +81,12 @@ final class FakeEngine: EngineClient, @unchecked Sendable {
     private var _markReadCalls: [ChatId] = []
     private var _pageFailure: BridgeError?
     private var _sendFailure: BridgeError?
+    private var _changeFailure: BridgeError?
+    private var _changesWait = false
+    private var _editedAtMs: Int64 = 1000
+    private var _ownSentAtMs: Int64?
+    // What a message showed before an edit that was not sent, for "Discard edit".
+    private var beforePendingEdit: [String: ChatMessage] = [:]
     private var _limits = ChatLimits(text: 5000, image: 131_072, allowHtml: true)
     private var _loadMediaCalls: [Bool] = []
     private var nextMessageId = 1
@@ -725,6 +731,31 @@ final class FakeEngine: EngineClient, @unchecked Sendable {
         set { locked { _sendFailure = newValue } }
     }
 
+    /// While set, editing or deleting a message fails with it.
+    var changeFailure: BridgeError? {
+        get { locked { _changeFailure } }
+        set { locked { _changeFailure = newValue } }
+    }
+
+    /// The server is not reached: an edit or a deletion is shown at once, but waits as a change
+    /// that was not sent until `retryMessageChange` is called with this off again.
+    var changesWait: Bool {
+        get { locked { _changesWait } }
+        set { locked { _changesWait = newValue } }
+    }
+
+    /// What the clock says when a message is edited.
+    var editedAtMs: Int64 {
+        get { locked { _editedAtMs } }
+        set { locked { _editedAtMs = newValue } }
+    }
+
+    /// When own messages say they were sent; the moment of sending when nil.
+    var ownSentAtMs: Int64? {
+        get { locked { _ownSentAtMs } }
+        set { locked { _ownSentAtMs = newValue } }
+    }
+
     var limits: ChatLimits {
         get { locked { _limits } }
         set { locked { _limits = newValue } }
@@ -769,8 +800,99 @@ final class FakeEngine: EngineClient, @unchecked Sendable {
     func sendMessage(chat: ChatId, text: String, replyTo: ReplyQuote?) async throws -> ChatMessage {
         try locked {
             if let failure = _sendFailure { throw failure }
-            return appendOwn(chat, MessageContent(reply: replyTo, blocks: [.paragraph(spans: [span(text)])], truncated: false))
+            return appendOwn(chat, MessageContent(reply: replyTo, blocks: [.paragraph(spans: [span(text)])], truncated: false), text: text)
         }
+    }
+
+    func editMessage(chat: ChatId, messageId: String, text: String) async throws -> ChatMessage {
+        let message: ChatMessage = try locked {
+            if let failure = _changeFailure { throw failure }
+            var message = try ownMessage(chat, messageId)
+            if message.deleted { throw BridgeError.InvalidInput(detail: "the message is deleted") }
+            let pictures = message.content.blocks.filter { if case .image = $0 { true } else { false } }
+            let blank = text.allSatisfy(\.isWhitespace)
+            if blank, pictures.isEmpty { throw BridgeError.InvalidInput(detail: "empty message") }
+            // Text that says the same as before changes nothing.
+            if case .text(let before) = message.edit, before == text { return message }
+            if _changesWait, beforePendingEdit[messageId] == nil { beforePendingEdit[messageId] = message }
+            message.content.blocks = (blank ? [] : [.paragraph(spans: [span(text)])]) + pictures
+            message.quote.snippet = text
+            message.edit = blank ? .notOffered : .text(text: text)
+            if _changesWait {
+                message.pendingChange = PendingChange(kind: .edit, state: .waiting)
+            } else {
+                message.editedAtMs = _editedAtMs
+                message.pendingChange = nil
+            }
+            return message
+        }
+        return changed(message)
+    }
+
+    func deleteMessage(chat: ChatId, messageId: String) async throws -> ChatMessage {
+        let message: ChatMessage = try locked {
+            if let failure = _changeFailure { throw failure }
+            var message = try ownMessage(chat, messageId)
+            beforePendingEdit[messageId] = nil
+            message.content = MessageContent(reply: nil, blocks: [], truncated: false)
+            message.quote.snippet = ""
+            message.edit = .notOffered
+            message.deleted = true
+            message.pendingChange = _changesWait ? PendingChange(kind: .delete, state: .waiting) : nil
+            return message
+        }
+        return changed(message)
+    }
+
+    func retryMessageChange(chat: ChatId, messageId: String) async throws -> ChatMessage {
+        let message: ChatMessage = try locked {
+            var message = try ownMessage(chat, messageId)
+            guard let pending = message.pendingChange else { throw BridgeError.NotFound(detail: "no pending change") }
+            if _changesWait { throw BridgeError.NotConnected(detail: "not connected") }
+            beforePendingEdit[messageId] = nil
+            message.pendingChange = nil
+            if pending.kind == .edit { message.editedAtMs = _editedAtMs }
+            return message
+        }
+        return changed(message)
+    }
+
+    func discardMessageChange(chat: ChatId, messageId: String) async throws -> ChatMessage {
+        let message: ChatMessage = try locked {
+            var message = try ownMessage(chat, messageId)
+            guard message.pendingChange?.kind == .edit else { throw BridgeError.InvalidInput(detail: "no pending edit") }
+            if let before = beforePendingEdit.removeValue(forKey: messageId) { return before }
+            message.pendingChange = nil
+            return message
+        }
+        return changed(message)
+    }
+
+    /// Call with the lock held.
+    private func ownMessage(_ chat: ChatId, _ messageId: String) throws -> ChatMessage {
+        guard let message = _messages[chat]?.first(where: { $0.id == messageId }) else {
+            throw BridgeError.NotFound(detail: "unknown message")
+        }
+        guard message.own else { throw BridgeError.PermissionDenied(detail: "only own messages can be changed") }
+        return message
+    }
+
+    /// A message was edited or deleted, by the user or (called by a test) by its author
+    /// elsewhere: it takes the place of the stored one and is reported. It is never a new message.
+    @discardableResult
+    func changed(_ message: ChatMessage) -> ChatMessage {
+        locked {
+            if let index = _messages[message.chat]?.firstIndex(where: { $0.id == message.id }) {
+                _messages[message.chat]?[index] = message
+            }
+            _conversations = _conversations.map { conversation in
+                var next = conversation
+                if conversation.last.id == message.id { next.last = message }
+                return next
+            }
+        }
+        emit(.chatMessageChanged(message: message))
+        return message
     }
 
     func sendImage(chat: ChatId, bytes: Data, mime: String) async throws -> ChatMessage {
@@ -792,16 +914,20 @@ final class FakeEngine: EngineClient, @unchecked Sendable {
         }
     }
 
-    /// Call with the lock held.
-    private func appendOwn(_ chat: ChatId, _ content: MessageContent) -> ChatMessage {
-        let message = chatMessage(
+    /// Call with the lock held. `text` is what "Edit" loads into the message field; nil for a
+    /// message without text.
+    private func appendOwn(_ chat: ChatId, _ content: MessageContent, text: String? = nil) -> ChatMessage {
+        let senderName = people[server.selfSession]?.name ?? ""
+        var message = chatMessage(
             id: "own-\(nextMessageId)",
             chat: chat,
-            senderName: people[server.selfSession]?.name ?? "",
+            senderName: senderName,
             own: true,
-            sentAtMs: Int64(Date().timeIntervalSince1970 * 1000),
+            sentAtMs: _ownSentAtMs ?? Int64(Date().timeIntervalSince1970 * 1000),
             content: content
         )
+        message.edit = text.map { .text(text: $0) } ?? .notOffered
+        message.quote = ReplyQuote(name: senderName, snippet: text ?? "")
         nextMessageId += 1
         _messages[chat, default: []].append(message)
         return message

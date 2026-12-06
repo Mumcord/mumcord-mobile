@@ -40,6 +40,7 @@ private let mentionListMaxHeight: CGFloat = 216
 private let mentionRowsWithoutScrolling = 3
 private let loadOlderWithinRows = 6
 private let noticeSeconds: UInt64 = 4
+private let announcementSeconds: UInt64 = 2
 /// How close to its newest end the list counts as showing the newest message.
 private let atBottomSlack: CGFloat = 12
 
@@ -61,8 +62,20 @@ struct ChatScreen: View {
 
     var body: some View {
         KeyboardLifted { column }
+        // On a new message only: an edit by somebody else is not announced, and a message
+        // that was deleted is not announced at all.
         .onChange(of: newestFromOthers?.id) { _, id in
-            if id != nil, let newestFromOthers { announce(newestFromOthers) }
+            if id != nil, let newestFromOthers, !newestFromOthers.deleted { announce(newestFromOthers) }
+        }
+        // What the user just did to an own message, said politely; put away again after a
+        // moment, so the same words are said the next time too.
+        .task(id: state.announcement) {
+            guard let announcement = state.announcement else { return }
+            var words = AttributedString(announcement.text)
+            words.accessibilitySpeechAnnouncementPriority = .low
+            AccessibilityNotification.Announcement(words).post()
+            try? await Task.sleep(nanoseconds: announcementSeconds * 1_000_000_000)
+            if !Task.isCancelled { actions.announced() }
         }
         // On a change, not when the banner appears: a switch between one column and two builds
         // the chat again, and the notice on screen must not be read out a second time.
@@ -131,7 +144,7 @@ struct ChatScreen: View {
 
     private var newestFromOthers: ChatMessage? {
         for row in state.rows.reversed() {
-            if case .message(let message, _) = row, !message.own { return message }
+            if case .message(let row) = row, !row.message.own { return row.message }
         }
         return nil
     }
@@ -189,6 +202,20 @@ extension ChatNotice {
         case .gifSaved: Strings.gifSaved
         case .gifNotSaved: Strings.gifNotSaved
         case .imageUnreadable: Strings.chatImageUnreadable
+        case .changeFailed: Strings.chatChangeFailed
+        case .deleteFailed: Strings.chatDeleteFailed
+        }
+    }
+}
+
+extension ChatAnnouncement {
+    /// What a screen reader is told.
+    var text: String {
+        switch self {
+        case .edited: Strings.chatEditAnnounce
+        case .deleted: Strings.chatMessageDeleted
+        case .editNotSent: Strings.chatEditNotSentLabel
+        case .notDeletedYet: Strings.chatNotDeletedYetLabel
         }
     }
 }
@@ -280,8 +307,8 @@ private struct MessageList: View {
         switch row {
         case .day(let day):
             MumcordDaySeparator(text: dayText(day))
-        case .message(let message, let showHeader):
-            MessageItem(message: message, showHeader: showHeader, actions: actions, loader: loader, clock: clock)
+        case .message(let row):
+            MessageItem(row: row, actions: actions, loader: loader, clock: clock)
         case .pending(let send, let showHeader):
             PendingItem(send: send, showHeader: showHeader, selfName: state.selfName, actions: actions)
         case .hint(let hint):
@@ -332,8 +359,9 @@ struct KeyboardLifted<Content: View>: View {
     }
 }
 
-/// The reply bar, the `@` suggestions, the counter and the input bar; also under a stream in
-/// the right column of two columns.
+/// The reply bar or the edit bar, the `@` suggestions, the counter and the input bar; also under
+/// a stream in the right column of two columns. While a message is being edited the field holds
+/// its text and the bar above it saves or gives up; pictures cannot be added by editing.
 struct ChatComposer: View {
     let state: ChatUiState
     let actions: ChatController
@@ -342,7 +370,21 @@ struct ChatComposer: View {
     var body: some View {
         let colors = theme.colors
         VStack(spacing: 0) {
-            if let reply = state.reply {
+            if let edit = state.edit {
+                MumcordEditBar(
+                    title: Strings.chatEditing,
+                    text: edit.original.components(separatedBy: .newlines).first ?? "",
+                    cancelText: Strings.actionCancel,
+                    cancelLabel: Strings.chatEditCancel,
+                    saveText: Strings.chatEditSaveShort,
+                    saveLabel: Strings.chatEditSave,
+                    saveEnabled: state.canSend,
+                    onCancel: actions.cancelEdit,
+                    onSave: actions.send
+                )
+                .accessibilityElement(children: .contain)
+                .accessibilityIdentifier("chat-edit-bar")
+            } else if let reply = state.reply {
                 MumcordReplyBar(
                     // Both are untrusted text and shown as plain characters.
                     title: Strings.chatReplyingTo(reply.quote.name),
@@ -380,21 +422,25 @@ struct ChatComposer: View {
                 placeholder: Strings.chatPlaceholder(state.title),
                 fieldIdentifier: "chat-input",
                 leading: {
-                    MumcordIconButton(icon: MumcordIcons.image, label: Strings.chatAddImage, action: actions.openImageSources)
-                        .accessibilityIdentifier("chat-add-image")
-                    MumcordIconButton(icon: MumcordIcons.gif, label: Strings.chatAddGif, action: actions.openGifs)
-                        .accessibilityIdentifier("chat-add-gif")
+                    if state.edit == nil {
+                        MumcordIconButton(icon: MumcordIcons.image, label: Strings.chatAddImage, action: actions.openImageSources)
+                            .accessibilityIdentifier("chat-add-image")
+                        MumcordIconButton(icon: MumcordIcons.gif, label: Strings.chatAddGif, action: actions.openGifs)
+                            .accessibilityIdentifier("chat-add-gif")
+                    }
                 },
                 trailing: {
-                    // Drawn as in the mockup also while there is nothing to send; a tap then
-                    // does nothing.
-                    MumcordIconButton(
-                        icon: MumcordIcons.send,
-                        label: Strings.chatSend,
-                        style: .accent,
-                        action: actions.send
-                    )
-                    .accessibilityIdentifier("chat-send")
+                    if state.edit == nil {
+                        // Drawn as in the mockup also while there is nothing to send; a tap then
+                        // does nothing.
+                        MumcordIconButton(
+                            icon: MumcordIcons.send,
+                            label: Strings.chatSend,
+                            style: .accent,
+                            action: actions.send
+                        )
+                        .accessibilityIdentifier("chat-send")
+                    }
                 }
             )
         }

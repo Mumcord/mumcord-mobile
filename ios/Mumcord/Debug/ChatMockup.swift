@@ -85,6 +85,8 @@ enum ChatMockup {
             content: messageContent("Sure, give me five minutes.")
         )
         answer.content.reply = asks.quote
+        answer.edit = .text(text: "Sure, give me five minutes.")
+        answer.quote = ReplyQuote(name: "Lea", snippet: "Sure, give me five minutes.")
         return [
             chatMessage(
                 id: "m1",
@@ -125,6 +127,51 @@ enum ChatMockup {
             asks,
             answer,
         ]
+    }
+
+    /// The own message of `changes` that was edited; its actions offer "Edit".
+    static let ownEditedId = "m5"
+
+    /// The messages of the mockup with edited and deleted ones (FR-5.121), as in the Android
+    /// screenshots: an edit by somebody else, a deleted message with a reply to it, an own
+    /// edited message and an own edit that was not sent yet.
+    static func changes(at day: Date = Date(), calendar: Calendar = .current) -> [ChatMessage] {
+        let mockup = messages(at: day, calendar: calendar)
+        var evening = mockup[0]
+        evening.editedAtMs = time(18, 43, day, calendar)
+        var deleted = mockup[1]
+        deleted.content = messageContent(blocks: [])
+        deleted.quote.snippet = ""
+        deleted.deleted = true
+        deleted.quoteKeys = ["ben-map"]
+        var answer = chatMessage(
+            id: "m3",
+            chat: lobby,
+            senderName: "Mira",
+            senderSession: mira,
+            sentAtMs: time(18, 46, day, calendar),
+            content: messageContent("Looks good to me.")
+        )
+        answer.content.reply = ReplyQuote(name: "Ben", snippet: "Always. Here is the map we picked:")
+        answer.replyKey = "ben-map"
+        var ownEdited = mockup[4]
+        ownEdited.content.blocks = [.paragraph(spans: [span("Sure, give me ten minutes.")])]
+        ownEdited.edit = .text(text: "Sure, give me ten minutes.")
+        ownEdited.quote.snippet = "Sure, give me ten minutes."
+        ownEdited.editedAtMs = time(18, 50, day, calendar)
+        var waiting = chatMessage(
+            id: "m6",
+            chat: lobby,
+            senderName: "Lea",
+            senderSession: Mockup.lea,
+            own: true,
+            sentAtMs: time(18, 51, day, calendar),
+            content: messageContent("We start at nine.")
+        )
+        waiting.edit = .text(text: "We start at nine.")
+        waiting.quote.snippet = "We start at nine."
+        waiting.pendingChange = PendingChange(kind: .edit, state: .waiting)
+        return [evening, deleted, answer, mockup[3], ownEdited, waiting]
     }
 
     static let rulesLink = SafeLink(url: "https://nordlicht.example/rules", host: "nordlicht.example", kind: .web, misleading: false)

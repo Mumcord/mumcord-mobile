@@ -114,8 +114,8 @@ final class AppModel {
         outputNotice = outputs.notice
         let chatStore = ChatStore(session: store, mediaPolicy: mediaPolicy)
         self.chatStore = chatStore
-        chat = ChatController(chats: chatStore)
-        conversation = ChatController(chats: chatStore, keepDraft: false)
+        chat = ChatController(chats: chatStore, editWindowMs: { TestSettings.editWindowMs })
+        conversation = ChatController(chats: chatStore, keepDraft: false, editWindowMs: { TestSettings.editWindowMs })
         messages = MessagesController(store: store, chats: chatStore)
         more = MoreController(store: store, messageSettings: messageSettings, languages: languages)
         crashes = CrashController(source: crashSource, log: AppLog.write)

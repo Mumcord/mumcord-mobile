@@ -113,10 +113,10 @@ final class ConnectedLayoutTests: XCTestCase {
     func testTheStripUnderAStreamShowsTheTwoNewestMessages() {
         let rows: [ChatRow] = [
             .day(ChatDay(year: 2026, month: 5, day: 4)),
-            .message(chatMessage(id: "1", chat: lobby, senderName: "Anna"), showHeader: true),
-            .message(chatMessage(id: "2", chat: lobby, senderName: "Ben"), showHeader: true),
+            .message(MessageRow(message: chatMessage(id: "1", chat: lobby, senderName: "Anna"), showHeader: true)),
+            .message(MessageRow(message: chatMessage(id: "2", chat: lobby, senderName: "Ben"), showHeader: true)),
             .hint(UnsupportedHint(id: 1, personName: "Jonas", kind: .fileTransfer)),
-            .message(chatMessage(id: "3", chat: lobby, senderName: "Mira"), showHeader: true),
+            .message(MessageRow(message: chatMessage(id: "3", chat: lobby, senderName: "Mira"), showHeader: true)),
         ]
         XCTAssertEqual(stripMessages(rows).map(\.id), ["2", "3"])
         XCTAssertEqual(stripMessages(Array(rows.prefix(1))).map(\.id), [])

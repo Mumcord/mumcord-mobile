@@ -51,6 +51,8 @@ enum ConversationPreview: Equatable {
     case text(String)
     /// A picture without words.
     case picture
+    /// The message was deleted; nothing of its text is left.
+    case deleted
     case nothing
 }
 
@@ -264,6 +266,7 @@ private func conversationRow(_ conversation: Conversation, server: ServerModel, 
 }
 
 private func preview(_ message: ChatMessage) -> ConversationPreview {
+    if message.deleted { return .deleted }
     let text = message.content.plainText()
     if !text.isEmpty { return .text(text) }
     let hasPicture = message.content.blocks.contains { block in

@@ -203,6 +203,7 @@ private func previewText(_ preview: ConversationPreview) -> String {
     switch preview {
     case .text(let text): text
     case .picture: Strings.messagesPreviewPicture
+    case .deleted: Strings.chatMessageDeleted
     case .nothing: ""
     }
 }

@@ -16,11 +16,27 @@ enum TestSettings {
         #endif
     }()
 
+    /// An own message can be edited for 24 hours (FR-5.121, AC-5.45): when set, for this many
+    /// milliseconds instead, so a test can see "Edit" no longer offered. Debug builds read it from
+    /// the launch argument `-mumcordEditWindowMs <milliseconds>`.
+    static let editWindowMs: Int64? = {
+        #if DEBUG
+        editWindowMs(UserDefaults.standard)
+        #else
+        nil
+        #endif
+    }()
+
     #if DEBUG
     /// Launch arguments of the form `-key value` are readable as user defaults.
     static func banSeconds(_ defaults: UserDefaults) -> UInt32? {
         let seconds = defaults.integer(forKey: "mumcordBanSeconds")
         return seconds > 0 ? UInt32(exactly: seconds) : nil
+    }
+
+    static func editWindowMs(_ defaults: UserDefaults) -> Int64? {
+        let milliseconds = defaults.integer(forKey: "mumcordEditWindowMs")
+        return milliseconds > 0 ? Int64(milliseconds) : nil
     }
     #endif
 }

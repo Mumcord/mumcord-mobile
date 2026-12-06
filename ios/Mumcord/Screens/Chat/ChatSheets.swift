@@ -32,6 +32,10 @@ struct ChatOverlays: View {
                 ImageSourceSheet(onLibrary: pickPhoto, onCamera: takePhoto, onDismiss: actions.dismissSheet)
             case .linkWarning(let link):
                 LinkWarningSheet(link: link, actions: actions)
+            case .messageActions(let message, let edit):
+                MessageActionsSheet(message: message, edit: edit, actions: actions)
+            case .deleteMessage(let message, let busy):
+                DeleteMessageSheet(message: message, busy: busy, actions: actions)
             case nil:
                 EmptyView()
             }
@@ -207,6 +211,65 @@ private struct LinkWarningSheet: View {
             MumcordButton(text: Strings.actionCancel, fullWidth: true, action: actions.dismissSheet)
             MumcordButton(text: Strings.linkWarningOpen, style: .secondary, fullWidth: true, action: actions.confirmLink)
                 .accessibilityIdentifier("link-warning-open")
+        }
+    }
+}
+
+/// What can be done with one message: reply to it, and for an own one edit and delete it. "Edit"
+/// is left out when the message cannot be edited at all (sent too long ago, nothing but a
+/// picture) and stands there without function, with the reason, when the message field cannot
+/// express what the message holds.
+private struct MessageActionsSheet: View {
+    let message: ChatMessage
+    let edit: EditAction
+    let actions: ChatController
+    @Environment(\.mumcordTheme) private var theme
+
+    var body: some View {
+        // The name is untrusted text and shown as plain characters.
+        SheetOverlay(title: Strings.chatActionsTitle(message.senderName), onDismiss: actions.dismissSheet) {
+            MumcordList(horizontalMargin: 0, background: theme.colors.bgHover) {
+                MumcordListRow(title: Strings.chatReplyAction, icon: MumcordIcons.message, action: { actions.startReply(message) })
+                    .accessibilityIdentifier("message-action-reply")
+                switch edit {
+                case .offered:
+                    MumcordListRow(title: Strings.chatEdit, icon: MumcordIcons.edit, divider: true, action: { actions.startEdit(message.id) })
+                        .accessibilityIdentifier("message-action-edit")
+                case .unsupported:
+                    MumcordListRow(title: Strings.chatEdit, subtitle: Strings.chatEditUnsupported, icon: MumcordIcons.edit, divider: true)
+                        .accessibilityAddTraits(.isStaticText)
+                        .accessibilityIdentifier("message-action-edit")
+                case .hidden:
+                    EmptyView()
+                }
+                if message.canDelete {
+                    MumcordListRow(title: Strings.chatDelete, icon: MumcordIcons.trash, divider: true, action: { actions.askDelete(message.id) })
+                        .accessibilityIdentifier("message-action-delete")
+                }
+            }
+        }
+        .accessibilityIdentifier("message-actions")
+    }
+}
+
+/// The question before an own message is deleted, asked every time: the message, what happens,
+/// and the honest limit of it. Deleting cannot be undone.
+private struct DeleteMessageSheet: View {
+    let message: ChatMessage
+    let busy: Bool
+    let actions: ChatController
+
+    var body: some View {
+        SheetOverlay(title: Strings.chatDeleteTitle, onDismiss: actions.cancelDelete) {
+            // Both are untrusted text and shown as plain characters.
+            MumcordReplyQuote(name: message.senderName, text: message.quote.snippet.isEmpty ? Strings.chatImageWord : message.quote.snippet)
+            Paragraph(Strings.chatDeleteLead)
+            MumcordBanner(text: Strings.chatDeleteWarning, icon: MumcordIcons.alert, tone: .warning, horizontalMargin: 0)
+            MumcordButton(text: Strings.actionCancel, style: .secondary, fullWidth: true, action: actions.cancelDelete)
+                .accessibilityIdentifier("message-delete-cancel")
+            MumcordButton(text: Strings.chatDelete, style: .danger, fullWidth: true, action: actions.confirmDelete)
+                .disabled(busy)
+                .accessibilityIdentifier("message-delete-confirm")
         }
     }
 }

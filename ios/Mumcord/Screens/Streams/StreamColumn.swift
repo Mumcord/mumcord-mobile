@@ -19,7 +19,7 @@ private let stageBadgeInset: CGFloat = 14
 /// blocked people are not in the rows at all.
 func stripMessages(_ rows: [ChatRow], count: Int = stripMessageCount) -> [ChatMessage] {
     let messages = rows.compactMap { row -> ChatMessage? in
-        if case .message(let message, _) = row { return message }
+        if case .message(let row) = row { return row.message }
         return nil
     }
     return Array(messages.suffix(count))
@@ -230,7 +230,11 @@ private struct StripMessage: View {
 
     private var line: AttributedString {
         let colors = theme.colors
-        let snippet = message.quote.snippet.isEmpty ? Strings.chatImageWord : message.quote.snippet
+        let snippet = if message.deleted {
+            Strings.chatMessageDeleted
+        } else {
+            message.quote.snippet.isEmpty ? Strings.chatImageWord : message.quote.snippet
+        }
         var name = AttributedString(message.senderName)
         name.font = Font(MumcordFonts.font(.bodyStrong, scale: scale))
         var text = AttributedString("  " + snippet)
