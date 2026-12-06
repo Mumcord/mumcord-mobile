@@ -665,7 +665,7 @@ async fn the_shared_settings_are_saved_checked_and_survive_a_restart() {
     assert_eq!(reported, changed);
 
     let unknown = AppSettings {
-        language: Some("tlh".into()),
+        language: Some("xx".into()),
         ..changed.clone()
     };
     let refused = phone.engine.set_app_settings(unknown).await;
