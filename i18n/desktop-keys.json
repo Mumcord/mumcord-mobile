@@ -96,6 +96,7 @@
   "chat_edit": "chat:edit.tooltip",
   "chat_edit_save": "chat:edit.save",
   "chat_delete": "chat:delete.tooltip",
+  "chat_message_deleted": "chat:delete.placeholder",
   "chat_change_not_connected": "chat:pending.notConnected",
   "chat_change_dismiss": "chat:pending.dismiss"
 }
