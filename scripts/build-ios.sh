@@ -266,25 +266,40 @@ prime_audio() {
   log "The Mac's audio server answered after $((SECONDS - started)) s"
 }
 
-# Starts the app once and ends it again, so the first UI test does not pay for the first start
-# of the app in a cold simulator (which took up to a minute in CI and made that test run out
-# of time). The app runs against its fake engine and touches nothing. Never a reason to fail.
+# Starts the app and ends it again until a start is quick. A simulator that has just booted goes
+# on setting itself up for minutes after it reports "booted" (on GitHub's runners the first tests
+# of a group took up to two minutes, and XCTest gave up on starting the app: "Timed out while
+# acquiring background assertion"). The app runs against its fake engine and touches nothing.
+# Every round is logged; never a reason to fail.
+WARM_UP_ROUNDS=10
+# A start, three seconds on screen and the end, in seconds, on a simulator at rest.
+WARM_UP_QUICK=8
 warm_up_app() {
-  local app
-  app="$(find "${TEST_PRODUCTS}" -type d -name Mumcord.app -path '*iphonesimulator*' -print -quit 2>/dev/null)"
+  local app round started took
+  app="$(find "${TEST_PRODUCTS}/" -type d -name Mumcord.app -path '*iphonesimulator*' -print -quit 2>/dev/null)"
   if [[ -z "${app}" ]]; then
     log "warning: found no app in the test products to warm up"
     return 0
   fi
   log "Warming up the app in the simulator"
-  if xcrun simctl install "${SIMULATOR_ID}" "${app}" &&
-    xcrun simctl launch "${SIMULATOR_ID}" app.mumcord.mobile -mumcordFakeEngine plain -mumcordSetupDone YES >/dev/null; then
-    # Long enough for the first screen of a cold start to be drawn.
-    sleep 15
-    xcrun simctl terminate "${SIMULATOR_ID}" app.mumcord.mobile || true
-  else
-    log "warning: could not warm up the app in the simulator"
+  if ! xcrun simctl install "${SIMULATOR_ID}" "${app}"; then
+    log "warning: could not install the app to warm it up"
+    return 0
   fi
+  for ((round = 1; round <= WARM_UP_ROUNDS; round++)); do
+    started="${SECONDS}"
+    if ! xcrun simctl launch "${SIMULATOR_ID}" app.mumcord.mobile -mumcordFakeEngine plain -mumcordSetupDone YES >/dev/null; then
+      log "warning: could not start the app to warm it up"
+      return 0
+    fi
+    sleep 3
+    xcrun simctl terminate "${SIMULATOR_ID}" app.mumcord.mobile || true
+    took=$((SECONDS - started))
+    log "Warm-up start ${round}: ${took} s"
+    # The first start of an app is never quick; two in a row would only cost time.
+    if ((round > 1 && took <= WARM_UP_QUICK)); then return 0; fi
+  done
+  log "warning: the simulator was still slow after ${WARM_UP_ROUNDS} starts"
 }
 
 test_group() {

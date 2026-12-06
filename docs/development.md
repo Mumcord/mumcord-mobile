@@ -518,8 +518,9 @@ after the build. Fewer, longer groups would end about as late (the same test min
 five runners, and each group adds about five minutes of start-up), but report a failure later
 and make a rerun of a failed group cost more; more groups would only add start-up time.
 
-Before its tests each group starts the app once in the simulator and ends it again (about 20
-seconds), so the first UI test does not pay for the first start of the app in a cold simulator.
+Before its tests each group starts the app in the simulator and ends it again until a start is
+quick (at most ten starts, each logged), so the first UI tests do not pay for a simulator that
+is still setting itself up after it reported "booted".
 
 Each group costs about five minutes of runner and simulator start-up on top of its tests, so add
 a group only when the longest one grows past about ten minutes of tests.
