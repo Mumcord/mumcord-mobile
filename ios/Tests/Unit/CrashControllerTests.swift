@@ -164,6 +164,9 @@ final class CrashControllerTests: XCTestCase {
 
     func testTimesAreWrittenInTheZoneAndLanguageGiven() {
         let clock = CrashClock(timeZone: TimeZone(identifier: "UTC")!, locale: Locale(identifier: "en_GB"))
-        XCTAssertEqual(clock.format(1_700_000_000_000), "14 Nov 2023, 22:13")
+        // The system's own medium date and short time; the words between them change with iOS.
+        let text = clock.format(1_700_000_000_000)
+        XCTAssertTrue(text.hasPrefix("14 Nov 2023"), text)
+        XCTAssertTrue(text.hasSuffix("22:13"), text)
     }
 }

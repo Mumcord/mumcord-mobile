@@ -30,12 +30,14 @@ final class CrashReportingTests: XCTestCase {
         return try String(contentsOf: url, encoding: .utf8)
     }
 
-    /// An address inside the app's own code, and where the app's image starts.
-    private var appCode: (address: UInt, imageStart: UInt) {
+    /// An address inside the app's own code, the image it lies in (`Mumcord`, or
+    /// `Mumcord.debug.dylib` in a debug build) and where that image starts.
+    private var appCode: (address: UInt, image: String, imageStart: UInt) {
         let address = unsafeBitCast(mumcord_abort_default as @convention(c) () -> Void, to: UInt.self)
         var info = Dl_info()
         XCTAssertNotEqual(dladdr(UnsafeRawPointer(bitPattern: address), &info), 0)
-        return (address, UInt(bitPattern: info.dli_fbase))
+        let path = info.dli_fname.map { String(cString: $0) } ?? ""
+        return (address, URL(fileURLWithPath: path).lastPathComponent, UInt(bitPattern: info.dli_fbase))
     }
 
     func testTheHandlerNamesTheImageAndTheOffsetOfEachFrameAndFollowsTheFramePointers() throws {
@@ -61,10 +63,10 @@ final class CrashReportingTests: XCTestCase {
         let hex = { (value: UInt) in "0x" + String(value, radix: 16) }
         XCTAssertEqual(record, """
         SIGTRAP
-        frame Mumcord \(hex(offset))
-        frame Mumcord \(hex(offset + 4))
+        frame \(code.image) \(hex(offset))
+        frame \(code.image) \(hex(offset + 4))
         frame ? 0x10
-        frame Mumcord \(hex(offset + 8))
+        frame \(code.image) \(hex(offset + 8))
 
         """)
     }
@@ -72,7 +74,7 @@ final class CrashReportingTests: XCTestCase {
     func testAFramePointerOutsideTheStackEndsTheWalkWithoutReadingIt() throws {
         let code = appCode
         let record = try trapRecord(pc: code.address, fp: 0x1000, low: 0x2000, high: 0x3000)
-        XCTAssertEqual(record, "SIGTRAP\nframe Mumcord 0x\(String(code.address - code.imageStart, radix: 16))\n")
+        XCTAssertEqual(record, "SIGTRAP\nframe \(code.image) 0x\(String(code.address - code.imageStart, radix: 16))\n")
     }
 
     func testATrapRecordBecomesTheFramesOfAppleCallStackSymbolsWithoutPaths() throws {

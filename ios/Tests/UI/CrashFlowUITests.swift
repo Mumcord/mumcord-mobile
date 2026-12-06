@@ -7,8 +7,17 @@ import XCTest
 /// and made-up reports (`CrashMockup`), which record what would be sent; nothing goes to the crash
 /// server. The last tests end the app on purpose and look at the report the next start shows.
 final class CrashFlowUITests: XCTestCase {
+    /// Set once a test ends the app on purpose: XCTest reports every crash of the app as a
+    /// failure, also later in the test, and that one is the point of the test.
+    private var crashExpected = false
+
     override func setUp() {
         continueAfterFailure = false
+    }
+
+    override func record(_ issue: XCTIssue) {
+        if crashExpected && issue.compactDescription.contains("app.mumcord.mobile crashed") { return }
+        super.record(issue)
     }
 
     func testTheNoticeLeadsToTheTextThatIsSentAndSendsItOnlyOnSend() {
@@ -22,11 +31,16 @@ final class CrashFlowUITests: XCTestCase {
         XCTAssertTrue((preview.value as? String ?? "").contains("attempt to subtract with overflow"))
         typeText("I was talking", into: app.element("What were you doing? (optional)"))
         expectAppears(app.descendants(matching: .any).matching(NSPredicate(format: "identifier == %@ AND value CONTAINS %@", "crash-upload-preview", "comment:\nI was talking")).firstMatch)
-        dismissKeyboard(in: app)
-
+        // Return starts a new line in the comment, so the keyboard stays: the sheet is scrolled
+        // by the comment field instead, never across the keys, until Send is above them.
         let send = app.element("crash-upload-send")
-        reveal(send, in: app)
-        send.tapCenter()
+        let comment = app.element("crash-upload-comment")
+        var swipes = 0
+        while !send.isHittable && swipes < 6 {
+            comment.swipeUp()
+            swipes += 1
+        }
+        send.tap()
         expectAppears(app.element(containing: "Report sent. Thank you!"))
         tapWhenReady(app.element("crash-notice-dismiss"))
         expectGone(app.element("crash-notice"))
@@ -139,6 +153,7 @@ final class CrashFlowUITests: XCTestCase {
     /// Ends the app with the debug action and opens the report the next start offers.
     private func crashAndOpenReport(_ kind: String) -> (XCUIApplication, String) {
         deleteSavedReports()
+        crashExpected = true
         let crashing = launchWithRealCrashes(crash: kind)
         XCTAssertTrue(crashing.wait(for: .notRunning, timeout: 20), "the debug action did not end the app")
 
@@ -161,7 +176,7 @@ final class CrashFlowUITests: XCTestCase {
         let (app, report) = crashAndOpenReport("swift")
         XCTAssertTrue(report.contains("kind: foreign"), report)
         XCTAssertTrue(report.contains("cause: Swift runtime failure (SIGTRAP)"), report)
-        XCTAssertTrue(report.contains(" Mumcord + "), "the frames name the app's code: \(report)")
+        XCTAssertTrue(report.contains("   Mumcord"), "the frames name the app's code: \(report)")
         XCTAssertFalse(report.contains("Lea"), "no names: \(report)")
         XCTAssertFalse(report.contains("10.0.0.7"), "no addresses: \(report)")
         XCTAssertFalse(report.contains("/Users/"), "no folders: \(report)")
