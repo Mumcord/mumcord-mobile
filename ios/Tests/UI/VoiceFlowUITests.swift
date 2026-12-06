@@ -35,6 +35,23 @@ final class VoiceFlowUITests: XCTestCase {
         expectAppears(app.row(identifier, containing: label), file: file, line: line)
     }
 
+    /// What VoiceOver reads as the state of the voice bar: "Talking" or "Not talking". The bar
+    /// is under the voice view, so this is for the bar alone.
+    private func expectTalking(_ talking: Bool, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        let state = talking ? "Talking" : "Not talking"
+        let element = app.element("voice-bar").descendants(matching: .any)
+            .matching(NSPredicate(format: "value == %@", state))
+            .firstMatch
+        expectAppears(element, file: file, line: line)
+    }
+
+    /// The own tile of the voice view, whose value starts with "Talking" while the user talks.
+    private func ownTile(talking: Bool, in app: XCUIApplication) -> XCUIElement {
+        let format = talking ? "identifier == 'voice-tile' AND label CONTAINS 'Lea (you)' AND value BEGINSWITH 'Talking'"
+            : "identifier == 'voice-tile' AND label CONTAINS 'Lea (you)' AND NOT (value BEGINSWITH 'Talking')"
+        return app.descendants(matching: .any).matching(NSPredicate(format: format)).firstMatch
+    }
+
     func testTheVoiceBarOpensTheVoiceViewWithEverybodyOfTheChannelAndTheChevronClosesIt() {
         let app = launchConnected("ptt")
         openVoiceViewThroughTheBar(in: app)
@@ -81,6 +98,43 @@ final class VoiceFlowUITests: XCTestCase {
         self.hold(hold, seconds: 0.6)
         // Let go: nobody talks any more.
         expectAppears(app.row("voice-hold", containing: "Hold to talk"))
+    }
+
+    func testAlwaysOnIsTheThirdChoiceOfTheSwitchHasNoHoldButtonAndTalksUntilMuted() {
+        let app = launchConnected("ptt")
+        openVoiceViewThroughTheBar(in: app)
+        expectAppears(app.element("voice-hold"))
+        expectAppears(ownTile(talking: false, in: app))
+
+        // Chosen in the voice view: it applies at once, nothing has to be held.
+        tapWhenReady(app.element("Always on"))
+        expectAppears(app.element("voice-level"))
+        expectGone(app.element("voice-hold"))
+        expectAppears(ownTile(talking: true, in: app))
+
+        // Mute stops it at once, unmuting brings it back.
+        tapWhenReady(app.element("voice-mute"))
+        expectLabel("Unmute microphone", of: "voice-mute", in: app)
+        expectAppears(ownTile(talking: false, in: app))
+        tapWhenReady(app.element("voice-mute"))
+        expectAppears(ownTile(talking: true, in: app))
+
+        // The voice bar shows the same on every tab and mutes from there too.
+        tapWhenReady(app.element("voice-collapse"))
+        expectGone(app.element("voice-view"))
+        expectTalking(true, in: app)
+        tapWhenReady(app.element("Mute microphone"))
+        expectTalking(false, in: app)
+        tapWhenReady(app.element("Unmute microphone"))
+        expectTalking(true, in: app)
+
+        // The other modes are one tap away again.
+        openVoiceViewThroughTheBar(in: app)
+        expectAppears(app.element("voice-level"))
+        tapWhenReady(app.element("Push-to-talk"))
+        expectAppears(app.element("voice-hold"))
+        expectGone(app.element("voice-level"))
+        expectAppears(ownTile(talking: false, in: app))
     }
 
     func testLeaveEndsTheConnectionAtOnceFromTheVoiceViewAndFromTheBar() {

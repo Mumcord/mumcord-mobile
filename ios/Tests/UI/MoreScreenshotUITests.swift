@@ -91,7 +91,7 @@ final class MoreScreenshotUITests: XCTestCase {
     private func talkModeSheet(theme: String) {
         let app = openSettings(theme: theme)
         tapWhenReady(app.element("settings-talk-mode"))
-        expectAppears(app.element("settings-option-1"))
+        expectAppears(app.element("settings-option-2"))
         capture(app, "settings-talk-mode-sheet", theme: theme)
     }
 

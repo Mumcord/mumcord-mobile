@@ -55,6 +55,17 @@ final class VoiceScreenshotUITests: XCTestCase {
         capture(app, "voice-view-activity", theme: theme)
     }
 
+    /// "Always on": no hold button, the level meter with its own hint, the user talking.
+    private func alwaysOn(theme: String) {
+        let app = launchConnected("voice-server,always-on,level", theme: theme)
+        openVoiceViewThroughTheBar(in: app)
+        expectAppears(app.element("voice-level"))
+        expectAppears(app.descendants(matching: .any).matching(NSPredicate(
+            format: "identifier == 'voice-tile' AND label CONTAINS 'Lea (you)' AND value BEGINSWITH 'Talking'"
+        )).firstMatch)
+        capture(app, "voice-view-always-on", theme: theme)
+    }
+
     private func muted(theme: String) {
         let app = launchConnected("voice-server,ptt,self-muted", theme: theme)
         openVoiceViewThroughTheBar(in: app)
@@ -113,6 +124,8 @@ final class VoiceScreenshotUITests: XCTestCase {
     func testPushToTalkLight() { pushToTalk(theme: "light") }
     func testVoiceActivityDark() { voiceActivity(theme: "dark") }
     func testVoiceActivityLight() { voiceActivity(theme: "light") }
+    func testAlwaysOnDark() { alwaysOn(theme: "dark") }
+    func testAlwaysOnLight() { alwaysOn(theme: "light") }
     func testMutedDark() { muted(theme: "dark") }
     func testMutedLight() { muted(theme: "light") }
     func testWhisperBarDark() { whisperBar(theme: "dark") }

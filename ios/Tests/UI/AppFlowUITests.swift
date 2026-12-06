@@ -30,10 +30,12 @@ final class AppFlowUITests: XCTestCase {
     func testFirstStartChooseTheTalkModeAddAServerConnectTrustSeeTheChannelsAndDisconnect() {
         let app = launchApp("prompt-unknown", setupDone: false)
 
-        // Nothing is picked for the user.
+        // Nothing is picked for the user. The first start explains voice activity and
+        // push-to-talk only; "Always on" is chosen later, in the voice view or the settings.
         let continueButton = app.element("talk-mode-continue")
         expectAppears(continueButton)
         XCTAssertFalse(continueButton.isEnabled)
+        XCTAssertFalse(app.element(containing: "Always on").exists)
         tapWhenReady(app.element("talk-mode-push-to-talk"))
         XCTAssertTrue(continueButton.isEnabled)
         continueButton.tapCenter()

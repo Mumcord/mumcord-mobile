@@ -191,6 +191,12 @@ final class MoreControllerTests: XCTestCase {
         XCTAssertNil(settings(model)?.sheet)
         await assertEventually { self.engine.currentTalkMode == .pushToTalk && self.settings(model)?.talkMode == .pushToTalk }
 
+        // "Always on" is the third choice of the same sheet.
+        model.more.openSheet(.talkMode)
+        model.more.selectTalkMode(.continuous)
+        XCTAssertNil(settings(model)?.sheet)
+        await assertEventually { self.engine.currentTalkMode == .continuous && self.settings(model)?.talkMode == .continuous }
+
         model.more.openSheet(.historyAge)
         model.more.selectHistoryAge(30)
         XCTAssertNil(settings(model)?.sheet)

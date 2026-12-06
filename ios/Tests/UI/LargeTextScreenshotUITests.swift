@@ -72,6 +72,14 @@ final class LargeTextScreenshotUITests: XCTestCase {
         capture(app, "voice-view-ptt", theme: theme)
     }
 
+    /// "Always on" with its longer hint, which makes the area under the switch grow.
+    private func alwaysOn(theme: String) {
+        let app = connect("voice-server,always-on,level", theme: theme)
+        openVoiceViewThroughTheBar(in: app)
+        expectAppears(app.element("voice-level"))
+        capture(app, "voice-view-always-on", theme: theme)
+    }
+
     private func chat(theme: String) {
         let app = connect("chat", theme: theme)
         tapWhenReady(app.element("Chat"))
@@ -111,6 +119,10 @@ final class LargeTextScreenshotUITests: XCTestCase {
     func testVoiceViewPushToTalkDark() { pushToTalk(theme: "dark") }
 
     func testVoiceViewPushToTalkLight() { pushToTalk(theme: "light") }
+
+    func testVoiceViewAlwaysOnDark() { alwaysOn(theme: "dark") }
+
+    func testVoiceViewAlwaysOnLight() { alwaysOn(theme: "light") }
 
     func testChatDark() { chat(theme: "dark") }
 

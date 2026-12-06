@@ -82,6 +82,51 @@ final class AppModelVoiceTests: XCTestCase {
         XCTAssertEqual(voice(model)?.talkHeld, false)
     }
 
+    func testAlwaysOnIsChosenLikeTheOtherModesAndLetsGoOfTheButton() async {
+        let model = await makeConnected { $0.savedTalkMode = .pushToTalk }
+        await assertEventually { self.voice(model)?.talkMode == .pushToTalk }
+        model.setTalkHeld(true)
+        model.switchTalkMode(.continuous)
+        XCTAssertEqual(engine.pushToTalkCalls, [true, false])
+        await assertEventually { self.voice(model)?.talkMode == .continuous }
+        XCTAssertEqual(engine.currentTalkMode, .continuous)
+        XCTAssertEqual(voice(model)?.talkHeld, false)
+
+        // There is no button in this mode, so nothing can hold it.
+        model.setTalkHeld(true)
+        XCTAssertEqual(engine.pushToTalkCalls, [true, false])
+        XCTAssertEqual(voice(model)?.talkHeld, false)
+    }
+
+    func testInAlwaysOnTheUserTalksWithoutAButtonUntilMutedOrDeafened() async {
+        let model = await makeConnected()
+        await assertEventually { self.voice(model)?.talkMode == .voiceActivity }
+        XCTAssertEqual(voice(model)?.talking, false)
+        model.switchTalkMode(.continuous)
+        await assertEventually { self.voice(model)?.talking == true }
+
+        model.toggleMute()
+        // A mute stops the sending.
+        await assertEventually { self.voice(model)?.mute == .muted && self.voice(model)?.talking == false }
+        model.toggleMute()
+        await assertEventually { self.voice(model)?.talking == true }
+
+        model.toggleDeafen()
+        // Deafen implies mute.
+        await assertEventually { self.voice(model)?.deafened == true && self.voice(model)?.talking == false }
+        // Unmuting also ends the deafen.
+        model.toggleMute()
+        await assertEventually { self.voice(model)?.deafened == false && self.voice(model)?.talking == true }
+
+        model.switchTalkMode(.voiceActivity)
+        await assertEventually { self.voice(model)?.talking == false }
+    }
+
+    func testAlwaysOnChosenEarlierTalksFromTheStartOfAConnection() async {
+        let model = await makeConnected { $0.savedTalkMode = .continuous }
+        await assertEventually { self.voice(model)?.talkMode == .continuous && self.voice(model)?.talking == true }
+    }
+
     func testATalkModeThatCannotBeSavedStaysAsItWasAndIsReported() async {
         let model = await makeConnected()
         engine.talkModeFailure = .Io(detail: "disk full")

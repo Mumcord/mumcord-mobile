@@ -114,6 +114,13 @@ final class SettingsFlowUITests: XCTestCase {
         expectGone(app.element("settings-option-1"))
         expectAppears(app.row("settings-talk-mode", containing: "Push-to-talk"))
 
+        // "Always on" is the third choice of the same sheet.
+        tapWhenReady(app.element("settings-talk-mode"))
+        expectAppears(app.element("settings-option-0"))
+        tapWhenReady(app.row("settings-option-2", containing: "Always on"))
+        expectGone(app.element("settings-option-2"))
+        expectAppears(app.row("settings-talk-mode", containing: "Always on"))
+
         // A phone with an earpiece can choose where the voice plays without a headset.
         expectAppears(app.row("settings-default-output", containing: "Loudspeaker"))
         tapWhenReady(app.element("settings-default-output"))
@@ -140,10 +147,11 @@ final class SettingsFlowUITests: XCTestCase {
         expectGone(app.element("settings-option-0"))
         expectAppears(app.row("settings-history", containing: "90 days"))
 
-        // The talk mode is the one of the voice view.
+        // The talk mode is the one of the voice view: "Always on" has no hold button.
         tapWhenReady(app.element("Back to More"))
         openVoiceViewThroughTheBar(in: app)
-        expectAppears(app.element("voice-hold"))
+        expectAppears(app.element("voice-level"))
+        XCTAssertFalse(app.element("voice-hold").exists)
     }
 
     /// Alone in a channel with the setting on: the app disconnects by itself when nobody
