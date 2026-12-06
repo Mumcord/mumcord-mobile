@@ -18,7 +18,7 @@
 # - signed by an "Apple Distribution" certificate of the team, and the signature verifies
 # - with the App Store profile of that UUID embedded, which has not expired
 # - entitlements for the App Store: the app id of the team, TestFlight allowed, no debugger
-# Prints whether the Info.plist answers Apple's encryption question (ITSAppUsesNonExemptEncryption).
+# Checks that the Info.plist answers Apple's encryption question (ITSAppUsesNonExemptEncryption = NO).
 set -euo pipefail
 
 BUNDLE_ID="app.mumcord.mobile"
@@ -101,7 +101,9 @@ done
 ok "no debug-only code"
 
 encryption="$(value "${app}/Info.plist" ITSAppUsesNonExemptEncryption || echo "not set")"
-printf 'note: ITSAppUsesNonExemptEncryption is %s\n' "${encryption}"
+# The app declares itself exempt (RELEASING.md, "Export compliance"); without the entry every
+# build would stop at Missing Compliance in App Store Connect.
+[[ "${encryption}" == "false" ]] || die "ITSAppUsesNonExemptEncryption must be false (NO), but it is ${encryption}"
 
 [[ "${signed}" == true ]] || exit 0
 

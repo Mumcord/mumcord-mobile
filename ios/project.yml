@@ -138,6 +138,11 @@ targets:
           UIApplicationSupportsMultipleScenes: false
         # The TestFlight page the update notice opens (FR-5.102), from the build setting below.
         MumcordTestFlightURL: $(MUMCORD_TESTFLIGHT_URL)
+        # Export compliance, answered once here so App Store Connect does not ask for every
+        # build. The product manager's decision (2026-12-06): the app uses only standard
+        # encryption (TLS through rustls, Mumble's AES voice encryption), is free for everyone,
+        # and its source code is public, so it is declared exempt.
+        ITSAppUsesNonExemptEncryption: false
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.mumcord.mobile
