@@ -10,7 +10,6 @@ final class IdentitiesFlowUITests: XCTestCase {
         continueAfterFailure = false
     }
 
-    func testAAAAppearanceProbe() { probePhoneAppearance("start of IdentitiesFlow") }
 
     /// FR-5.1, AC-5.1: a fresh install asks for an identity before the talk mode.
     func testTheFirstStartCreatesAnIdentityBeforeTheTalkMode() {

@@ -17,7 +17,6 @@ final class ProfileThemesFlowUITests: XCTestCase {
 
     override func tearDown() {
         if let phoneBefore { XCUIDevice.shared.appearance = phoneBefore }
-        probePhoneAppearance("after \(name)")
         super.tearDown()
     }
 
@@ -71,47 +70,42 @@ final class ProfileThemesFlowUITests: XCTestCase {
         return false
     }
 
-    /// Waits until the app is drawn dark, or light, after the phone was switched. When it is
-    /// not, the failure says which side missed the switch: the Settings app is drawn in the
-    /// phone's own appearance whatever Mumcord does, so it tells whether the simulator switched
-    /// at all (it can ignore the switch), and whether the app only follows once it comes back.
-    private func expectFollowsPhone(dark: Bool, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) throws {
+    /// Skips the test where the simulator cannot switch its appearance at all: on a virtual Mac,
+    /// such as GitHub's macOS runners, it stays light whatever XCUIDevice, `simctl ui` or the
+    /// Developer page of the Settings app ask for (seen on every runner, at every point of a test
+    /// run, while `simctl ui` reports "dark"). The Settings app is drawn in the phone's own
+    /// appearance, so it shows whether the switch took effect.
+    private func skipUnlessThePhoneSwitchesToDark() throws {
+        let settings = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
+        settings.activate()
+        _ = settings.wait(for: .runningForeground, timeout: 30)
+        setPhone(.dark)
+        let switched = screenBecomes(dark: true)
+        setPhone(.light)
+        settings.terminate()
+        if !switched {
+            throw XCTSkip("this simulator does not switch to dark (the Settings app stays light), so the app's System theme cannot be checked here")
+        }
+    }
+
+    /// Waits until the app is drawn dark, or light, after the phone was switched; the failure
+    /// says whether the app followed once it came back to the front.
+    private func expectFollowsPhone(dark: Bool, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
         if screenBecomes(dark: dark) { return }
         let wanted = dark ? "dark" : "light"
-        let reported = XCUIDevice.shared.appearance.rawValue
         let settings = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
         settings.activate()
         _ = settings.wait(for: .runningForeground, timeout: 20)
-        let outcome: String
-        var simulatorSwitched = true
-        if screenBecomes(dark: dark) {
-            settings.terminate()
-            app.activate()
-            _ = app.wait(for: .runningForeground, timeout: 20)
-            let later = screenBecomes(dark: dark)
-            outcome = "the phone is \(wanted) (Settings is), the app did not follow while it was on screen"
-                + (later ? " and is \(wanted) after coming back" : " and still is not after coming back")
-        } else {
-            // Asked once more, with Settings on screen, to tell a switch that was lost from a
-            // simulator that does not switch at all.
-            XCUIDevice.shared.appearance = dark ? .light : .dark
-            XCUIDevice.shared.appearance = dark ? .dark : .light
-            let second = screenBecomes(dark: dark)
-            let host = probeHostAppearance(wanted)
-            let hostWorked = screenBecomes(dark: dark)
-            let toggle = hostWorked ? "not tried" : probeDeveloperToggle(in: settings)
-            let toggleWorked = hostWorked ? false : screenBecomes(dark: dark)
-            settings.terminate()
-            simulatorSwitched = second || hostWorked || toggleWorked
-            outcome = "the simulator did not switch to \(wanted) (Settings is not; XCUIDevice reports appearance \(reported))"
-                + (second ? "; asked a second time, it did" : "; asked a second time, it still did not")
-                + "; host: \(host), \(wanted) after it: \(hostWorked); Developer toggle: \(toggle), \(wanted) after it: \(toggleWorked)"
-        }
-        // Some simulators (GitHub's macOS runners among them) never switch their appearance, not
-        // even for Settings. The app cannot be checked there, so the test is skipped with the
-        // findings instead of failing; an app that misses a switch the phone made still fails.
-        if !simulatorSwitched { throw XCTSkip(outcome, file: file, line: line) }
-        XCTFail(outcome, file: file, line: line)
+        let phoneSwitched = screenBecomes(dark: dark)
+        settings.terminate()
+        app.activate()
+        _ = app.wait(for: .runningForeground, timeout: 20)
+        let later = screenBecomes(dark: dark)
+        XCTFail(
+            "the app did not turn \(wanted) while on screen; the phone is \(phoneSwitched ? wanted : "not " + wanted)"
+                + (later ? ", and the app is \(wanted) after coming back" : ", and the app still is not after coming back"),
+            file: file, line: line
+        )
     }
 
     private func isRed(_ colour: ScreenColour) -> Bool { colour.r > colour.g + 80 && colour.r > colour.b + 50 }
@@ -142,7 +136,6 @@ final class ProfileThemesFlowUITests: XCTestCase {
         }
     }
 
-    func testAAAAppearanceProbe() { probePhoneAppearance("start of ProfileThemesFlow") }
 
     // MARK: Profile
 
@@ -212,13 +205,14 @@ final class ProfileThemesFlowUITests: XCTestCase {
     /// With System the app follows the phone's own dark mode, live, also after Dark or Light was
     /// chosen and System chosen again.
     func testSystemFollowsALightAndADarkPhoneAndComesBackToItAfterDark() throws {
+        try skipUnlessThePhoneSwitchesToDark()
         setPhone(.light)
         let app = openThemes(phone: "system")
         expectSelected(app.element("themes-mode-system"))
         awaitScreenColour(atNormalized: background) { !self.isDark($0) }
 
         setPhone(.dark)
-        try expectFollowsPhone(dark: true, in: app)
+        expectFollowsPhone(dark: true, in: app)
 
         tapWhenReady(app.element("themes-mode-light"))
         expectSelected(app.element("themes-mode-light"))
@@ -235,7 +229,7 @@ final class ProfileThemesFlowUITests: XCTestCase {
         expectSelected(app.element("themes-mode-system"))
         awaitScreenColour(atNormalized: background) { !self.isDark($0) }
         setPhone(.dark)
-        try expectFollowsPhone(dark: true, in: app)
+        expectFollowsPhone(dark: true, in: app)
     }
 
     func testTheAppearanceIsChosenAndAPastedThemeApplied() {
