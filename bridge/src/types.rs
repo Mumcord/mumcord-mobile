@@ -374,8 +374,8 @@ pub struct MumbleLink {
 pub enum TalkMode {
     VoiceActivity,
     PushToTalk,
-    /// Always transmit ("Always on"); self-mute still stops sending. Chosen on the desktop, which
-    /// shares the setting.
+    /// Always transmit ("Always on"): the microphone is sent all the time, silence included,
+    /// without a button. A self-mute or deafen still stops sending.
     Continuous,
 }
 

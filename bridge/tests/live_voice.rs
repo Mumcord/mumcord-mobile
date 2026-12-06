@@ -419,6 +419,41 @@ fn voice_between_phones_through_the_c_audio_functions() {
     talker.engine.set_push_to_talk_pressed(false);
     listener.hears_nothing("push-to-talk, button up again");
 
+    // "Always on": sent all the time without the button. A silent microphone is sent too, so
+    // the others see the user talking; voice activity would send nothing of it.
+    talker.audio.speaking.store(false, Ordering::Relaxed);
+    let (own_mark, mark) = (talker.mark(), listener.mark());
+    block_on(talker.engine.set_talk_mode(TalkMode::Continuous)).expect("talk mode");
+    let settings = block_on(talker.engine.voice_settings()).expect("settings");
+    assert_eq!(settings.talk_mode, TalkMode::Continuous);
+    listener.wait_person(mark, talker.session, "always on, silence sent", |p| {
+        p.talking
+    });
+    talker.wait_person(own_mark, talker.session, "always on, own talking", |p| {
+        p.is_self && p.talking
+    });
+    assert!(talker.engine.snapshot().audio.capture);
+    talker.audio.speaking.store(true, Ordering::Relaxed);
+    listener.hears("always on, no button");
+    // A mute stops it and takes the microphone away; unmuting brings both back.
+    let (own_mark, mark) = (talker.mark(), listener.mark());
+    block_on(talker.engine.set_self_mute(true)).expect("mute");
+    talker.wait_audio(own_mark, false, true);
+    talker.wait_person(own_mark, talker.session, "always on, own mute", |p| {
+        p.is_self && p.self_muted && !p.talking
+    });
+    listener.wait_person(mark, talker.session, "always on, muted", |p| {
+        p.self_muted && !p.talking
+    });
+    listener.hears_nothing("always on, muted");
+    let own_mark = talker.mark();
+    block_on(talker.engine.set_self_mute(false)).expect("unmute");
+    talker.wait_audio(own_mark, true, true);
+    listener.hears("always on, unmuted");
+    // Back in push-to-talk nothing is sent until the button is held.
+    block_on(talker.engine.set_talk_mode(TalkMode::PushToTalk)).expect("talk mode");
+    listener.hears_nothing("push-to-talk again, button up");
+
     // Whisper to one person: only they hear it, while it is held, without the talk button.
     assert!(!talker.engine.snapshot().whispering);
     let whisper = WhisperTarget::Person {

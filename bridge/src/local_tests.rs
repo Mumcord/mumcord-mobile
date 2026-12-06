@@ -632,6 +632,35 @@ async fn the_phone_settings_are_saved_and_survive_a_restart() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn always_on_is_chosen_like_the_other_talk_modes_and_survives_a_restart() {
+    let name = "always-on";
+    let phone = Phone::fresh(name);
+    phone
+        .engine
+        .set_talk_mode(TalkMode::Continuous)
+        .await
+        .expect("talk mode");
+    assert!(phone.wait_settings().talk_mode_chosen);
+    assert_eq!(
+        phone.engine.talk_mode().await.expect("talk mode"),
+        TalkMode::Continuous
+    );
+    let voice = phone.engine.voice_settings().await.expect("voice settings");
+    assert_eq!(voice.talk_mode, TalkMode::Continuous);
+
+    // A new engine on the same data folder.
+    let storage = phone.storage.clone();
+    drop(phone);
+    let restarted = Phone::open(name, storage);
+    assert!(restarted.engine.mobile_settings().talk_mode_chosen);
+    assert_eq!(
+        restarted.engine.talk_mode().await.expect("talk mode"),
+        TalkMode::Continuous
+    );
+    restarted.remove();
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_shared_settings_are_saved_checked_and_survive_a_restart() {
     let name = "app-settings";
     let phone = Phone::fresh(name);
