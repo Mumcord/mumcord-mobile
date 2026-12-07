@@ -137,6 +137,13 @@
 "channels_collapse" = "Collapse %1$@";
 "channels_expand" = "Fäll ut %1$@";
 "channels_menu" = "Channel options";
+"bots_title" = "Bottar på den här servern (%1$ld)";
+"bots_in_channel" = "i %1$@";
+"bot_badge" = "Bot";
+"bot_module_peer" = "Relä";
+"bot_module_music" = "Spelar musik";
+"bot_module_history" = "Chatthistorik";
+"bot_module_webhook" = "Webhooks";
 "person_talking" = "Pratar";
 "person_muted" = "Tystad";
 "person_deafened" = "Ljudet avstängt";

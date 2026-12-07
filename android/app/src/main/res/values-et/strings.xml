@@ -154,6 +154,13 @@
     <string name="channels_channel_here_suffix">, you are here</string>
     <string name="channels_channel_locked_suffix">, password protected</string>
     <string name="channels_locked">Password protected</string>
+    <string name="bots_title">Botid sellel serveril (%1$d)</string>
+    <string name="bots_in_channel">kanalis %1$s</string>
+    <string name="bot_badge">Bot</string>
+    <string name="bot_module_peer">Releeserver</string>
+    <string name="bot_module_music">Mängib muusikat</string>
+    <string name="bot_module_history">Vestluse ajalugu</string>
+    <string name="bot_module_webhook">Veebihaagid</string>
     <string name="channels_collapse">Collapse %1$s</string>
     <string name="channels_expand">Laienda paneeli %1$s</string>
     <string name="channels_menu">Channel options</string>

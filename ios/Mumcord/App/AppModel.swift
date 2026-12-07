@@ -69,11 +69,13 @@ final class AppModel {
     @ObservationIgnored let idle: IdleAccess?
     /// The last connect, so "Try again" and the password retry keep a link's channel.
     @ObservationIgnored private var lastTarget: ConnectTarget?
+    /// Whether "Bots on this server" is open, kept for the next connections.
+    @ObservationIgnored let botsSection: BotsSectionStore
 
     /// The app's own part of the state; `session` and `connected` in it are not used.
     private var local: AppUiState
     private var session = SessionState()
-    var connectedLocal = ConnectedLocal()
+    var connectedLocal: ConnectedLocal
     /// The window is laid out in two columns (an iPad, see `connectedLayout`), as the app's root
     /// last measured it. Kept apart from `connectedLocal`, which a connection starts afresh: the
     /// window stays what it is.
@@ -104,8 +106,11 @@ final class AppModel {
         crashSource: CrashSource = NoCrashes(),
         appInfo: AppInfo = AppInfo(appVersion: "0.0.0", engineVersion: "", debuggable: true),
         updates: UpdateChecker? = nil,
-        notices: NoticesSource = BundledNotices()
+        notices: NoticesSource = BundledNotices(),
+        botsSection: BotsSectionStore = InMemoryBotsSectionStore()
     ) {
+        self.botsSection = botsSection
+        connectedLocal = ConnectedLocal(botsOpen: botsSection.open)
         self.store = store
         self.setupStore = setupStore
         self.microphone = microphone
@@ -213,7 +218,8 @@ final class AppModel {
         if !state.showsServer {
             // The end of a connection starts the connected screens afresh.
             releaseHolds()
-            if connectedLocal != ConnectedLocal() { connectedLocal = ConnectedLocal() }
+            let fresh = ConnectedLocal(botsOpen: botsSection.open)
+            if connectedLocal != fresh { connectedLocal = fresh }
         } else if let target = connectedLocal.whisperTarget, state.server?.whisperName(target) == nil {
             // The whisper bar goes away with the person or channel it is for.
             closeWhisper()

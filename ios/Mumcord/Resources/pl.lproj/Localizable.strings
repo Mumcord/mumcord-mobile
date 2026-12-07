@@ -137,6 +137,13 @@
 "channels_collapse" = "Collapse %1$@";
 "channels_expand" = "Rozwiń %1$@";
 "channels_menu" = "Channel options";
+"bots_title" = "Boty na tym serwerze (%1$ld)";
+"bots_in_channel" = "na kanale %1$@";
+"bot_badge" = "Bot";
+"bot_module_peer" = "Przekaźnik";
+"bot_module_music" = "Odtwarza muzykę";
+"bot_module_history" = "Historia czatu";
+"bot_module_webhook" = "Webhooki";
 "person_talking" = "Mówi";
 "person_muted" = "Wyciszono";
 "person_deafened" = "Ogłuszony(-a)";

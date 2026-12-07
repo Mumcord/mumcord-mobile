@@ -137,6 +137,13 @@
 "channels_collapse" = "Collapse %1$@";
 "channels_expand" = "展开 %1$@";
 "channels_menu" = "Channel options";
+"bots_title" = "此服务器上的机器人（%1$ld）";
+"bots_in_channel" = "在 %1$@";
+"bot_badge" = "机器人";
+"bot_module_peer" = "中继";
+"bot_module_music" = "播放音乐";
+"bot_module_history" = "聊天记录";
+"bot_module_webhook" = "Webhook";
 "person_talking" = "正在说话";
 "person_muted" = "已静音";
 "person_deafened" = "已闭音";

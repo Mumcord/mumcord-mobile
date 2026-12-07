@@ -6,6 +6,7 @@ import MumcordBridge
 struct ConnectedActions {
     let selectTab: (ConnectedTab) -> Void
     let toggleCollapsed: (UInt32) -> Void
+    let toggleBots: () -> Void
     let join: (UInt32) -> Void
     let openChannelMenu: (UInt32) -> Void
     let openSearch: () -> Void
@@ -66,6 +67,7 @@ extension ConnectedActions {
         self.init(
             selectTab: model.selectTab,
             toggleCollapsed: model.toggleCollapsed,
+            toggleBots: model.toggleBots,
             join: model.join,
             openChannelMenu: model.openChannelMenu,
             openSearch: model.openSearch,

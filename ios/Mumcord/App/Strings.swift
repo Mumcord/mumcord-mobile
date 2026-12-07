@@ -159,6 +159,13 @@ enum Strings {
     static func channelsCollapse(_ p1: String) -> String { format("channels_collapse", p1) }
     static func channelsExpand(_ p1: String) -> String { format("channels_expand", p1) }
     static var channelsMenu: String { text("channels_menu") }
+    static func botsTitle(_ p1: Int) -> String { format("bots_title", p1) }
+    static func botsInChannel(_ p1: String) -> String { format("bots_in_channel", p1) }
+    static var botBadge: String { text("bot_badge") }
+    static var botModulePeer: String { text("bot_module_peer") }
+    static var botModuleMusic: String { text("bot_module_music") }
+    static var botModuleHistory: String { text("bot_module_history") }
+    static var botModuleWebhook: String { text("bot_module_webhook") }
     static func channelsOnline(_ p1: Int) -> String {
         plural("channels_online", count: p1, p1)
     }

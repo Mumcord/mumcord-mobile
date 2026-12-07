@@ -280,7 +280,7 @@ private func preview(_ message: ChatMessage) -> ConversationPreview {
 func pickerPeople(_ server: ServerModel, query: String) -> [PickerPerson] {
     let needle = query.trimmingCharacters(in: .whitespacesAndNewlines)
     return server.people.values
-        .filter { $0.session != server.selfSession && (needle.isEmpty || $0.name.localizedCaseInsensitiveContains(needle)) }
+        .filter { $0.session != server.selfSession && !$0.isHiddenBot && (needle.isEmpty || $0.name.localizedCaseInsensitiveContains(needle)) }
         .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
         .map { PickerPerson(session: $0.session, name: $0.name) }
 }

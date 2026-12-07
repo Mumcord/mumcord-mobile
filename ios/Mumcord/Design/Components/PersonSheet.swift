@@ -10,6 +10,10 @@ struct MumcordPersonHeader: View {
     let colorSlot: Int
     let channelName: String
     var status: [MumcordPersonStatus] = []
+    /// Mumcord or "Bot", after the name.
+    var badge: MumcordNameBadge?
+    /// A line under the channel, such as what a bot does.
+    var detail: String?
     @Environment(\.mumcordTheme) private var theme
 
     var body: some View {
@@ -17,11 +21,19 @@ struct MumcordPersonHeader: View {
         HStack(spacing: MumcordSpace.s3) {
             MumcordAvatar(initials: initials, colorSlot: colorSlot, size: .sheet)
             VStack(alignment: .leading, spacing: 0) {
-                LineText(name, style: .title, color: colors.text)
-                    .accessibilityAddTraits(.isHeader)
+                HStack(spacing: MumcordSpace.s2) {
+                    LineText(name, style: .title, color: colors.text)
+                        .accessibilityAddTraits(.isHeader)
+                    if let badge {
+                        MumcordNameBadgeView(badge: badge)
+                    }
+                }
                 HStack(spacing: 6) {
                     MumcordIcon(icon: MumcordIcons.hash, label: nil, tint: colors.textMuted, size: MumcordSize.iconSm)
                     LineText(channelName, style: .small, color: colors.textMuted)
+                }
+                if let detail {
+                    LineText(detail, style: .small, color: colors.textMuted)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)

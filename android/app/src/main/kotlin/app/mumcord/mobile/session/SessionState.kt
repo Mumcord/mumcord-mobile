@@ -112,7 +112,14 @@ data class ServerModel(
     val channels: Map<UInt, Channel>,
     val people: Map<UInt, Person>,
 ) {
-    val root: ChannelNode? = buildChannelTree(channels.values, people.values)
+    /** Bots that never talk are left out of the tree; they are listed in [bots] only. */
+    val root: ChannelNode? = buildChannelTree(channels.values, people.values.filterNot { it.isHiddenBot })
+
+    /** Everybody the channel list counts and shows: all people but the bots that never talk. */
+    val listedPeople: Int = people.values.count { !it.isHiddenBot }
+
+    /** "Bots on this server", see [serverBots]. */
+    val bots: List<Person> = serverBots(people.values)
 
     /** The channel the user is in, or null while the server has not said. */
     val selfChannelId: UInt?

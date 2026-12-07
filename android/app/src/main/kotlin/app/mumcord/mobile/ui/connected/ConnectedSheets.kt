@@ -130,6 +130,8 @@ private fun PersonSheet(
             colorSlot = avatarSlot(sheet.name),
             channelName = sheet.channelName,
             status = sheet.state.statusIcons(),
+            badge = sheet.badge.slot(),
+            detail = sheet.bot?.let { (listOf(it.software) + botModuleNames(it.modules)).joinToString(BOT_LINE_SEPARATOR) },
             modifier = Modifier.testTag(PERSON_SHEET_TEST_TAG),
         )
         MumcordList(horizontalMargin = 0.dp, background = MumcordTheme.colors.bgHover) {

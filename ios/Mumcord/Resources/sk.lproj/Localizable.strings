@@ -137,6 +137,13 @@
 "channels_collapse" = "Collapse %1$@";
 "channels_expand" = "Zväčšiť %1$@";
 "channels_menu" = "Channel options";
+"bots_title" = "Boty na tomto serveri (%1$ld)";
+"bots_in_channel" = "v kanáli %1$@";
+"bot_badge" = "Bot";
+"bot_module_peer" = "Relay";
+"bot_module_music" = "Prehráva hudbu";
+"bot_module_history" = "História chatu";
+"bot_module_webhook" = "Webhooky";
 "person_talking" = "Hovorí";
 "person_muted" = "Stlmený";
 "person_deafened" = "Stlmený zvuk";

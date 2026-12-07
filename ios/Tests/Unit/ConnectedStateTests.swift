@@ -23,6 +23,8 @@ final class ConnectedStateTests: XCTestCase {
             case .channel(let item): "#\(item.name)"
             case .person(let item): item.name
             case .stream(let key, _): "stream of \(key.session)"
+            case .botsHeader(let count, _): "bots (\(count))"
+            case .bot(let item): "bot \(item.name)"
             }
         }
     }

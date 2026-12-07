@@ -27,8 +27,9 @@ class ConnectedController(
     private val repository: SessionRepository,
     private val scope: CoroutineScope,
     private val outputs: OutputAccess = OutputAccess.None,
+    private val botsSection: BotsSectionStore = InMemoryBotsSectionStore(),
 ) {
-    private val mutableLocal = MutableStateFlow(ConnectedLocal())
+    private val mutableLocal = MutableStateFlow(ConnectedLocal(botsOpen = botsSection.open))
     val local: StateFlow<ConnectedLocal> = mutableLocal.asStateFlow()
 
     /** Move, server mute, kick and ban of the person whose sheet is open. */
@@ -42,7 +43,7 @@ class ConnectedController(
             repository.state.map { it.showsServer }.distinctUntilChanged().collect { shown ->
                 if (!shown) {
                     releaseHolds()
-                    mutableLocal.value = ConnectedLocal()
+                    mutableLocal.value = ConnectedLocal(botsOpen = botsSection.open)
                 }
             }
         }
@@ -76,6 +77,13 @@ class ConnectedController(
     fun toggleCollapsed(channelId: UInt) = mutableLocal.update {
         val collapsed = if (channelId in it.collapsed) it.collapsed - channelId else it.collapsed + channelId
         it.copy(collapsed = collapsed, menuChannelId = null)
+    }
+
+    /** Folds or unfolds "Bots on this server". */
+    fun toggleBots() {
+        val open = !mutableLocal.value.botsOpen
+        botsSection.open = open
+        mutableLocal.update { it.copy(botsOpen = open) }
     }
 
     /** Joins a channel; the own channel is left alone. A needed password is asked for by an event. */

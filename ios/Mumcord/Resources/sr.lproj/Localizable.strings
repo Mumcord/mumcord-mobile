@@ -137,6 +137,13 @@
 "channels_collapse" = "Collapse %1$@";
 "channels_expand" = "Прошири %1$@";
 "channels_menu" = "Channel options";
+"bots_title" = "Ботови на овом серверу (%1$ld)";
+"bots_in_channel" = "у каналу %1$@";
+"bot_badge" = "Бот";
+"bot_module_peer" = "Релеј";
+"bot_module_music" = "Пушта музику";
+"bot_module_history" = "Историја ћаскања";
+"bot_module_webhook" = "Вебхукови";
 "person_talking" = "Говори";
 "person_muted" = "Микрофон искључен";
 "person_deafened" = "Звук искључен";

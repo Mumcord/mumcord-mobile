@@ -74,7 +74,9 @@ private struct PersonSheet: View {
                 initials: person.name.initials(1),
                 colorSlot: avatarSlot(person.name),
                 channelName: person.channelName,
-                status: person.state.statusIcons
+                status: person.state.statusIcons,
+                badge: person.badge.nameBadge,
+                detail: person.bot.map { ([$0.software] + botModuleNames($0.modules)).joined(separator: botLineSeparator) }
             )
             .accessibilityIdentifier("person-sheet")
             MumcordList(horizontalMargin: 0, background: theme.colors.bgHover) {

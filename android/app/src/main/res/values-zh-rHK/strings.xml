@@ -150,6 +150,13 @@
     <string name="channels_channel_here_suffix">, you are here</string>
     <string name="channels_channel_locked_suffix">, password protected</string>
     <string name="channels_locked">Password protected</string>
+    <string name="bots_title">此伺服器上的機械人（%1$d）</string>
+    <string name="bots_in_channel">在 %1$s</string>
+    <string name="bot_badge">機械人</string>
+    <string name="bot_module_peer">中繼站</string>
+    <string name="bot_module_music">播放音樂</string>
+    <string name="bot_module_history">聊天記錄</string>
+    <string name="bot_module_webhook">Webhook</string>
     <string name="channels_collapse">Collapse %1$s</string>
     <string name="channels_expand">展開 %1$s</string>
     <string name="channels_menu">Channel options</string>

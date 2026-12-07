@@ -137,6 +137,13 @@
 "channels_collapse" = "Collapse %1$@";
 "channels_expand" = "Ανάπτυξη του %1$@";
 "channels_menu" = "Channel options";
+"bots_title" = "Bot σε αυτόν τον διακομιστή (%1$ld)";
+"bots_in_channel" = "στο κανάλι %1$@";
+"bot_badge" = "Bot";
+"bot_module_peer" = "Ρελέ";
+"bot_module_music" = "Παίζει μουσική";
+"bot_module_history" = "Ιστορικό συνομιλίας";
+"bot_module_webhook" = "Webhooks";
 "person_talking" = "Μιλά";
 "person_muted" = "Σε σίγαση";
 "person_deafened" = "Σε κώφωση";

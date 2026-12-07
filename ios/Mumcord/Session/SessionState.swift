@@ -95,13 +95,20 @@ struct ServerModel: Equatable {
     let selfSession: UInt32
     let channels: [UInt32: Channel]
     let people: [UInt32: Person]
+    /// Bots that never talk are left out of the tree; they are listed in `bots` only.
     let root: ChannelNode?
+    /// Everybody the channel list counts and shows: all people but the bots that never talk.
+    let listedPeople: Int
+    /// "Bots on this server", see `serverBots`.
+    let bots: [Person]
 
     init(selfSession: UInt32, channels: [UInt32: Channel], people: [UInt32: Person]) {
         self.selfSession = selfSession
         self.channels = channels
         self.people = people
-        root = buildChannelTree(channels: channels.values, people: people.values)
+        root = buildChannelTree(channels: channels.values, people: people.values.filter { !$0.isHiddenBot })
+        listedPeople = people.values.count { !$0.isHiddenBot }
+        bots = serverBots(people.values)
     }
 
     /// The channel the user is in, or nil while the server has not said.

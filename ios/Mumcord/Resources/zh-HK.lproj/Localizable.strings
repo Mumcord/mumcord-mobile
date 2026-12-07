@@ -137,6 +137,13 @@
 "channels_collapse" = "Collapse %1$@";
 "channels_expand" = "展開 %1$@";
 "channels_menu" = "Channel options";
+"bots_title" = "此伺服器上的機械人（%1$ld）";
+"bots_in_channel" = "在 %1$@";
+"bot_badge" = "機械人";
+"bot_module_peer" = "中繼站";
+"bot_module_music" = "播放音樂";
+"bot_module_history" = "聊天記錄";
+"bot_module_webhook" = "Webhook";
 "person_talking" = "正在說話";
 "person_muted" = "已靜音";
 "person_deafened" = "已拒聽";

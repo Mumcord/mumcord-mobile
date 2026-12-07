@@ -137,6 +137,13 @@
 "channels_collapse" = "Collapse %1$@";
 "channels_expand" = "Laienda paneeli %1$@";
 "channels_menu" = "Channel options";
+"bots_title" = "Botid sellel serveril (%1$ld)";
+"bots_in_channel" = "kanalis %1$@";
+"bot_badge" = "Bot";
+"bot_module_peer" = "Releeserver";
+"bot_module_music" = "Mängib muusikat";
+"bot_module_history" = "Vestluse ajalugu";
+"bot_module_webhook" = "Veebihaagid";
 "person_talking" = "Räägib";
 "person_muted" = "Vaigistatud";
 "person_deafened" = "Kurdistatud";

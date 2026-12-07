@@ -162,6 +162,13 @@
     <string name="channels_channel_here_suffix">, you are here</string>
     <string name="channels_channel_locked_suffix">, password protected</string>
     <string name="channels_locked">Password protected</string>
+    <string name="bots_title">Boti na tem strežniku (%1$d)</string>
+    <string name="bots_in_channel">v kanalu %1$s</string>
+    <string name="bot_badge">Bot</string>
+    <string name="bot_module_peer">Relej</string>
+    <string name="bot_module_music">Predvaja glasbo</string>
+    <string name="bot_module_history">Zgodovina klepeta</string>
+    <string name="bot_module_webhook">Spletni kavlji</string>
     <string name="channels_collapse">Collapse %1$s</string>
     <string name="channels_expand">Razširi %1$s</string>
     <string name="channels_menu">Channel options</string>

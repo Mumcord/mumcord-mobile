@@ -137,6 +137,13 @@
 "channels_collapse" = "Collapse %1$@";
 "channels_expand" = "Extinde %1$@";
 "channels_menu" = "Channel options";
+"bots_title" = "Boți pe acest server (%1$ld)";
+"bots_in_channel" = "în %1$@";
+"bot_badge" = "Bot";
+"bot_module_peer" = "Releu";
+"bot_module_music" = "Redă muzică";
+"bot_module_history" = "Istoricul conversației";
+"bot_module_webhook" = "Webhookuri";
 "person_talking" = "Vorbește";
 "person_muted" = "Sunet dezactivat";
 "person_deafened" = "Sunet oprit";

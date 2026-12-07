@@ -154,6 +154,13 @@
     <string name="channels_channel_here_suffix">, you are here</string>
     <string name="channels_channel_locked_suffix">, password protected</string>
     <string name="channels_locked">Password protected</string>
+    <string name="bots_title">इस सर्वर पर बॉट (%1$d)</string>
+    <string name="bots_in_channel">%1$s में</string>
+    <string name="bot_badge">बॉट</string>
+    <string name="bot_module_peer">रिले</string>
+    <string name="bot_module_music">म्यूज़िक चलाता है</string>
+    <string name="bot_module_history">चैट हिस्ट्री</string>
+    <string name="bot_module_webhook">वेबहुक</string>
     <string name="channels_collapse">Collapse %1$s</string>
     <string name="channels_expand">%1$s को बड़ा करें</string>
     <string name="channels_menu">Channel options</string>

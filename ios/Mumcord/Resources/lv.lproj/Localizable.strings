@@ -137,6 +137,13 @@
 "channels_collapse" = "Collapse %1$@";
 "channels_expand" = "Izvērst %1$@";
 "channels_menu" = "Channel options";
+"bots_title" = "Boti šajā serverī (%1$ld)";
+"bots_in_channel" = "kanālā %1$@";
+"bot_badge" = "Bots";
+"bot_module_peer" = "Relejs";
+"bot_module_music" = "Atskaņo mūziku";
+"bot_module_history" = "Tērzēšanas vēsture";
+"bot_module_webhook" = "Tīmekļa āķi";
 "person_talking" = "Runā";
 "person_muted" = "Apklusināts";
 "person_deafened" = "Skaņa izslēgta";

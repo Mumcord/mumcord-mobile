@@ -559,7 +559,7 @@ func chatUiState(session: SessionState, local: ChatLocal, serverName: String, ca
         session: session,
         server: server,
         title: server.channels[channelId]?.name ?? "",
-        people: server.people.values.filter { $0.channelId == channelId }.count,
+        people: server.people.values.filter { $0.channelId == channelId && !$0.isHiddenBot }.count,
         serverName: serverName,
         calendar: calendar,
         peer: nil

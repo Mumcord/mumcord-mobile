@@ -162,6 +162,13 @@
     <string name="channels_channel_here_suffix">, you are here</string>
     <string name="channels_channel_locked_suffix">, password protected</string>
     <string name="channels_locked">Password protected</string>
+    <string name="bots_title">Boty na tomto serveri (%1$d)</string>
+    <string name="bots_in_channel">v kanáli %1$s</string>
+    <string name="bot_badge">Bot</string>
+    <string name="bot_module_peer">Relay</string>
+    <string name="bot_module_music">Prehráva hudbu</string>
+    <string name="bot_module_history">História chatu</string>
+    <string name="bot_module_webhook">Webhooky</string>
     <string name="channels_collapse">Collapse %1$s</string>
     <string name="channels_expand">Zväčšiť %1$s</string>
     <string name="channels_menu">Channel options</string>

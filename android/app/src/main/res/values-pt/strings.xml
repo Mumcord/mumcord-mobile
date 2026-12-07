@@ -158,6 +158,13 @@
     <string name="channels_channel_here_suffix">, you are here</string>
     <string name="channels_channel_locked_suffix">, password protected</string>
     <string name="channels_locked">Password protected</string>
+    <string name="bots_title">Bots neste servidor (%1$d)</string>
+    <string name="bots_in_channel">em %1$s</string>
+    <string name="bot_badge">Bot</string>
+    <string name="bot_module_peer">Retransmissor</string>
+    <string name="bot_module_music">Toca música</string>
+    <string name="bot_module_history">Histórico do chat</string>
+    <string name="bot_module_webhook">Webhooks</string>
     <string name="channels_collapse">Collapse %1$s</string>
     <string name="channels_expand">Expandir %1$s</string>
     <string name="channels_menu">Channel options</string>

@@ -137,6 +137,13 @@
 "channels_collapse" = "Collapse %1$@";
 "channels_expand" = "Leathnaigh %1$@";
 "channels_menu" = "Channel options";
+"bots_title" = "Botanna ar an bhfreastalaí seo (%1$ld)";
+"bots_in_channel" = "i %1$@";
+"bot_badge" = "Bot";
+"bot_module_peer" = "Athsheachadán";
+"bot_module_music" = "Seinneann sé ceol";
+"bot_module_history" = "Stair an chomhrá";
+"bot_module_webhook" = "Crúcaí gréasáin";
 "person_talking" = "Ag caint";
 "person_muted" = "Balbhaithe";
 "person_deafened" = "Bodhraithe";

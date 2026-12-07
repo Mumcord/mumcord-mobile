@@ -137,6 +137,13 @@
 "channels_collapse" = "Collapse %1$@";
 "channels_expand" = "%1$@ yIDachmoH";
 "channels_menu" = "Channel options";
+"bots_title" = "jabwI'vamDaq botmey (%1$ld)";
+"bots_in_channel" = "%1$@Daq";
+"bot_badge" = "bot";
+"bot_module_peer" = "lI'wI'";
+"bot_module_music" = "QoQ chu'";
+"bot_module_history" = "ja'chuq qun";
+"bot_module_webhook" = "Webhooks";
 "person_talking" = "jatlhtaH";
 "person_muted" = "tam";
 "person_deafened" = "wab Hutlh";

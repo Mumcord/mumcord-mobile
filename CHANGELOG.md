@@ -8,6 +8,8 @@
 
 - Android and iOS: while you share your camera, you see your own picture as a small tile directly above the "Camera on · n watching" bar in the full voice view (on tablets above that bar in the left column) – exactly what the others see, in the same 16:9 crop, with the camera you switched to and the front camera mirrored, marked LIVE, and "Paused" while the camera is paused until it runs again after you come back to the app
 
+- Android and iOS: bots are listed as in the desktop app (FR-5.137) – a bot that announces itself (for example Mumbot) carries a "Bot" badge instead of looking like a person, and the Channels tab has the section "Bots on this server (N)" below the channel tree, folded at first and remembered, with every bot, its channel and what it does ("in Lobby · Relay · Chat history"). Bots that never talk, such as the relay, appear only there: not in the channel tree, the voice view, the people to write to or the people counts. A bot's sheet names its software and version, for example "Mumbot 0.6.0". Bots make no entries in the activity log
+
 ### Fixed
 
 - iOS: while you share your camera and the app is in the background (or another sheet covers the camera), desktop viewers see that your camera is paused instead of a frozen picture, as on Android

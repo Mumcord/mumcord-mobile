@@ -154,6 +154,13 @@
     <string name="channels_channel_here_suffix">, you are here</string>
     <string name="channels_channel_locked_suffix">, password protected</string>
     <string name="channels_locked">Password protected</string>
+    <string name="bots_title">Botok ezen a szerveren (%1$d)</string>
+    <string name="bots_in_channel">csatorna: %1$s</string>
+    <string name="bot_badge">Bot</string>
+    <string name="bot_module_peer">Átjátszó</string>
+    <string name="bot_module_music">Zenét játszik</string>
+    <string name="bot_module_history">Csevegési előzmények</string>
+    <string name="bot_module_webhook">Webhookok</string>
     <string name="channels_collapse">Collapse %1$s</string>
     <string name="channels_expand">%1$s kibontása</string>
     <string name="channels_menu">Channel options</string>

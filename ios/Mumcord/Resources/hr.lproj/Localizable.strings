@@ -137,6 +137,13 @@
 "channels_collapse" = "Collapse %1$@";
 "channels_expand" = "Proširi %1$@";
 "channels_menu" = "Channel options";
+"bots_title" = "Botovi na ovom poslužitelju (%1$ld)";
+"bots_in_channel" = "u kanalu %1$@";
+"bot_badge" = "Bot";
+"bot_module_peer" = "Relej";
+"bot_module_music" = "Pušta glazbu";
+"bot_module_history" = "Povijest chata";
+"bot_module_webhook" = "Webhookovi";
 "person_talking" = "Govori";
 "person_muted" = "Utišano";
 "person_deafened" = "Zvuk isključen";

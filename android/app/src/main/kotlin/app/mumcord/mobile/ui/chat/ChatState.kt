@@ -2,6 +2,7 @@
 
 package app.mumcord.mobile.ui.chat
 
+import app.mumcord.mobile.session.isHiddenBot
 import app.mumcord.mobile.bridge.ChatId
 import app.mumcord.mobile.bridge.ChatLimits
 import app.mumcord.mobile.bridge.ChatMessage
@@ -489,7 +490,7 @@ fun chatUiState(session: SessionState, local: ChatLocal, serverName: String, zon
         session = session,
         server = server,
         title = server.channels[channelId]?.name.orEmpty(),
-        people = server.people.values.count { it.channelId == channelId },
+        people = server.people.values.count { it.channelId == channelId && !it.isHiddenBot },
         serverName = serverName,
         zone = zone,
         peer = null,

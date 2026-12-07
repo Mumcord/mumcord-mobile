@@ -158,6 +158,13 @@
     <string name="channels_channel_here_suffix">, you are here</string>
     <string name="channels_channel_locked_suffix">, password protected</string>
     <string name="channels_locked">Password protected</string>
+    <string name="bots_title">Boți pe acest server (%1$d)</string>
+    <string name="bots_in_channel">în %1$s</string>
+    <string name="bot_badge">Bot</string>
+    <string name="bot_module_peer">Releu</string>
+    <string name="bot_module_music">Redă muzică</string>
+    <string name="bot_module_history">Istoricul conversației</string>
+    <string name="bot_module_webhook">Webhookuri</string>
     <string name="channels_collapse">Collapse %1$s</string>
     <string name="channels_expand">Extinde %1$s</string>
     <string name="channels_menu">Channel options</string>

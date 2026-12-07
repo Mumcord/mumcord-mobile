@@ -137,6 +137,13 @@
 "channels_collapse" = "Collapse %1$@";
 "channels_expand" = "Laajenna %1$@";
 "channels_menu" = "Channel options";
+"bots_title" = "Botit tällä palvelimella (%1$ld)";
+"bots_in_channel" = "kanavalla %1$@";
+"bot_badge" = "Botti";
+"bot_module_peer" = "Välityspalvelin";
+"bot_module_music" = "Soittaa musiikkia";
+"bot_module_history" = "Keskusteluhistoria";
+"bot_module_webhook" = "Webhookit";
 "person_talking" = "Puhuu";
 "person_muted" = "Mykistetty";
 "person_deafened" = "Kuulokkeet hiljennetty";

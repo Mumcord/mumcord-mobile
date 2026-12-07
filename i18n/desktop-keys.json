@@ -98,5 +98,12 @@
   "chat_delete": "chat:delete.tooltip",
   "chat_message_deleted": "chat:delete.placeholder",
   "chat_change_not_connected": "chat:pending.notConnected",
-  "chat_change_dismiss": "chat:pending.dismiss"
+  "chat_change_dismiss": "chat:pending.dismiss",
+  "bot_module_peer": "channels:bots.modules.peer",
+  "bot_module_music": "channels:bots.modules.music",
+  "bot_module_history": "channels:bots.modules.history",
+  "bot_module_webhook": "channels:bots.modules.webhook",
+  "bot_badge": "channels:botBadge",
+  "bots_title": "channels:bots.title",
+  "bots_in_channel": "channels:bots.inChannel"
 }

@@ -137,6 +137,13 @@
 "channels_collapse" = "Collapse %1$@";
 "channels_expand" = "Fletta út %1$@";
 "channels_menu" = "Channel options";
+"bots_title" = "Þjarkar á þessum netþjóni (%1$ld)";
+"bots_in_channel" = "í %1$@";
+"bot_badge" = "Þjarkur";
+"bot_module_peer" = "Endurvarpi";
+"bot_module_music" = "Spilar tónlist";
+"bot_module_history" = "Spjallferill";
+"bot_module_webhook" = "Vefkrókar";
 "person_talking" = "Talar";
 "person_muted" = "Þaggaður";
 "person_deafened" = "Hljóð af";

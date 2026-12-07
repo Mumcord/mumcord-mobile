@@ -22,6 +22,12 @@ extension AppModel {
         connectedLocal.menuChannelId = nil
     }
 
+    /// Folds or unfolds "Bots on this server" and remembers it.
+    func toggleBots() {
+        connectedLocal.botsOpen.toggle()
+        botsSection.open = connectedLocal.botsOpen
+    }
+
     /// Joins a channel; the own channel is left alone. A needed password is asked for by an event.
     func join(_ channelId: UInt32) {
         connectedLocal.menuChannelId = nil

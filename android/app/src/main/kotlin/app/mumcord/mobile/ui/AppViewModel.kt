@@ -42,6 +42,9 @@ import app.mumcord.mobile.ui.connect.LocalNetworkAnswer
 import app.mumcord.mobile.ui.connect.LocalNetworkGateway
 import app.mumcord.mobile.ui.connect.LocalNetworkStep
 import app.mumcord.mobile.ui.connect.check
+import app.mumcord.mobile.ui.connected.BotsSectionStore
+import app.mumcord.mobile.ui.connected.InMemoryBotsSectionStore
+import app.mumcord.mobile.ui.connected.PreferencesBotsSectionStore
 import app.mumcord.mobile.ui.connected.ConnectedController
 import app.mumcord.mobile.ui.connected.ConnectedLocal
 import app.mumcord.mobile.ui.connected.ConnectedTab
@@ -127,6 +130,7 @@ class AppViewModel(
     languages: AppLanguages = AppLanguages.PhoneOnly,
     /** The phone's camera for sharing it; null where it cannot be shared (no camera button). */
     cameraShare: CameraShare? = null,
+    botsSection: BotsSectionStore = InMemoryBotsSectionStore(),
 ) : ViewModel() {
     private val local = MutableStateFlow(
         AppUiState(
@@ -154,7 +158,7 @@ class AppViewModel(
     }
 
     /** The connected screens' own state and actions. */
-    val connected = ConnectedController(repository, viewModelScope, outputs)
+    val connected = ConnectedController(repository, viewModelScope, outputs, botsSection)
 
     /** Watching screen shares and cameras. */
     val streams = StreamsController(repository, viewModelScope, streamsAutoplay, streamVideo)
@@ -756,6 +760,7 @@ class AppViewModel(
                     streamVideo = application.streamVideo,
                     languages = AppLanguages.of(application),
                     cameraShare = application.cameraShare,
+                    botsSection = PreferencesBotsSectionStore(application),
                 ).also {
                     // Start with the first screen and then follow the session by themselves.
                     application.networkSession

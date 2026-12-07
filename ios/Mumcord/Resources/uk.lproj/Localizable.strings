@@ -137,6 +137,13 @@
 "channels_collapse" = "Collapse %1$@";
 "channels_expand" = "Розгорнути %1$@";
 "channels_menu" = "Channel options";
+"bots_title" = "Боти на цьому сервері (%1$ld)";
+"bots_in_channel" = "у %1$@";
+"bot_badge" = "Бот";
+"bot_module_peer" = "Ретранслятор";
+"bot_module_music" = "Відтворює музику";
+"bot_module_history" = "Історія чату";
+"bot_module_webhook" = "Вебхуки";
 "person_talking" = "Говорить";
 "person_muted" = "Заглушено";
 "person_deafened" = "Звук вимкнено";

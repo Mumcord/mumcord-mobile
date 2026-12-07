@@ -137,6 +137,13 @@
 "channels_collapse" = "Collapse %1$@";
 "channels_expand" = "%1$@ को बड़ा करें";
 "channels_menu" = "Channel options";
+"bots_title" = "इस सर्वर पर बॉट (%1$ld)";
+"bots_in_channel" = "%1$@ में";
+"bot_badge" = "बॉट";
+"bot_module_peer" = "रिले";
+"bot_module_music" = "म्यूज़िक चलाता है";
+"bot_module_history" = "चैट हिस्ट्री";
+"bot_module_webhook" = "वेबहुक";
 "person_talking" = "बोल रहे हैं";
 "person_muted" = "म्यूट है";
 "person_deafened" = "डेफ़न है";

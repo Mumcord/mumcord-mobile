@@ -343,13 +343,13 @@ impl Connection {
         self.self_session.is_some()
     }
 
-    /// Adds an activity entry about `user` and returns its event.
+    /// Adds an activity entry about `user` and returns its event; none for a bot.
     fn activity(
         &mut self,
         kind: ActivityKind,
         user: &UserView,
         channel: Option<u32>,
-    ) -> BridgeEvent {
+    ) -> Option<BridgeEvent> {
         self.entry(kind, user, channel, Removal::default())
     }
 
@@ -362,7 +362,7 @@ impl Connection {
         actor: Option<u32>,
         reason: Option<String>,
         ban: bool,
-    ) -> BridgeEvent {
+    ) -> Option<BridgeEvent> {
         let kind = match (actor, ban) {
             (_, true) => ActivityKind::Banned,
             (Some(_), false) => ActivityKind::Kicked,
@@ -383,12 +383,16 @@ impl Connection {
         user: &UserView,
         channel: Option<u32>,
         removal: Removal,
-    ) -> BridgeEvent {
+    ) -> Option<BridgeEvent> {
+        // Bots make no entries, as on the desktop (desktop 0.7.2, FR-5.137).
+        if user.mumcord_bot.is_some() {
+            return None;
+        }
         let is_self = self.self_session == Some(user.session);
         let channel = channel.map(|id| (id, self.channel_names.get(&id).cloned()));
-        BridgeEvent::ActivityAdded {
+        Some(BridgeEvent::ActivityAdded {
             entry: self.activity.add(kind, user, is_self, channel, removal),
-        }
+        })
     }
 
     /// The activity of the streams that started (`true`) or stopped between `before` and
@@ -407,11 +411,11 @@ impl Connection {
             .into_iter()
             .filter_map(|(session, started)| {
                 let user = self.people.get(&session)?.clone();
-                Some(if started {
+                if started {
                     self.activity(ActivityKind::StreamStarted, &user, Some(user.channel_id))
                 } else {
                     self.activity(ActivityKind::StreamStopped, &user, None)
-                })
+                }
             })
             .collect()
     }
@@ -514,7 +518,7 @@ fn apply(connection: &mut Connection, event: EngineEvent) -> Vec<BridgeEvent> {
             let server = connection.server_state(*snapshot);
             let mut events = vec![BridgeEvent::ServerSynced { server }];
             if let Some(own) = connection.own_user().cloned() {
-                events.push(connection.activity(ActivityKind::Connected, &own, None));
+                events.extend(connection.activity(ActivityKind::Connected, &own, None));
             }
             events
         }
@@ -557,9 +561,9 @@ fn apply(connection: &mut Connection, event: EngineEvent) -> Vec<BridgeEvent> {
             if connection.synced() {
                 let channel = Some(user.channel_id);
                 match before {
-                    None => events.push(connection.activity(ActivityKind::Joined, &user, channel)),
+                    None => events.extend(connection.activity(ActivityKind::Joined, &user, channel)),
                     Some(before) if before.channel_id != user.channel_id => {
-                        events.push(connection.activity(ActivityKind::Moved, &user, channel));
+                        events.extend(connection.activity(ActivityKind::Moved, &user, channel));
                     }
                     Some(_) => {}
                 }
@@ -579,7 +583,7 @@ fn apply(connection: &mut Connection, event: EngineEvent) -> Vec<BridgeEvent> {
             connection.ban_addresses_v6.remove(&session);
             let mut events = vec![BridgeEvent::PersonRemoved { session }];
             if let Some(gone) = gone.filter(|_| connection.synced()) {
-                events.push(connection.removal_activity(&gone, actor, reason, ban));
+                events.extend(connection.removal_activity(&gone, actor, reason, ban));
             }
             events
         }
@@ -1102,6 +1106,32 @@ mod tests {
     }
 
     #[test]
+    fn a_bot_passes_whether_it_talks_and_its_modules_in_the_desktop_order() {
+        let connection = connected_to(1);
+        assert_eq!(person_of(&connection, EngineEvent::UserUpserted(user(6))).bot, None);
+        let mut bot = user(7);
+        bot.mumcord_bot = Some(mumcord_engine::mumcord::Bot {
+            name: "mumbot".into(),
+            product: "Mumbot".into(),
+            version: Some("0.6.0".into()),
+            modules: ["history", "peer", "zeta", "alpha", "webhook"]
+                .map(str::to_owned)
+                .to_vec(),
+            voice: false,
+        });
+        assert_eq!(
+            person_of(&connection, EngineEvent::UserUpserted(bot)).bot,
+            Some(crate::types::PersonBot {
+                voice: false,
+                modules: ["peer", "history", "webhook", "alpha", "zeta"]
+                    .map(str::to_owned)
+                    .to_vec(),
+                software: "Mumbot 0.6.0".into(),
+            })
+        );
+    }
+
+    #[test]
     fn channel_and_person_removals_pass_their_ids() {
         let connection = connected_to(1);
         assert_eq!(
@@ -1227,6 +1257,37 @@ mod tests {
         let mut connection = lock(connection);
         connection.channel_names.insert(1, "Lobby".into());
         connection.channel_names.insert(2, "Gaming".into());
+    }
+
+    #[test]
+    fn bots_make_no_activity() {
+        let connection = synced(user(5));
+        let mut bot = user(8);
+        bot.mumcord_bot = Some(mumcord_engine::mumcord::Bot {
+            name: "mumbot".into(),
+            product: "Mumbot".into(),
+            version: None,
+            modules: vec!["peer".into()],
+            voice: false,
+        });
+        let joined = translate(&connection, (Some(1), EngineEvent::UserUpserted(bot.clone())));
+        assert_eq!(activity(&joined), []);
+        bot.channel_id = 2;
+        let moved = translate(&connection, (Some(1), EngineEvent::UserUpserted(bot)));
+        assert_eq!(activity(&moved), []);
+        let left = translate(
+            &connection,
+            (
+                Some(1),
+                EngineEvent::UserRemoved {
+                    session: 8,
+                    actor: None,
+                    reason: None,
+                    ban: false,
+                },
+            ),
+        );
+        assert_eq!(activity(&left), []);
     }
 
     #[test]

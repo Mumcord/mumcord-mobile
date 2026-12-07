@@ -137,6 +137,13 @@
 "channels_collapse" = "Collapse %1$@";
 "channels_expand" = "Udvid %1$@";
 "channels_menu" = "Channel options";
+"bots_title" = "Bots på denne server (%1$ld)";
+"bots_in_channel" = "i %1$@";
+"bot_badge" = "Bot";
+"bot_module_peer" = "Relæ";
+"bot_module_music" = "Spiller musik";
+"bot_module_history" = "Chathistorik";
+"bot_module_webhook" = "Webhooks";
 "person_talking" = "Taler";
 "person_muted" = "Lyd slået fra";
 "person_deafened" = "Lyd slået fra";

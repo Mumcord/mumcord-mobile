@@ -144,7 +144,8 @@ extension AppModel {
                 source: GitHubReleaseSource(),
                 store: UserDefaultsUpdateStore(),
                 log: AppLog.write
-            )
+            ),
+            botsSection: UserDefaultsBotsSectionStore()
         )
         model.more.openLanguageSettings = openSystemSettings
         notifier.onOpen { [weak model] key in

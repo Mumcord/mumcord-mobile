@@ -83,6 +83,25 @@ private struct ChannelList: View {
                     case .person(let item):
                         PersonLine(item: item, onOpen: actions.openPerson)
                             .padding(.leading, indent * CGFloat(item.depth))
+                    case .botsHeader(let count, let expanded):
+                        MumcordBotsHeader(
+                            title: Strings.botsTitle(count),
+                            expanded: expanded,
+                            toggleLabel: expanded == true ? Strings.channelCollapse : Strings.channelExpand,
+                            onToggle: actions.toggleBots
+                        )
+                        .accessibilityIdentifier("bots-header")
+                    case .bot(let item):
+                        MumcordBotRow(
+                            name: item.name,
+                            initials: item.name.initials(1),
+                            colorSlot: avatarSlot(item.name),
+                            badgeLabel: Strings.botBadge,
+                            what: botLine(channelName: item.channelName, modules: item.modules),
+                            talking: item.talking,
+                            action: { actions.openPerson(item.session) }
+                        )
+                        .accessibilityIdentifier("bot-row")
                     case .stream(let key, let depth):
                         if let stream = streams.streams[key], key != hiddenStream {
                             StreamTileLine(stream: stream, actions: streamActions)
@@ -148,6 +167,7 @@ private struct PersonLine: View {
             locallyMuted: item.locallyMuted,
             note: item.isSelf ? Strings.channelsSelfMarker : nil,
             status: item.state.statusIcons,
+            badge: item.badge.nameBadge,
             action: { onOpen(item.session) }
         )
         .accessibilityIdentifier("person-row")

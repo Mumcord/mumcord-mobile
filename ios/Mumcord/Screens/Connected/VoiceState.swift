@@ -67,7 +67,7 @@ func muteControl(self person: Person, microphone: MicrophoneNotice) -> MuteContr
 /// connected, so nobody jumps when somebody starts talking; the user comes last.
 func voiceTileRows(people: some Collection<Person>, channelId: UInt32) -> [[VoiceTile]] {
     let tiles = people
-        .filter { $0.channelId == channelId }
+        .filter { $0.channelId == channelId && !$0.isHiddenBot }
         .sorted { first, second in
             first.isSelf != second.isSelf ? second.isSelf : first.session < second.session
         }

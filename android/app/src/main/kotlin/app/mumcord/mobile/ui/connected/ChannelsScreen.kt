@@ -31,6 +31,8 @@ import androidx.compose.ui.unit.dp
 import app.mumcord.mobile.R
 import app.mumcord.mobile.design.components.MumcordAppBar
 import app.mumcord.mobile.design.components.MumcordAppBarSubtitle
+import app.mumcord.mobile.design.components.MumcordBotRow
+import app.mumcord.mobile.design.components.MumcordBotsHeader
 import app.mumcord.mobile.design.components.MumcordChannelRow
 import app.mumcord.mobile.design.components.MumcordDot
 import app.mumcord.mobile.design.components.MumcordHintLine
@@ -50,6 +52,8 @@ const val CHANNEL_ROW_TEST_TAG = "channel-row"
 const val PERSON_ROW_TEST_TAG = "person-row"
 const val CHANNEL_SEARCH_TEST_TAG = "channel-search"
 const val HINT_TEST_TAG = "unsupported-hint"
+const val BOTS_HEADER_TEST_TAG = "bots-header"
+const val BOT_ROW_TEST_TAG = "bot-row"
 
 /** One step of nesting: the indent of a channel's people and sub-channels (`.channel-body`). */
 private val INDENT = 28.dp
@@ -140,6 +144,8 @@ private fun ChannelList(
                     is ChannelListRow.ChannelItem -> "channel-${row.id}"
                     is ChannelListRow.PersonItem -> "person-${row.session}"
                     is ChannelListRow.StreamItem -> "stream-${row.key.session}-${row.key.kind}"
+                    is ChannelListRow.BotsHeader -> "bots-header"
+                    is ChannelListRow.BotItem -> "bot-${row.session}"
                 }
             },
             contentType = { it::class },
@@ -148,6 +154,8 @@ private fun ChannelList(
             when (row) {
                 is ChannelListRow.ChannelItem -> ChannelLine(row, actions, indent)
                 is ChannelListRow.PersonItem -> PersonLine(row, actions::openPerson, indent)
+                is ChannelListRow.BotsHeader -> BotsHeaderLine(row, actions::toggleBots)
+                is ChannelListRow.BotItem -> BotLine(row, actions::openPerson)
                 is ChannelListRow.StreamItem -> {
                     val stream = streams.streams[row.key]
                     // The stream shown in the right column of two columns has no tile as well.
@@ -205,7 +213,33 @@ private fun PersonLine(row: ChannelListRow.PersonItem, onOpen: (UInt) -> Unit, m
         locallyMuted = row.locallyMuted,
         note = if (row.isSelf) stringResource(R.string.channels_self_marker) else null,
         status = row.state.statusIcons(),
+        badge = row.badge.slot(),
         modifier = modifier.testTag(PERSON_ROW_TEST_TAG),
+    )
+}
+
+@Composable
+private fun BotsHeaderLine(row: ChannelListRow.BotsHeader, onToggle: () -> Unit) {
+    MumcordBotsHeader(
+        title = stringResource(R.string.bots_title, row.count),
+        expanded = row.expanded,
+        onToggle = onToggle,
+        toggleLabel = row.expanded?.let { stringResource(if (it) R.string.channel_collapse else R.string.channel_expand) },
+        modifier = Modifier.testTag(BOTS_HEADER_TEST_TAG),
+    )
+}
+
+@Composable
+private fun BotLine(row: ChannelListRow.BotItem, onOpen: (UInt) -> Unit) {
+    MumcordBotRow(
+        name = row.name,
+        initials = row.name.initials(1),
+        colorSlot = avatarSlot(row.name),
+        badgeLabel = stringResource(R.string.bot_badge),
+        what = botLine(row.channelName, row.modules),
+        onClick = { onOpen(row.session) },
+        talking = row.talking,
+        modifier = Modifier.testTag(BOT_ROW_TEST_TAG),
     )
 }
 

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 package app.mumcord.mobile.ui.connected
 
+import app.mumcord.mobile.session.isHiddenBot
 import app.mumcord.mobile.bridge.Person
 import app.mumcord.mobile.bridge.TalkMode
 import app.mumcord.mobile.bridge.WhisperTarget
@@ -74,7 +75,7 @@ fun muteControl(self: Person, microphone: MicrophoneNotice): MuteControl = when 
  */
 fun voiceTileRows(people: Collection<Person>, channelId: UInt): List<List<VoiceTile>> =
     people
-        .filter { it.channelId == channelId }
+        .filter { it.channelId == channelId && !it.isHiddenBot }
         .sortedWith(compareBy<Person> { it.isSelf }.thenBy { it.session })
         .map {
             VoiceTile(

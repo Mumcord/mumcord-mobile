@@ -16,6 +16,7 @@ import app.mumcord.mobile.bridge.MessageRequest
 import app.mumcord.mobile.bridge.PublicServer
 import app.mumcord.mobile.bridge.ReplyQuote
 import app.mumcord.mobile.bridge.Person
+import app.mumcord.mobile.bridge.PersonBot
 import app.mumcord.mobile.bridge.SavedServer
 import app.mumcord.mobile.bridge.ServerState
 import app.mumcord.mobile.bridge.Span
@@ -55,6 +56,7 @@ fun person(
     isSelf: Boolean = false,
     blocked: Boolean = false,
     supportsChatRequests: Boolean = false,
+    bot: PersonBot? = null,
 ) = Person(
     session = session,
     channelId = channelId,
@@ -72,6 +74,7 @@ fun person(
     camera = false,
     blocked = blocked,
     supportsChatRequests = supportsChatRequests,
+    bot = bot,
 )
 
 fun serverState(

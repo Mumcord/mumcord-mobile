@@ -137,6 +137,13 @@
 "channels_collapse" = "Collapse %1$@";
 "channels_expand" = "Išplėsti %1$@";
 "channels_menu" = "Channel options";
+"bots_title" = "Botai šiame serveryje (%1$ld)";
+"bots_in_channel" = "kanale %1$@";
+"bot_badge" = "Botas";
+"bot_module_peer" = "Perdavimo mazgas";
+"bot_module_music" = "Groja muziką";
+"bot_module_history" = "Pokalbių istorija";
+"bot_module_webhook" = "Webhook’ai";
 "person_talking" = "Kalba";
 "person_muted" = "Nutildyta";
 "person_deafened" = "Garsas išjungtas";

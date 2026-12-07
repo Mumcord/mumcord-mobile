@@ -152,6 +152,13 @@
 "channels_collapse" = "Collapse %1$@";
 "channels_expand" = "Expand %1$@";
 "channels_menu" = "Channel options";
+"bots_title" = "Bots on this server (%1$ld)";
+"bots_in_channel" = "in %1$@";
+"bot_badge" = "Bot";
+"bot_module_peer" = "Relay";
+"bot_module_music" = "Plays music";
+"bot_module_history" = "Chat history";
+"bot_module_webhook" = "Webhooks";
 "channels_online.one" = "%1$ld online";
 "channels_online.other" = "%1$ld online";
 "person_talking" = "Talking";

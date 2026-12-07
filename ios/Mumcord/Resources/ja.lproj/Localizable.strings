@@ -137,6 +137,13 @@
 "channels_collapse" = "Collapse %1$@";
 "channels_expand" = "%1$@を展開";
 "channels_menu" = "Channel options";
+"bots_title" = "このサーバーのボット（%1$ld）";
+"bots_in_channel" = "%1$@内";
+"bot_badge" = "ボット";
+"bot_module_peer" = "リレー";
+"bot_module_music" = "音楽を再生";
+"bot_module_history" = "チャット履歴";
+"bot_module_webhook" = "Webhook";
 "person_talking" = "発言中";
 "person_muted" = "ミュート中";
 "person_deafened" = "スピーカーミュート中";

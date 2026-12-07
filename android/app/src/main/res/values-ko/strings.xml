@@ -150,6 +150,13 @@
     <string name="channels_channel_here_suffix">, you are here</string>
     <string name="channels_channel_locked_suffix">, password protected</string>
     <string name="channels_locked">Password protected</string>
+    <string name="bots_title">이 서버의 봇(%1$d)</string>
+    <string name="bots_in_channel">%1$s에 있음</string>
+    <string name="bot_badge">봇</string>
+    <string name="bot_module_peer">릴레이</string>
+    <string name="bot_module_music">음악 재생</string>
+    <string name="bot_module_history">채팅 기록</string>
+    <string name="bot_module_webhook">웹훅</string>
     <string name="channels_collapse">Collapse %1$s</string>
     <string name="channels_expand">%1$s 펼치기</string>
     <string name="channels_menu">Channel options</string>

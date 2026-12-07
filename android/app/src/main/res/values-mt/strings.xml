@@ -166,6 +166,13 @@
     <string name="channels_channel_here_suffix">, you are here</string>
     <string name="channels_channel_locked_suffix">, password protected</string>
     <string name="channels_locked">Password protected</string>
+    <string name="bots_title">Bots fuq dan is-server (%1$d)</string>
+    <string name="bots_in_channel">f\'%1$s</string>
+    <string name="bot_badge">Bot</string>
+    <string name="bot_module_peer">Relay</string>
+    <string name="bot_module_music">Idoqq il-mużika</string>
+    <string name="bot_module_history">Storja taċ-chat</string>
+    <string name="bot_module_webhook">Webhooks</string>
     <string name="channels_collapse">Collapse %1$s</string>
     <string name="channels_expand">Kabbar %1$s</string>
     <string name="channels_menu">Channel options</string>

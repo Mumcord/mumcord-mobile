@@ -28,7 +28,7 @@ func channel(_ id: UInt32, _ name: String, parentId: UInt32? = nil, position: In
     )
 }
 
-func person(_ session: UInt32, _ name: String, channelId: UInt32 = 0, isSelf: Bool = false) -> Person {
+func person(_ session: UInt32, _ name: String, channelId: UInt32 = 0, isSelf: Bool = false, bot: PersonBot? = nil) -> Person {
     Person(
         session: session,
         channelId: channelId,
@@ -45,7 +45,8 @@ func person(_ session: UInt32, _ name: String, channelId: UInt32 = 0, isSelf: Bo
         streaming: false,
         camera: false,
         blocked: false,
-        supportsChatRequests: false
+        supportsChatRequests: false,
+        bot: bot
     )
 }
 

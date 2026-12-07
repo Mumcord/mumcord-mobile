@@ -150,6 +150,13 @@
     <string name="channels_channel_here_suffix">, you are here</string>
     <string name="channels_channel_locked_suffix">, password protected</string>
     <string name="channels_locked">Password protected</string>
+    <string name="bots_title">jabwI\'vamDaq botmey (%1$d)</string>
+    <string name="bots_in_channel">%1$sDaq</string>
+    <string name="bot_badge">bot</string>
+    <string name="bot_module_peer">lI\'wI\'</string>
+    <string name="bot_module_music">QoQ chu\'</string>
+    <string name="bot_module_history">ja\'chuq qun</string>
+    <string name="bot_module_webhook">Webhooks</string>
     <string name="channels_collapse">Collapse %1$s</string>
     <string name="channels_expand">%1$s yIDachmoH</string>
     <string name="channels_menu">Channel options</string>

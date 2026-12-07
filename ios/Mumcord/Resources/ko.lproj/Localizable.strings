@@ -137,6 +137,13 @@
 "channels_collapse" = "Collapse %1$@";
 "channels_expand" = "%1$@ 펼치기";
 "channels_menu" = "Channel options";
+"bots_title" = "이 서버의 봇(%1$ld)";
+"bots_in_channel" = "%1$@에 있음";
+"bot_badge" = "봇";
+"bot_module_peer" = "릴레이";
+"bot_module_music" = "음악 재생";
+"bot_module_history" = "채팅 기록";
+"bot_module_webhook" = "웹훅";
 "person_talking" = "말하는 중";
 "person_muted" = "음소거됨";
 "person_deafened" = "헤드셋 음소거됨";
