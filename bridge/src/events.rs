@@ -20,6 +20,7 @@ use crate::chat::{
     SharedChat,
 };
 use crate::convert::{self, PersonFlags};
+use crate::files::{self, FileCard, FileChip, SharedCopies};
 use crate::server_info::{self, PersonConnection};
 use crate::streams::{self, Stream, StreamParts};
 use crate::themes::ThemeSettings;
@@ -166,6 +167,15 @@ pub enum BridgeEvent {
     /// [`MumcordEngine::watch_person_connection`](crate::MumcordEngine::watch_person_connection).
     PersonConnectionChanged {
         info: PersonConnection,
+    },
+    /// A file card of the channel chat changed: download progress, the sender came or went,
+    /// an own share's downloads. Replace the card with the same `share_id`.
+    FileCardChanged {
+        card: FileCard,
+    },
+    /// A chip of the message field changed: "Checking…", failed, or sent (then it leaves).
+    FileChipChanged {
+        chip: FileChip,
     },
 }
 
@@ -471,6 +481,8 @@ pub(crate) fn translate(
             | EngineEvent::MicLevel(_)
             | EngineEvent::VoiceServerChanged(_)
             | EngineEvent::BlockedUsersChanged(_)
+            // Chips belong to the message field, not to a server.
+            | EngineEvent::FileChipChanged(_)
     );
     if server != connection.server && !unnamed {
         return Vec::new();
@@ -644,6 +656,12 @@ fn apply(connection: &mut Connection, event: EngineEvent) -> Vec<BridgeEvent> {
         EngineEvent::RelayChanged(_) => one(BridgeEvent::ServerInfoChanged),
         // The engine has already switched the voice target back.
         EngineEvent::WhisperEnded => one(BridgeEvent::WhisperEnded),
+        EngineEvent::FileCardChanged(card) => one(BridgeEvent::FileCardChanged {
+            card: files::file_card(&card),
+        }),
+        EngineEvent::FileChipChanged(chip) => one(BridgeEvent::FileChipChanged {
+            chip: files::file_chip(&chip),
+        }),
         EngineEvent::DirectConsentRequired => {
             connection.direct_question = true;
             one(BridgeEvent::DirectConnectionsQuestion)
@@ -683,6 +701,8 @@ pub(crate) struct PumpState {
     /// The notification switches of the app settings.
     pub(crate) app: Arc<Mutex<AppSettings>>,
     pub(crate) streams: StreamParts,
+    /// The copies of shared files, deleted when their share ends.
+    pub(crate) copies: SharedCopies,
 }
 
 /// Starts the bridge thread that delivers events to `listener` until `stop` is dropped or the
@@ -704,6 +724,7 @@ pub(crate) fn spawn_pump(
                 chat,
                 app,
                 streams: stream_parts,
+                copies,
             } = state;
             // Only waits on channels, so it keeps working while the runtime shuts down.
             runtime.block_on(async {
@@ -712,6 +733,9 @@ pub(crate) fn spawn_pump(
                         _ = &mut stop => break,
                         event = events.recv_tagged() => {
                             let Some(event) = event else { break };
+                            // A share also ends after its connection did, so this looks at
+                            // every server's events.
+                            files::observe(&copies, &event.1);
                             // The block list belongs to the identity, not to a server: the engine
                             // names none for it.
                             let of_connection = event.0 == lock(&connection).server

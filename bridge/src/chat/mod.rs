@@ -110,7 +110,7 @@ pub(crate) fn conversation(chat: &ChatId) -> ConversationRef {
     }
 }
 
-fn clean_name(name: &str) -> String {
+pub(crate) fn clean_name(name: &str) -> String {
     content::clean_label(name)
         .chars()
         .take(MAX_NAME_CHARS)
@@ -323,6 +323,7 @@ impl Draft {
             quote_keys: view.quote_keys.clone(),
             reply_key,
             dismissed_previews: view.dismissed_previews.clone(),
+            file: view.file.as_ref().map(crate::files::file_card),
         };
         let mut state = lock(state);
         if message.deleted {
@@ -717,6 +718,7 @@ mod tests {
             quote_keys: Vec::new(),
             reply_key: None,
             dismissed_previews: Vec::new(),
+            file: None,
         }
     }
 
@@ -821,6 +823,32 @@ mod tests {
             pending: None,
             reported: None,
         }
+    }
+
+    #[test]
+    fn a_shared_file_arrives_as_its_card_and_cannot_be_edited() {
+        use mumcord_engine::files::card::{CardState, FileCardView};
+        let state = SharedChat::default();
+        let mut offer = view("9", true, "Alex shared a file: clip.mp4 (2 MB)");
+        offer.file = Some(FileCardView {
+            share_id: "0123456789abcdef0123456789abcdef".into(),
+            name: "clip.mp4".into(),
+            size: 2_000_000,
+            mime: "video/mp4".into(),
+            sha256: "c".repeat(64),
+            expires: 10,
+            sender_name: "Alex".into(),
+            own: true,
+            risky: false,
+            state: CardState::Available,
+            download_block: None,
+            share: None,
+        });
+        let message = shown(offer, &state);
+        let card = message.file.expect("file card");
+        assert_eq!(card.name, "clip.mp4");
+        assert_eq!(message.edit, EditOffer::NotOffered);
+        assert!(shown(view("10", false, "hi"), &state).file.is_none());
     }
 
     #[test]

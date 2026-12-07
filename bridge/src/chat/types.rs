@@ -180,6 +180,11 @@ pub struct ChatMessage {
     /// The links whose preview card was hidden with "×" under this message (FR-5.139).
     #[uniffi(default = [])]
     pub dismissed_previews: Vec<String>,
+    /// A shared file (channels only): the message shows this card instead of its text, which
+    /// is the plain line for clients without file sharing. Later states of the card arrive as
+    /// [`BridgeEvent::FileCardChanged`](crate::BridgeEvent::FileCardChanged).
+    #[uniffi(default = None)]
+    pub file: Option<crate::files::FileCard>,
 }
 
 /// The preview card of a web link in a message (FR-5.139, FR-5.140). The texts are plain, on

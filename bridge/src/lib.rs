@@ -137,6 +137,16 @@
 //! camera thread pushes every picture with a C function (`bridge/include/mumcord_camera.h`,
 //! handle of [`MumcordEngine::camera_handle`]); [`BridgeEvent::OwnCameraChanged`] tells the state.
 //!
+//! # File sharing
+//!
+//! Files are shared in channels by the desktop's rules (Mumcord spec 07): one offer message per
+//! file, the transfer only through the server's optional relay, a SHA-256 check at the end. A
+//! [`ChatMessage`] with an offer carries its [`FileCard`]; later states arrive as
+//! [`BridgeEvent::FileCardChanged`]. The app copies a picked file to
+//! [`MumcordEngine::file_copy_target`] and adds the copy as a [`FileChip`]; the bridge deletes
+//! the copy when its chip is removed or its share ends. Downloads stay in the engine's data
+//! folder until the user saves them; see the `files` module.
+//!
 //! # Android start-up
 //!
 //! Checking certificates against the system store needs the app context once per process, before
@@ -179,6 +189,7 @@ mod crash;
 mod engine;
 mod error;
 mod events;
+mod files;
 mod identities;
 #[cfg(all(test, feature = "live-video"))]
 mod live_streams;
@@ -217,6 +228,11 @@ pub use crash::{
 pub use engine::MumcordEngine;
 pub use error::BridgeError;
 pub use events::{BridgeEvent, EngineListener};
+pub use files::{
+    FileCard, FileCardState, FileChip, FileChipError, FileChipState, FileDownloadBlock,
+    FileFailure, FileRelayProblem, FileSharingUnavailable, FileUnavailableReason, OwnShare,
+    ShareEndReason, file_share_max_size,
+};
 pub use server_info::{
     PersonConnection, RecentPackets, RelayAllowedUse, RelayState, ServerCertificate, ServerInfo,
     ServerRelay, VoiceTransport,
