@@ -93,7 +93,7 @@ private struct StreamStage: View {
         ZStack {
             colors.stageBg
             if stream.playing {
-                StreamPicture(videoId: stream.videoId)
+                StreamPicture(videoId: stream.videoId, opened: true)
             }
             if let status = stream.openStatus {
                 StageStatus(text: status, retry: retry)

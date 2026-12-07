@@ -29,7 +29,7 @@ struct StreamFullScreen: View {
             ZStack {
                 colors.stageBg.ignoresSafeArea()
                 if stream.playing {
-                    StreamPicture(videoId: stream.videoId).ignoresSafeArea()
+                    StreamPicture(videoId: stream.videoId, opened: true).ignoresSafeArea()
                 }
                 if let status = stream.openStatus {
                     StageStatus(text: status, retry: retry)

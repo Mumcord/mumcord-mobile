@@ -36,6 +36,8 @@ struct StreamsLocal: Equatable {
     var visibleTiles: Set<StreamKey> = []
     /// The app is on screen.
     var onScreen = true
+    /// The opened stream plays in the system's picture-in-picture window (FR-5.76).
+    var pictureInPicture = false
     /// The streams the app asked the engine to watch and did not stop yet.
     var requested: Set<StreamKey> = []
     /// The full screen was turned to landscape with its button.
@@ -45,14 +47,15 @@ struct StreamsLocal: Equatable {
 }
 
 /// The streams that should be watched now. Nothing is fetched while the app is off screen: no
-/// picture is seen there, and decoding costs battery (FR-5.43). The stream the user opened is
-/// watched. A tile on screen starts by itself only where streams start automatically
-/// (`autoplay`, FR-5.41) and the user did not close it.
+/// picture is seen there, and decoding costs battery (FR-5.43); only the opened stream goes on
+/// in the system's picture-in-picture window (FR-5.76). The stream the user opened is watched.
+/// A tile on screen starts by itself only where streams start automatically (`autoplay`,
+/// FR-5.41) and the user did not close it.
 func wantedWatches(streams: [Stream], local: StreamsLocal, autoplay: Bool) -> Set<StreamKey> {
-    guard local.onScreen else { return [] }
     let present = Set(streams.map(\.key))
     var wanted: Set<StreamKey> = []
     if let open = local.open?.key, present.contains(open) { wanted.insert(open) }
+    guard local.onScreen else { return local.pictureInPicture ? wanted : [] }
     if autoplay {
         wanted.formUnion(local.visibleTiles.filter { present.contains($0) && !local.dismissed.contains($0) })
     }

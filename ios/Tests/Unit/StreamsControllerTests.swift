@@ -172,6 +172,39 @@ final class StreamsControllerTests: XCTestCase {
         XCTAssertEqual(model.streams.uiState.open?.view, .mini)
     }
 
+    func testThePictureInPictureWindowKeepsTheOpenedStreamAndClosingItStopsWatching() async {
+        let model = await connected()
+        model.streams.open(key)
+        await assertEventually { self.engine.watchCalls.count == 1 }
+        let window = model.streams.pictureInPicture
+
+        // The system's window opens as the app leaves the screen (FR-5.76).
+        window.onActiveChange(true)
+        model.streams.setOnScreen(false)
+        try? await Task.sleep(nanoseconds: 200_000_000)
+        XCTAssertTrue(engine.stopCalls.isEmpty, "the stream goes on in the window")
+
+        // The user closes the window: watching stops, as on Android.
+        window.onClosed()
+        window.onActiveChange(false)
+        await assertEventually { self.engine.stopCalls.count == 1 }
+        XCTAssertNil(model.streams.uiState.open)
+    }
+
+    func testGoingBackFromThePictureInPictureWindowKeepsTheStreamOpen() async {
+        let model = await connected()
+        model.streams.open(key)
+        await assertEventually { self.engine.watchCalls.count == 1 }
+        let window = model.streams.pictureInPicture
+        window.onActiveChange(true)
+        model.streams.setOnScreen(false)
+        model.streams.setOnScreen(true)
+        window.onActiveChange(false)
+        try? await Task.sleep(nanoseconds: 200_000_000)
+        XCTAssertTrue(engine.stopCalls.isEmpty)
+        XCTAssertEqual(model.streams.uiState.open?.view, .full)
+    }
+
     func testTheDirectConnectionQuestionIsAskedAndAnswered() async {
         let model = await connected()
         engine.asksDirectConnections = true

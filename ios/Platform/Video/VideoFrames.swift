@@ -105,6 +105,40 @@ final class VideoRouter: @unchecked Sendable {
 final class VideoPicture: @unchecked Sendable {
     var planes: [MTLTexture] = []
     var size = CGSize.zero
+
+    /// Reads the picture back from its textures (shared memory) for `body`; nothing happens
+    /// while it has no picture yet.
+    func withPlanes(_ body: (I420Planes) -> Void) {
+        let width = Int(size.width)
+        let height = Int(size.height)
+        guard planes.count == 3, width > 0, height > 0 else { return }
+        let chroma = (width: (width + 1) / 2, height: (height + 1) / 2)
+        var y = [UInt8](repeating: 0, count: width * height)
+        var u = [UInt8](repeating: 0, count: chroma.width * chroma.height)
+        var v = u
+        let region = MTLRegionMake2D(0, 0, chroma.width, chroma.height)
+        y.withUnsafeMutableBytes {
+            planes[0].getBytes($0.baseAddress!, bytesPerRow: width, from: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0)
+        }
+        u.withUnsafeMutableBytes { planes[1].getBytes($0.baseAddress!, bytesPerRow: chroma.width, from: region, mipmapLevel: 0) }
+        v.withUnsafeMutableBytes { planes[2].getBytes($0.baseAddress!, bytesPerRow: chroma.width, from: region, mipmapLevel: 0) }
+        y.withUnsafeBufferPointer { y in
+            u.withUnsafeBufferPointer { u in
+                v.withUnsafeBufferPointer { v in
+                    body(I420Planes(
+                        width: width,
+                        height: height,
+                        y: y.baseAddress!,
+                        u: u.baseAddress!,
+                        v: v.baseAddress!,
+                        strideY: width,
+                        strideU: chroma.width,
+                        strideV: chroma.width
+                    ))
+                }
+            }
+        }
+    }
 }
 
 /// The last picture of each watched stream, shared by the views of that stream. A view that

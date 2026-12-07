@@ -49,6 +49,15 @@ final class StreamsStateTests: XCTestCase {
         )
     }
 
+    func testInThePictureInPictureWindowOnlyTheOpenedStreamGoesOn() {
+        let other = mockupStream(viewers: nil, hasSound: false, kind: .camera)
+        var local = StreamsLocal(open: OpenStream(key: key, view: .full), visibleTiles: [other.key], onScreen: false)
+        local.pictureInPicture = true
+        XCTAssertEqual(wantedWatches(streams: [stream, other], local: local, autoplay: true), [key], "FR-5.76")
+        local.open = nil
+        XCTAssertEqual(wantedWatches(streams: [stream, other], local: local, autoplay: true), [])
+    }
+
     func testTheEngineIsToldOnlyTheDifference() {
         XCTAssertEqual(
             watchChanges(wanted: [camera.key], requested: [key]),
