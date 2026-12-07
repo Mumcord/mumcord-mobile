@@ -1,0 +1,109 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Mumcord – App Store search results asset 3840×2560 (3:2)</title>
+    <link rel="stylesheet" href="style.css" />
+    <style>
+      /* Apple's art safe area for the 3:2 search results asset at 3840 × 2560: 2168 × 1030 at
+         (836, 765). Search results are small, so the headline and phones fill it. */
+      :root {
+        --w: 3840px;
+        --h: 2560px;
+        --safe-x: 836px;
+        --safe-y: 765px;
+        --safe-w: 2168px;
+        --safe-h: 1030px;
+        --lock: 84px;
+        --h1: 184px;
+        --glow-a: 2800px 1900px;
+        --glow-b: 2200px 1700px;
+        --slab-r: 130px;
+        --grain: 400px;
+      }
+      .copy {
+        left: 886px;
+        top: 820px;
+      }
+      .slab.main {
+        left: 2020px;
+        top: 600px;
+        width: 1700px;
+        height: 1500px;
+      }
+      .slab.side {
+        left: -380px;
+        top: 1640px;
+        width: 1100px;
+        height: 1200px;
+        --slab-turn: 5deg;
+        background: linear-gradient(140deg, #ffb08a, #ff6f7d);
+      }
+      .ph.back {
+        --pw: 400px;
+        --turn: -7deg;
+        left: 2120px;
+        top: 860px;
+      }
+      .ph.front {
+        --pw: 440px;
+        --turn: 5deg;
+        left: 2500px;
+        top: 790px;
+      }
+      .ph.aux-l {
+        --pw: 480px;
+        --turn: -5deg;
+        left: 140px;
+        top: 1700px;
+      }
+      .ph.aux-r {
+        --pw: 480px;
+        --turn: 6deg;
+        left: 3200px;
+        top: 1550px;
+      }
+    </style>
+  </head>
+  <body>
+    <span class="spark" style="left: 760px; top: 640px; --s: 72px"></span>
+    <span class="spark" style="left: 3080px; top: 640px; --s: 60px; --c: var(--mint)"></span>
+    <span class="spark" style="left: 1700px; top: 1960px; --s: 64px; --c: var(--pink)"></span>
+    <span class="spark" style="left: 3560px; top: 360px; --s: 50px; --c: var(--lilac)"></span>
+    <span class="spark" style="left: 260px; top: 380px; --s: 56px; --c: var(--sun)"></span>
+    <span class="spark" style="left: 1180px; top: 2300px; --s: 44px; --c: var(--lilac)"></span>
+    <span class="spark" style="left: 2900px; top: 2340px; --s: 56px"></span>
+
+    <div class="slab main"></div>
+    <div class="slab side"></div>
+
+    <div class="ph aux aux-l">
+      <div class="ph-body">
+        <div class="ph-screen"><img src="../screenshots/ios-chat-light.png" alt="" /></div>
+      </div>
+    </div>
+    <div class="ph aux aux-r">
+      <div class="ph-body">
+        <div class="ph-screen"><img src="../screenshots/ios-streams-tile-dark.png" alt="" /></div>
+      </div>
+    </div>
+    <div class="ph back">
+      <div class="ph-body">
+        <div class="ph-screen">
+          <img src="../screenshots/ios-channels-voice-bar-dark.png" alt="" />
+        </div>
+      </div>
+    </div>
+    <div class="ph front">
+      <div class="ph-body">
+        <div class="ph-screen"><img src="../screenshots/ios-voice-view-ptt-dark.png" alt="" /></div>
+      </div>
+    </div>
+
+    <div class="copy">
+      <div class="lockup"><img src="../../../../design/icon/mumcord-icon.svg" alt="" />Mumcord</div>
+      <h1>Mumble<br />on your<br /><em>phone</em></h1>
+    </div>
+  </body>
+</html>

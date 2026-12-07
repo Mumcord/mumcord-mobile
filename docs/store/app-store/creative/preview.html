@@ -1,0 +1,137 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!--
+  A check sheet for one rendered creative asset, written to preview/ by render.mjs
+  (preview.html?asset=header-3840x1646). Apple publishes one art safe area per canvas and no
+  per-device crops, so the sheet shows the two ends: the whole canvas (the widest view, iPad in
+  landscape) and only the safe area (the narrowest view, iPhone in portrait), the latter also at
+  phone size on a light and a dark App Store page. App Store Connect's preview tool shows the real
+  crops per device and orientation.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Creative asset safe-area check</title>
+    <style>
+      @font-face {
+        font-family: "Archivo";
+        src: url("../../fonts/archivo/Archivo[wdth,wght].ttf") format("truetype");
+        font-weight: 100 900;
+      }
+      body {
+        margin: 0;
+        padding: 40px;
+        width: 1600px;
+        box-sizing: border-box;
+        background: #e9e7ef;
+        font-family: "Archivo", sans-serif;
+        color: #1a1530;
+      }
+      h1 {
+        margin: 0 0 6px;
+        font-size: 30px;
+      }
+      p {
+        margin: 0 0 18px;
+        font-size: 18px;
+        color: #4a4560;
+      }
+      h2 {
+        margin: 28px 0 10px;
+        font-size: 20px;
+      }
+      .full {
+        position: relative;
+        width: 1520px;
+      }
+      .full img {
+        display: block;
+        width: 100%;
+      }
+      .full .safe {
+        position: absolute;
+        outline: 4px solid #00e15a;
+        box-shadow: 0 0 0 4000px rgb(10 6 30 / 0.55);
+      }
+      .full {
+        overflow: hidden;
+      }
+      .row {
+        display: flex;
+        gap: 40px;
+        align-items: flex-start;
+      }
+      .card {
+        padding: 24px;
+        border-radius: 22px;
+      }
+      .card.light {
+        background: #ffffff;
+      }
+      .card.dark {
+        background: #000000;
+        color: #f2f2f7;
+      }
+      .card span {
+        display: block;
+        margin-top: 10px;
+        font-size: 15px;
+      }
+      .crop {
+        overflow: hidden;
+        border-radius: 14px;
+        background-repeat: no-repeat;
+      }
+    </style>
+  </head>
+  <body>
+    <h1 id="title"></h1>
+    <p id="spec"></p>
+    <div class="full"><img id="full" alt="" /><div class="safe" id="safe"></div></div>
+    <h2>Only the art safe area, at phone size (about 360 pt wide), on a light and a dark App Store page</h2>
+    <div class="row" id="small"></div>
+    <script>
+      // Apple's art safe areas (Creative assets specifications, App Store Connect Help, and the
+      // "Art Safe Area" layer of Apple's Photoshop templates): [x, y, width, height].
+      const SAFE = {
+        "header-3840x1646": [1097, 493, 1646, 661],
+        "search-results-3840x2560": [836, 765, 2168, 1030],
+        "universal-5244x2950": [1921, 660, 1402, 962],
+      };
+      const name = new URLSearchParams(location.search).get("asset");
+      const [w, h] = /-(\d+)x(\d+)$/.exec(name).slice(1).map(Number);
+      const [sx, sy, sw, sh] = SAFE[name];
+      const src = `${name}.png`;
+      document.getElementById("title").textContent = `${name}.png`;
+      document.getElementById("spec").textContent =
+        `Canvas ${w} × ${h}. Green: Apple's art safe area, ${sw} × ${sh} at (${sx}, ${sy}). ` +
+        `Dimmed: background art that some devices and orientations crop away.`;
+      const scale = 1520 / w;
+      document.getElementById("full").src = src;
+      Object.assign(document.getElementById("safe").style, {
+        left: `${sx * scale}px`,
+        top: `${sy * scale}px`,
+        width: `${sw * scale}px`,
+        height: `${sh * scale}px`,
+      });
+      const small = 360 / sw;
+      for (const mode of ["light", "dark"]) {
+        const card = document.createElement("div");
+        card.className = `card ${mode}`;
+        const crop = document.createElement("div");
+        crop.className = "crop";
+        Object.assign(crop.style, {
+          width: `${sw * small}px`,
+          height: `${sh * small}px`,
+          backgroundImage: `url("${src}")`,
+          backgroundSize: `${w * small}px ${h * small}px`,
+          backgroundPosition: `${-sx * small}px ${-sy * small}px`,
+        });
+        const label = document.createElement("span");
+        label.textContent = `${mode} mode`;
+        card.append(crop, label);
+        document.getElementById("small").append(card);
+      }
+    </script>
+  </body>
+</html>

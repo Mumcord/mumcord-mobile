@@ -67,3 +67,50 @@ the size of the mockups (iPhone 17, iPad Air 11-inch).
 ## Regenerating
 
 See `../google-play/README.md`; the same command writes both sets.
+
+## Creative assets (product page header and search results)
+
+Since October 2026 the App Store shows, on iOS 27 and iPadOS 27 or later, a wide image at the top
+of the product page (header asset) and one on the app's card in search results (search results
+asset). They are optional; without a search results asset, search shows the screenshots. The
+files are in `creative/`, in the same look as the screenshots, with the subtitle "Mumble on your
+phone" as headline and the app's own iOS screenshots in the phones.
+
+| File | Size (px) | Format | Upload to |
+| --- | --- | --- | --- |
+| `creative/universal-5244x2950.png` | 5244 × 2950 (16:9) | PNG, RGB, no alpha | Product page header, and with "Use header asset in search results" also search results (Apple's "universal asset") |
+| `creative/header-3840x1646.png` | 3840 × 1646 (21:9) | PNG, RGB, no alpha | Product page header, if the header and search results get separate images |
+| `creative/search-results-3840x2560.png` | 3840 × 2560 (3:2) | PNG, RGB, no alpha | Search results, together with the 21:9 header |
+
+Use either the universal asset alone, or the 21:9 header together with the 3:2 search results
+image. Both are one asset per slot.
+
+Upload in App Store Connect under **the app → iOS App → the version → Product Page Information →
+Header and Search Results** (or first into the app's **Asset Library**): choose the placement,
+upload the file, then check it with **Preview** on iPhone and iPad, in portrait and landscape, in
+light and dark mode. Every asset goes through App Review, either with a version or on its own from
+the Asset Library.
+
+Apple's rules followed here: exact sizes; PNG without alpha channel (the universal asset must be
+PNG); the icon, name, headline and the top of the phones stay inside Apple's art safe area, which
+is the part that is never cropped: 1646 × 661 at (1097, 493) for the header, 2168 × 1030 at
+(836, 765) for search results and 1402 × 962 at (1921, 660) for the universal asset (from Apple's
+Creative assets specifications and the "Art Safe Area" layer of Apple's templates). Everything
+outside it is background art only. No prices, no web address, no copyright sign, no awards, no
+other platforms; suitable for 4+; the screens shown are the real app. Apple has no light or dark
+variants: one image is shown in both modes, and the dark indigo art works on both. The text is
+English; other localizations use the same file until it is translated.
+
+`creative/preview/*-safe-area.png` are check sheets, not uploads: each shows the whole canvas with
+the safe area marked, and only the safe area at phone size on a light and a dark page.
+
+To change the assets, edit the HTML files (`style.css` holds the shared look) and run
+`creative/render.mjs` with headless Chromium:
+
+```sh
+cd docs/store/app-store/creative
+PLAYWRIGHT_CORE=/path/to/playwright-core/index.mjs CHROMIUM=/path/to/chrome node render.mjs
+```
+
+It writes every `*-<width>x<height>.html` to a PNG of exactly that size, checks that it has no alpha
+channel, and then the check sheets.
