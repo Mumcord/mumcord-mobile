@@ -1,0 +1,190 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
+import XCTest
+
+/// Drives the app against the fake engine to the states of the Android chat screenshot test
+/// and keeps a picture of each in both themes, as `ios-<name>-<theme>`. CI publishes them next
+/// to the Android ones, so the two platforms can be compared. Each state has its own test
+/// method, so a failure names the screen.
+final class ChatScreenshotUITests: XCTestCase {
+    override func setUp() {
+        continueAfterFailure = false
+    }
+
+    private func capture(_ app: XCUIApplication, _ name: String, theme: String) {
+        // The sheets slide in and the pictures are decoded; the picture is taken once they are still.
+        Thread.sleep(forTimeInterval: 1)
+        keepScreenshot(of: app, named: "ios-\(name)-\(theme)")
+    }
+
+    /// Connects to Nordlicht and opens the Chat tab.
+    private func openChat(_ options: String, theme: String) -> XCUIApplication {
+        let app = launchApp("servers," + options, theme: theme, locale: "en_US")
+        tapWhenReady(app.element("Connect to Nordlicht"))
+        expectAppears(app.row("channel-row", containing: "Lobby"))
+        tapWhenReady(app.element("Chat"))
+        expectAppears(app.element("chat-screen"))
+        return app
+    }
+
+    // MARK: States
+
+    private func chat(theme: String) {
+        let app = openChat("chat", theme: theme)
+        expectAppears(app.row("chat-message", containing: "Sure, give me five minutes."))
+        capture(app, "chat", theme: theme)
+    }
+
+    private func reply(theme: String) {
+        let app = openChat("chat,chat-reply", theme: theme)
+        expectAppears(app.element("Cancel reply"))
+        capture(app, "chat-reply", theme: theme)
+    }
+
+    private func mentionAutocomplete(theme: String) {
+        let app = openChat("chat,chat-mention", theme: theme)
+        expectAppears(app.row("chat-mention", containing: "@Jonas"))
+        capture(app, "chat-mention-autocomplete", theme: theme)
+    }
+
+    private func gifFavourites(theme: String) {
+        let app = openChat("chat,chat-gifs", theme: theme)
+        expectAppears(app.element("Send GIF 6"))
+        capture(app, "gif-favourites", theme: theme)
+    }
+
+    private func linkWarning(theme: String) {
+        let app = openChat("chat,chat-link-warning", theme: theme)
+        expectAppears(app.element("link-warning"))
+        capture(app, "chat-link-warning", theme: theme)
+    }
+
+    private func imageViewer(theme: String) {
+        let app = openChat("chat,chat-viewer", theme: theme)
+        expectAppears(app.element("Close image"))
+        capture(app, "chat-image-viewer", theme: theme)
+    }
+
+    private func empty(theme: String) {
+        let app = openChat("plain", theme: theme)
+        expectAppears(app.element("chat-empty"))
+        capture(app, "chat-empty", theme: theme)
+    }
+
+    // Edited and deleted messages (FR-5.121): an edit by somebody else, a deleted message with a
+    // reply to it, an own edited message and an own edit that was not sent yet.
+
+    private func changes(theme: String) {
+        let app = openChat("chat,chat-changes", theme: theme)
+        expectAppears(app.row("chat-message", containing: "Message deleted"))
+        capture(app, "chat-changes", theme: theme)
+    }
+
+    private func messageActions(theme: String) {
+        let app = openChat("chat,chat-changes,chat-message-actions", theme: theme)
+        expectAppears(app.element("message-action-edit"))
+        capture(app, "chat-message-actions", theme: theme)
+    }
+
+    private func editing(theme: String) {
+        let app = openChat("chat,chat-changes,chat-editing", theme: theme)
+        expectAppears(app.element("chat-edit-bar"))
+        capture(app, "chat-editing", theme: theme)
+    }
+
+    private func deleteQuestion(theme: String) {
+        let app = openChat("chat,chat-changes,chat-delete", theme: theme)
+        expectAppears(app.element("message-delete-confirm"))
+        capture(app, "chat-delete", theme: theme)
+    }
+
+    // MARK: Tests, one per state and theme
+
+    func testChangesDark() {
+        changes(theme: "dark")
+    }
+
+    func testChangesLight() {
+        changes(theme: "light")
+    }
+
+    func testMessageActionsDark() {
+        messageActions(theme: "dark")
+    }
+
+    func testMessageActionsLight() {
+        messageActions(theme: "light")
+    }
+
+    func testEditingDark() {
+        editing(theme: "dark")
+    }
+
+    func testEditingLight() {
+        editing(theme: "light")
+    }
+
+    func testDeleteQuestionDark() {
+        deleteQuestion(theme: "dark")
+    }
+
+    func testDeleteQuestionLight() {
+        deleteQuestion(theme: "light")
+    }
+
+    func testChatDark() {
+        chat(theme: "dark")
+    }
+
+    func testChatLight() {
+        chat(theme: "light")
+    }
+
+    func testReplyDark() {
+        reply(theme: "dark")
+    }
+
+    func testReplyLight() {
+        reply(theme: "light")
+    }
+
+    func testMentionAutocompleteDark() {
+        mentionAutocomplete(theme: "dark")
+    }
+
+    func testMentionAutocompleteLight() {
+        mentionAutocomplete(theme: "light")
+    }
+
+    func testGifFavouritesDark() {
+        gifFavourites(theme: "dark")
+    }
+
+    func testGifFavouritesLight() {
+        gifFavourites(theme: "light")
+    }
+
+    func testLinkWarningDark() {
+        linkWarning(theme: "dark")
+    }
+
+    func testLinkWarningLight() {
+        linkWarning(theme: "light")
+    }
+
+    func testImageViewerDark() {
+        imageViewer(theme: "dark")
+    }
+
+    func testImageViewerLight() {
+        imageViewer(theme: "light")
+    }
+
+    func testEmptyDark() {
+        empty(theme: "dark")
+    }
+
+    func testEmptyLight() {
+        empty(theme: "light")
+    }
+}

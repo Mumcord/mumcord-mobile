@@ -1,0 +1,13 @@
+# Pinned Mumcord engine used by this repository.
+#
+# Rule: always an exact reference, never a branch name.
+#   - During development: `rev` = full 40-character commit hash of a Mumcord commit that stays,
+#     such as a release tag's commit on `main` or a milestone branch (now v0.12.0 plus the fix that
+#     keeps the system DNS resolver out of phone builds, Mumcord/mumcord#1019). Leave `tag` unset.
+#   - For a mobile release: `tag` = a Mumcord release tag (e.g. "v0.9.0"). Leave `rev` unset.
+# The bridge's git dependency in the root Cargo.toml must use the same reference. CI and scripts
+# check out the Mumcord repository at this reference into `.engine/` to get `testenv/`, the
+# desktop translation files and the theme tokens.
+[engine]
+repository = "https://github.com/Mumcord/mumcord"
+rev = "e7749000c062e32d2427bfda21163af67611ce8b"

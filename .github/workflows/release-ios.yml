@@ -1,0 +1,319 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+#
+# iOS release (RELEASING.md, "iOS release"). A pushed tag vX.Y.Z builds the app for iPhones and
+# iPads, signs it for the App Store with the distribution certificate and the provisioning
+# profile of the GitHub environment `ios-release`, and uploads it to App Store Connect, where it
+# appears in TestFlight for the internal testers. Nothing goes to the App Store or to external
+# testers by this workflow.
+#
+# The build also writes the iOS app's third-party notices (bundled into the app for About ->
+# Third-party licences) and its SBOM, and keeps both as the run artifact ios-release-files. The
+# job "Create the draft release" of release.yml waits for that artifact of the same tag and puts
+# the two files into the GitHub draft release next to the Android files, so one job alone writes
+# the draft and its SHA256SUMS.
+#
+# The build needs no secret: it makes an unsigned archive. Only the job that signs and uploads
+# gets the environment, and the environment only allows v* tags.
+#
+# Pull requests that change the iOS release pipeline, and a manual start, run the build as a
+# test: the same archive, notices, SBOM and checks, kept only as workflow artifacts. That path never uses
+# the environment or any secret, and uploads nothing.
+name: Release iOS
+
+on:
+  push:
+    tags: ["v*"]
+  pull_request:
+    paths:
+      - ".github/workflows/release-ios.yml"
+      - "scripts/build-ios.sh"
+      - "scripts/check-release-ios.sh"
+      - "scripts/export-ios.sh"
+      - "scripts/ios-signing.sh"
+      - "scripts/release-version.sh"
+      - "scripts/generate-notices.sh"
+      - "scripts/notices.py"
+      - "scripts/generate-sbom.sh"
+      - "scripts/sbom-merge.py"
+      - "scripts/license-tools.env"
+      - "about.toml"
+      - "ios/project.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.head.sha || github.ref }}
+  cancel-in-progress: false
+
+# Naming the shell turns on `pipefail`: without it a failing build piped into `tee` passes.
+defaults:
+  run:
+    shell: bash
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  # Same job id as the build job of ci-ios.yml, so the Rust cache it saves on main is found here.
+  build:
+    name: Build the iOS archive
+    # A fixed image instead of macos-latest, as in ci-ios.yml: the image decides the Xcode.
+    runs-on: macos-26
+    timeout-minutes: 60
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      build-number: ${{ steps.version.outputs.build-number }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The screenshots in docs/images are most of the repository; no build reads them.
+          sparse-checkout: |
+            /*
+            !/docs/images/
+          sparse-checkout-cone-mode: false
+          filter: blob:none
+
+      # The version is the tag's, by the rule of the Android release (scripts/release-version.sh);
+      # a test build is 0.0.0. The build number is this workflow's run number and attempt, such
+      # as 57.1: it only grows, and a rerun after a failed upload gets a new one, because App
+      # Store Connect refuses a build number it has seen before (RELEASING.md).
+      - name: Version
+        id: version
+        env:
+          RUN_NUMBER: ${{ github.run_number }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+        run: |
+          if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
+            version="$(scripts/release-version.sh "${GITHUB_REF_NAME}" | sed -n 's/^name=//p')"
+          else
+            version="0.0.0"
+          fi
+          {
+            echo "version=${version}"
+            echo "build-number=${RUN_NUMBER}.${RUN_ATTEMPT}"
+          } | tee -a "$GITHUB_OUTPUT"
+
+      - name: Install build tools
+        run: brew install xcodegen cmake meson ninja
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+          HOMEBREW_NO_INSTALL_CLEANUP: "1"
+
+      # Version, components and targets come from rust-toolchain.toml.
+      - name: Install the Rust toolchain
+        run: rustup toolchain install
+
+      # Only restored: ci-ios.yml saves the caches.
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: false
+
+      - name: Name the video codec build
+        id: codecs
+        run: echo "id=$(scripts/build-codecs.sh --id aarch64-apple-ios)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore the video codecs
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .codecs
+          key: codecs-ios-${{ steps.codecs.outputs.id }}
+
+      # The key names the system: release.yml caches the same tools built for Linux.
+      - name: Cache the licence and SBOM tools
+        id: license-tools
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/bin/cargo-about
+            ~/.cargo/bin/cargo-cyclonedx
+          key: license-tools-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/license-tools.env', 'rust-toolchain.toml') }}
+
+      - name: Install the licence and SBOM tools
+        if: steps.license-tools.outputs.cache-hit != 'true'
+        run: |
+          source scripts/license-tools.env
+          cargo install cargo-about --version "${CARGO_ABOUT_VERSION}" --locked --features cli
+          cargo install cargo-cyclonedx --version "${CARGO_CYCLONEDX_VERSION}" --locked
+
+      # The notices go into the app (About -> Third-party licences), so they are generated before
+      # the build: the Rust crates of the bridge for aarch64-apple-ios, the codecs and the fonts.
+      - name: Third-party notices and SBOM
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          mkdir -p dist
+          scripts/generate-notices.sh --ios "${VERSION}" dist/THIRD_PARTY_NOTICES-ios.txt
+          scripts/generate-sbom.sh --ios "${VERSION}" "dist/mumcord-mobile-${VERSION}-ios.cdx.json"
+          ls -l dist
+
+      - name: Build the archive
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          BUILD_NUMBER: ${{ steps.version.outputs.build-number }}
+          # The TestFlight page the update notice opens (FR-5.102); empty until the product
+          # manager sets the repository variable, and then the notice has no action.
+          MUMCORD_TESTFLIGHT_URL: ${{ vars.IOS_TESTFLIGHT_URL }}
+        run: |
+          export MUMCORD_NOTICES_FILE="${GITHUB_WORKSPACE}/dist/THIRD_PARTY_NOTICES-ios.txt"
+          scripts/build-ios.sh --archive "${VERSION}" "${BUILD_NUMBER}" 2>&1 | tee "$RUNNER_TEMP/build-ios.log"
+
+      - name: Check that the archive is the product
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          BUILD_NUMBER: ${{ steps.version.outputs.build-number }}
+        run: |
+          scripts/check-release-ios.sh ios/build/Mumcord.xcarchive "${VERSION}" "${BUILD_NUMBER}" \
+            dist/THIRD_PARTY_NOTICES-ios.txt
+
+      # Only after the check: the notices in the draft release are those of the checked app.
+      # release.yml finds the artifact by this name; keep the two in step.
+      - name: Upload the notices and the SBOM
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-release-files
+          path: dist/
+          if-no-files-found: error
+          retention-days: 30
+
+      # One file instead of thousands: faster, and the symbolic links inside the framework survive.
+      - name: Pack the archive
+        run: tar -C ios/build -czf "$RUNNER_TEMP/Mumcord.xcarchive.tar.gz" Mumcord.xcarchive
+
+      - name: Upload the archive
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-archive
+          path: ${{ runner.temp }}/Mumcord.xcarchive.tar.gz
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 14
+
+      # What turns a crash report of this build back into readable names.
+      - name: Upload the symbols
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-symbols
+          path: ios/build/Mumcord.xcarchive/dSYMs/
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Upload the build log
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-release-build-log
+          path: ${{ runner.temp }}/build-ios.log
+          if-no-files-found: warn
+          retention-days: 14
+
+  # Tag runs only. The certificate, the profile and the API key exist only in the environment
+  # ios-release, which the product manager restricts to v* tags (RELEASING.md).
+  testflight:
+    name: Sign and upload to TestFlight
+    if: github.ref_type == 'tag'
+    needs: build
+    runs-on: macos-26
+    timeout-minutes: 45
+    environment: ios-release
+    steps:
+      # Signing and uploading need the scripts and Xcode, nothing else.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: scripts
+          filter: blob:none
+
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: ios-archive
+          path: ${{ runner.temp }}/archive
+
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: ios-release-files
+          path: ${{ runner.temp }}/release-files
+
+      - name: Unpack the archive
+        run: tar -C "$RUNNER_TEMP/archive" -xzf "$RUNNER_TEMP/archive/Mumcord.xcarchive.tar.gz"
+
+      - name: Install the signing certificate and profile
+        id: signing
+        env:
+          CERTIFICATE_BASE64: ${{ secrets.IOS_DISTRIBUTION_CERT_P12_BASE64 }}
+          IOS_CERTIFICATE_PASSWORD: ${{ secrets.IOS_DISTRIBUTION_CERT_PASSWORD }}
+          PROFILE_BASE64: ${{ secrets.IOS_PROVISIONING_PROFILE_BASE64 }}
+          IOS_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          for name in CERTIFICATE_BASE64 IOS_CERTIFICATE_PASSWORD PROFILE_BASE64 IOS_TEAM_ID; do
+            if [[ -z "${!name}" ]]; then
+              echo "::error::a signing secret is missing in the environment ios-release (see RELEASING.md)"
+              exit 1
+            fi
+          done
+          secrets="$RUNNER_TEMP/signing"
+          mkdir -p "${secrets}"
+          trap 'rm -rf "${secrets}"' EXIT
+          printf '%s' "${CERTIFICATE_BASE64}" | base64 --decode > "${secrets}/distribution.p12"
+          printf '%s' "${PROFILE_BASE64}" | base64 --decode > "${secrets}/app-store.mobileprovision"
+          uuid="$(scripts/ios-signing.sh install "${secrets}/distribution.p12" "${secrets}/app-store.mobileprovision")"
+          echo "profile=${uuid}" >> "$GITHUB_OUTPUT"
+
+      - name: Sign and export the app
+        env:
+          TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          PROFILE_UUID: ${{ steps.signing.outputs.profile }}
+        run: scripts/export-ios.sh "$RUNNER_TEMP/archive/Mumcord.xcarchive" "$RUNNER_TEMP/export" "${TEAM_ID}" "${PROFILE_UUID}"
+
+      - name: Check that the app is the product
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+          BUILD_NUMBER: ${{ needs.build.outputs.build-number }}
+          TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          PROFILE_UUID: ${{ steps.signing.outputs.profile }}
+        run: |
+          scripts/check-release-ios.sh "$RUNNER_TEMP/export/Mumcord.ipa" "${VERSION}" "${BUILD_NUMBER}" \
+            "${TEAM_ID}" "${PROFILE_UUID}" "$RUNNER_TEMP/release-files/THIRD_PARTY_NOTICES-ios.txt"
+
+      # altool ships with Xcode, so the upload needs no other tool. The key file lives only for
+      # this step.
+      - name: Upload to App Store Connect
+        env:
+          API_KEY_BASE64: ${{ secrets.APP_STORE_CONNECT_API_KEY_BASE64 }}
+          API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          API_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          VERSION: ${{ needs.build.outputs.version }}
+          BUILD_NUMBER: ${{ needs.build.outputs.build-number }}
+        run: |
+          for name in API_KEY_BASE64 API_KEY_ID API_ISSUER_ID; do
+            if [[ -z "${!name}" ]]; then
+              echo "::error::an App Store Connect secret is missing in the environment ios-release (see RELEASING.md)"
+              exit 1
+            fi
+          done
+          export API_PRIVATE_KEYS_DIR="$RUNNER_TEMP/private_keys"
+          mkdir -p "${API_PRIVATE_KEYS_DIR}"
+          trap 'rm -rf "${API_PRIVATE_KEYS_DIR}"' EXIT
+          printf '%s' "${API_KEY_BASE64}" | base64 --decode > "${API_PRIVATE_KEYS_DIR}/AuthKey_${API_KEY_ID}.p8"
+          xcrun altool --upload-app -f "$RUNNER_TEMP/export/Mumcord.ipa" -t ios \
+            --apiKey "${API_KEY_ID}" --apiIssuer "${API_ISSUER_ID}" --output-format normal
+          {
+            echo "### TestFlight"
+            echo
+            echo "Mumcord ${VERSION} (build ${BUILD_NUMBER}) was uploaded to App Store Connect. It appears"
+            echo "under TestFlight once Apple has processed it (usually 10 to 30 minutes)."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the signed app
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-app-store
+          path: ${{ runner.temp }}/export/
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Remove the signing certificate and profile
+        if: always()
+        run: |
+          scripts/ios-signing.sh remove
+          rm -rf "$RUNNER_TEMP/signing" "$RUNNER_TEMP/private_keys"

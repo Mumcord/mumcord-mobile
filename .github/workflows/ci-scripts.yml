@@ -1,0 +1,75 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+#
+# The shell scripts a pull request changes: `bash -n` for the syntax and ShellCheck (a pinned
+# release, checked by its SHA-256) for warnings and errors. Cheap enough to run on any change to
+# a script, also one that starts no other workflow.
+name: CI scripts
+
+on:
+  pull_request:
+    paths:
+      - "**.sh"
+      - ".github/workflows/ci-scripts.yml"
+
+permissions:
+  contents: read
+
+# A newer commit of a pull request cancels the run of the commit before it.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  shell:
+    name: Shell scripts
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    env:
+      SHELLCHECK_VERSION: v0.12.0
+      SHELLCHECK_SHA256: 28827970d4166f58329182a0593f506ea54b40e34f18414ff43392baff9dc754
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The screenshots in docs/images are most of the repository.
+          sparse-checkout: |
+            /*
+            !/docs/images/
+          sparse-checkout-cone-mode: false
+          filter: blob:none
+
+      # The release from the project itself, not the runner's: the runner image may change its
+      # version, and a new version brings new checks.
+      - name: Install ShellCheck
+        run: |
+          archive="$RUNNER_TEMP/shellcheck.tar.xz"
+          curl -fsSL -o "$archive" \
+            "https://github.com/koalaman/shellcheck/releases/download/${SHELLCHECK_VERSION}/shellcheck-${SHELLCHECK_VERSION}.linux.x86_64.tar.xz"
+          echo "${SHELLCHECK_SHA256}  ${archive}" | sha256sum --check --strict
+          tar -xJf "$archive" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/shellcheck-${SHELLCHECK_VERSION}" >> "$GITHUB_PATH"
+
+      - name: Check the changed scripts
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          scripts=()
+          while IFS= read -r script; do scripts+=("$script"); done < <(
+            gh api --paginate "repos/${GITHUB_REPOSITORY}/pulls/${PR}/files" \
+              --jq '.[] | select(.status != "removed") | .filename | select(endswith(".sh"))')
+          if ((${#scripts[@]} == 0)); then
+            echo "No shell script changed."
+            exit 0
+          fi
+          shellcheck --version
+          status=0
+          for script in "${scripts[@]}"; do
+            echo "Checking ${script}"
+            bash -n "$script" || status=1
+          done
+          # Warnings and errors; the notes and style hints are left to the author.
+          shellcheck --severity=warning --format=gcc "${scripts[@]}" || status=1
+          exit "$status"
