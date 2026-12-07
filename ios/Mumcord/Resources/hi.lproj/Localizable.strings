@@ -598,6 +598,8 @@
 "camera_share_cancel" = "रद्द करें";
 "camera_stop" = "बंद करें";
 "camera_stop_sharing" = "Stop camera";
+"camera_own_live" = "Your camera, live";
+"camera_own_paused" = "Your camera, paused";
 "camera_stopped" = "Camera stopped.";
 "camera_notice_dismiss" = "खारिज करें";
 "camera_problem_not_connected" = "आप सर्वर से कनेक्ट नहीं हैं।";

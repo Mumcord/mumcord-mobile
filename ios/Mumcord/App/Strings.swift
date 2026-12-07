@@ -700,6 +700,8 @@ enum Strings {
     }
     static var cameraStop: String { text("camera_stop") }
     static var cameraStopSharing: String { text("camera_stop_sharing") }
+    static var cameraOwnLive: String { text("camera_own_live") }
+    static var cameraOwnPaused: String { text("camera_own_paused") }
     static var cameraStopped: String { text("camera_stopped") }
     static var cameraNoticeDismiss: String { text("camera_notice_dismiss") }
     static var cameraProblemNotConnected: String { text("camera_problem_not_connected") }

@@ -6,8 +6,9 @@ import XCTest
 /// screenshot tests and keeps a picture of each in both themes, as `ios-camera-<name>-<theme>`:
 /// the preview sheet of mockup `13-camera-share` (without its "Blur background" row), and,
 /// without a mockup, the preview after a refused start, the "Camera on" bar above the voice bar,
-/// the voice view with its camera button, the camera question and the notice of a camera that
-/// stopped by itself. A drawn person stands in for the camera's picture, as in the mockup.
+/// the voice view with its camera button and the own picture (live and paused), the camera
+/// question and the notice of a camera that stopped by itself. A drawn person stands in for the
+/// camera's picture, as in the mockup.
 final class CameraShareScreenshotUITests: XCTestCase {
     override func setUp() {
         continueAfterFailure = false
@@ -72,7 +73,14 @@ final class CameraShareScreenshotUITests: XCTestCase {
     private func voiceViewSharing(theme: String) {
         let app = share("plain", theme: theme)
         expectAppears(app.row("voice-camera", containing: "Stop camera"))
+        expectAppears(app.row("own-camera", containing: "Your camera, live"))
         capture(app, "voice-view", theme: theme)
+    }
+
+    private func ownPaused(theme: String) {
+        let app = share("camera-no-pictures", theme: theme)
+        expectAppears(app.row("own-camera", containing: "Your camera, paused"))
+        capture(app, "own-paused", theme: theme)
     }
 
     private func explain(theme: String) {
@@ -100,6 +108,8 @@ final class CameraShareScreenshotUITests: XCTestCase {
     func testSharingLight() { sharing(theme: "light") }
     func testVoiceViewDark() { voiceViewSharing(theme: "dark") }
     func testVoiceViewLight() { voiceViewSharing(theme: "light") }
+    func testOwnPausedDark() { ownPaused(theme: "dark") }
+    func testOwnPausedLight() { ownPaused(theme: "light") }
     func testExplainDark() { explain(theme: "dark") }
     func testExplainLight() { explain(theme: "light") }
     func testStoppedDark() { stopped(theme: "dark") }

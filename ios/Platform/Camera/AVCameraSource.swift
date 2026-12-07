@@ -13,12 +13,21 @@ import UIKit
 @MainActor
 final class AVCameraSource: CameraSource {
     let facings: Set<CameraFacing>
+    var onPictures: ((Bool) -> Void)?
     private let frames: CameraFrames
-    private lazy var capture = CameraRunner(frames: frames) { [weak self] in
-        DispatchQueue.main.async {
-            MainActor.assumeIsolated { self?.notOpen() }
+    private lazy var capture = CameraRunner(
+        frames: frames,
+        notOpen: { [weak self] in
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated { self?.notOpen() }
+            }
+        },
+        firstPicture: { [weak self] in
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated { self?.firstPicture() }
+            }
         }
-    }
+    )
     private let onTrouble: (CameraTrouble) -> Void
     private let log: @Sendable (String) -> Void
     /// The camera the caller wants while it runs; nil while stopped.
@@ -110,10 +119,17 @@ final class AVCameraSource: CameraSource {
         rotationObservation = nil
         rotation = nil
         capture.halt()
+        onPictures?(false)
     }
 
     func preview() -> AnyView {
         AnyView(CameraPreview(session: capture.session, device: device))
+    }
+
+    /// A picture of the camera that was opened last arrived; one from before a stop is ignored.
+    private func firstPicture() {
+        guard wanted != nil else { return }
+        onPictures?(true)
     }
 
     /// The engine refuses the pictures: it has closed the camera, so the camera stops.
@@ -155,10 +171,16 @@ private final class CameraRunner: NSObject, AVCaptureVideoDataOutputSampleBuffer
     private let framesQueue = DispatchQueue(label: "app.mumcord.mobile.camera-frames")
     /// Only used on `framesQueue`.
     private let feed: CameraFrameFeed
+    private let firstPicture: @Sendable () -> Void
+    /// The first picture since the camera was opened was told. Only used on `framesQueue`.
+    private var pictureTold = false
 
-    /// - Parameter notOpen: called on the frame queue when the engine has not opened the camera.
-    init(frames: CameraFrames, notOpen: @escaping @Sendable () -> Void) {
+    /// - Parameters:
+    ///   - notOpen: called on the frame queue when the engine has not opened the camera.
+    ///   - firstPicture: called on the frame queue with the first picture after the camera opened.
+    init(frames: CameraFrames, notOpen: @escaping @Sendable () -> Void, firstPicture: @escaping @Sendable () -> Void) {
         feed = CameraFrameFeed(frames: frames, notOpen: notOpen)
+        self.firstPicture = firstPicture
         super.init()
         // NV12, which the engine's push reads in place; late frames are dropped, never queued.
         output.videoSettings = [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange]
@@ -196,7 +218,10 @@ private final class CameraRunner: NSObject, AVCaptureVideoDataOutputSampleBuffer
                 connection.isVideoMirrored = false
             }
             session.commitConfiguration()
-            framesQueue.async { [feed] in feed.restart() }
+            framesQueue.async { [self] in
+                feed.restart()
+                pictureTold = false
+            }
             if !session.isRunning { session.startRunning() }
             opened(true)
         }
@@ -218,6 +243,7 @@ private final class CameraRunner: NSObject, AVCaptureVideoDataOutputSampleBuffer
             for input in session.inputs { session.removeInput(input) }
             session.commitConfiguration()
         }
+        framesQueue.async { [self] in pictureTold = false }
     }
 
     func setRotation(_ degrees: UInt32) {
@@ -227,6 +253,10 @@ private final class CameraRunner: NSObject, AVCaptureVideoDataOutputSampleBuffer
     func captureOutput(_ output: AVCaptureOutput, didOutput sampleBuffer: CMSampleBuffer, from connection: AVCaptureConnection) {
         guard let pixels = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
         feed.push(pixels)
+        if !pictureTold {
+            pictureTold = true
+            firstPicture()
+        }
     }
 }
 

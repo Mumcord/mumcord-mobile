@@ -46,6 +46,7 @@ import app.mumcord.mobile.ui.about.LicencesScreen
 import app.mumcord.mobile.ui.camerashare.CameraBar
 import app.mumcord.mobile.ui.camerashare.CameraShareSheet
 import app.mumcord.mobile.ui.camerashare.CameraShareUi
+import app.mumcord.mobile.ui.camerashare.OwnCameraTile
 import app.mumcord.mobile.ui.chat.ChatClock
 import app.mumcord.mobile.ui.chat.ChatController
 import app.mumcord.mobile.ui.chat.ChatImageLoader
@@ -257,7 +258,12 @@ private fun ConnectedContent(
         ConnectedBanners(state, actions::dismissDenied, onMicrophone)
         if (voice != null) {
             voice.whisper?.let { WhisperBar(it, actions::setWhisperHeld, actions::closeWhisper) }
-            camera?.let { CameraBar(it.state, it.actions) }
+            camera?.let { ui ->
+                // The own picture has its place in the voice view on phones (FR-5.77); the
+                // tablet's left column is always in view, so it stands there.
+                if (twoColumns) ui.state.sharing?.let { OwnCameraTile(it, ui.preview, Modifier.padding(bottom = MumcordSpace.s2)) }
+                CameraBar(ui.state, ui.actions)
+            }
             VoiceBar(voice, actions, onDisconnect, onMicrophone)
         }
     }

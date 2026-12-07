@@ -379,6 +379,8 @@
   "camera_on_watching_one": "Camera on · {{arg1}} watching",
   "camera_on_watching_other": "Camera on · {{arg1}} watching",
   "camera_stop_sharing": "Stop camera",
+  "camera_own_live": "Your camera, live",
+  "camera_own_paused": "Your camera, paused",
   "camera_stopped": "Camera stopped.",
   "camera_problem_busy": "The camera is already in use.",
   "camera_problem_permission": "Mumcord may not use the camera.",

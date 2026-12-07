@@ -7,6 +7,10 @@ import SwiftUI
 private let previewHeight: CGFloat = 340
 /// Inset of the camera chip and the switch button from the picture's edges.
 private let previewInset: CGFloat = 12
+/// Width of the own camera picture while sharing; 16:9 like the picture that is sent.
+private let ownCameraWidth: CGFloat = 176
+/// Inset of the LIVE badge from the own picture's edges.
+private let ownCameraInset: CGFloat = 6
 
 /// The preview sheet "Share your camera" (mockup `13-camera-share`): the camera's picture with
 /// the camera's name and the switch between front and back, the note that the camera pauses in
@@ -113,6 +117,48 @@ struct CameraBar: View {
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("camera-notice")
         }
+    }
+}
+
+/// The own camera picture while sharing (FR-5.77, decision D-11), directly above the "Camera on"
+/// bar in the full voice view and in the iPad's left column. It is the camera's preview in the
+/// 16:9 middle crop the engine sends, so it shows what the others see, the front camera mirrored
+/// as in the preview sheet. "LIVE" as on the desktop's self-view; while the camera is paused
+/// (FR-5.75) and until it delivers pictures again, "Paused" instead of the picture. No mockup.
+struct OwnCameraTile: View {
+    let sharing: CameraSharingState
+    let controller: CameraShareController
+    var horizontalMargin: CGFloat = MumcordSpace.s2
+    @Environment(\.mumcordTheme) private var theme
+
+    var body: some View {
+        let colors = theme.colors
+        let shape = RoundedRectangle(cornerRadius: MumcordRadius.lg)
+        ZStack {
+            colors.mediaBg
+            if sharing.paused {
+                VStack(spacing: MumcordSpace.s1) {
+                    MumcordIcon(icon: MumcordIcons.camera, label: nil, tint: colors.mediaText, size: MumcordSize.iconMd)
+                    LineText(Strings.streamPaused, style: .captionStrong, color: colors.mediaText)
+                }
+            } else {
+                controller.camera.source?.preview()
+            }
+        }
+        .overlay(alignment: .topLeading) {
+            if !sharing.paused {
+                MumcordLiveBadge(liveLabel: Strings.streamLive)
+                    .padding(ownCameraInset)
+            }
+        }
+        .frame(width: ownCameraWidth, height: ownCameraWidth * 9 / 16)
+        .clipShape(shape)
+        .overlay { shape.strokeBorder(colors.border, lineWidth: 1) }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(sharing.paused ? Strings.cameraOwnPaused : Strings.cameraOwnLive)
+        .accessibilityIdentifier("own-camera")
+        .frame(maxWidth: .infinity, alignment: .trailing)
+        .padding(.horizontal, horizontalMargin)
     }
 }
 

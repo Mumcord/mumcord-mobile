@@ -22,7 +22,8 @@ private const val BODY_ALPHA = 0.45f
 
 /**
  * A camera without a camera: it records what it is asked to do, and its picture is a drawn
- * person like the mockup's. [trouble] makes it fail as a camera would.
+ * person like the mockup's. [trouble] makes it fail as a camera would. Its pictures come at
+ * once after a start, or, with [holdPictures], only at [deliverPictures].
  */
 class FakeCameraSource(
     private val onTrouble: (CameraTrouble) -> Unit = {},
@@ -38,14 +39,28 @@ class FakeCameraSource(
 
     override val facings: StateFlow<Set<CameraFacing>> = MutableStateFlow(available)
 
+    private val delivering = MutableStateFlow(false)
+    override val pictures: StateFlow<Boolean> = delivering
+
+    /** A started camera delivers no pictures until [deliverPictures]. */
+    @Volatile
+    var holdPictures = false
+
     override fun start(facing: CameraFacing) {
         running = facing
         calls += facing
+        if (!holdPictures) delivering.value = true
     }
 
     override fun stop() {
         running = null
         calls += null
+        delivering.value = false
+    }
+
+    /** The first picture of the running camera arrives. */
+    fun deliverPictures() {
+        if (running != null) delivering.value = true
     }
 
     fun trouble(trouble: CameraTrouble) = onTrouble(trouble)

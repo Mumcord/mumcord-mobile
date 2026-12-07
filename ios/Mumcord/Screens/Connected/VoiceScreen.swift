@@ -69,6 +69,9 @@ struct VoiceScreen: View {
                     WhisperBar(whisper: whisper, onHeldChange: actions.setWhisperHeld, onClose: actions.closeWhisper)
                 }
                 if let camera {
+                    if let sharing = camera.uiState.sharing {
+                        OwnCameraTile(sharing: sharing, controller: camera)
+                    }
                     CameraBar(state: camera.uiState, controller: camera)
                 }
                 VoiceActions(voice: voice, actions: actions, onLeave: onLeave, camera: camera)

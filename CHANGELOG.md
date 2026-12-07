@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- Android and iOS: while you share your camera, you see your own picture as a small tile directly above the "Camera on · n watching" bar in the full voice view (on tablets above that bar in the left column) – exactly what the others see, in the same 16:9 crop, with the camera you switched to and the front camera mirrored, marked LIVE, and "Paused" while the camera is paused until it runs again after you come back to the app
+
 ### Fixed
 
 - iOS: while you share your camera and the app is in the background (or another sheet covers the camera), desktop viewers see that your camera is paused instead of a frozen picture, as on Android

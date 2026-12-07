@@ -598,6 +598,8 @@
 "camera_share_cancel" = "Prekliči";
 "camera_stop" = "Ustavi";
 "camera_stop_sharing" = "Stop camera";
+"camera_own_live" = "Your camera, live";
+"camera_own_paused" = "Your camera, paused";
 "camera_stopped" = "Camera stopped.";
 "camera_notice_dismiss" = "Opusti";
 "camera_problem_not_connected" = "Nisi povezan s strežnikom.";

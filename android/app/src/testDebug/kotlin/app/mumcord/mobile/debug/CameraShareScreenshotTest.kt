@@ -41,8 +41,9 @@ import org.robolectric.annotation.GraphicsMode
 /**
  * Draws camera sharing in both themes at the size of the mockups: the preview sheet of mockup
  * `13-camera-share` (without its "Blur background" row), and, without a mockup, the preview
- * after a refused start, the "Camera on" bar above the voice bar and the voice view with its
- * camera button. A drawn person stands in for the camera's picture, as in the mockup.
+ * after a refused start, the "Camera on" bar above the voice bar, the voice view with its
+ * camera button and the own picture (live and paused), and the own picture in the tablet's left
+ * column. A drawn person stands in for the camera's picture, as in the mockup.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -116,6 +117,9 @@ class CameraShareScreenshotTest {
         sheet = CameraSheetState(CameraFacing.Back, canSwitch = true, starting = false, problem = CameraProblem.DIRECT_CONNECTIONS_OFF),
     )
     private val sharing = CameraShareUiState(sharing = CameraSharingState(viewers = 2, CameraFacing.Front, canSwitch = true))
+    private val paused = CameraShareUiState(
+        sharing = CameraSharingState(viewers = 2, CameraFacing.Front, canSwitch = true, paused = true),
+    )
 
     @Test
     fun previewDark() = capture("android-camera-preview", true, preview)
@@ -140,4 +144,18 @@ class CameraShareScreenshotTest {
 
     @Test
     fun voiceViewLight() = capture("android-camera-voice-view", false, sharing, ConnectedLocal(voiceOpen = true))
+
+    @Test
+    fun ownPausedDark() = capture("android-camera-own-paused", true, paused, ConnectedLocal(voiceOpen = true))
+
+    @Test
+    fun ownPausedLight() = capture("android-camera-own-paused", false, paused, ConnectedLocal(voiceOpen = true))
+
+    @Config(qualifiers = TABLET_LANDSCAPE_QUALIFIERS)
+    @Test
+    fun tabletDark() = capture("android-camera-tablet", true, sharing)
+
+    @Config(qualifiers = TABLET_LANDSCAPE_QUALIFIERS)
+    @Test
+    fun tabletLight() = capture("android-camera-tablet", false, sharing)
 }

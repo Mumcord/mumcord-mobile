@@ -84,6 +84,8 @@ import UIKit
 ///         camera-slow-start "Start sharing" of the own camera takes half a minute
 ///         camera-viewers   two people watch the own camera as soon as it is shared
 ///         camera-fails     the camera stops working as soon as it is shared
+///         camera-no-pictures the drawn camera delivers no pictures, so the own picture shows
+///                          "Paused"
 ///         camera-probe     an invisible element "fake-camera" lists what the drawn camera
 ///                          was asked to do (`FakeCameraProbeView`)
 ///         public           the public server list of `PublicServersMockup`, with ping answers;
@@ -509,8 +511,10 @@ extension AppDebugLaunch {
         // The simulator's camera films nothing a test can check: the shared camera is a drawn one.
         let probe = FakeCameraProbe()
         if options.contains("camera-probe") { Self.cameraProbe = probe }
+        let holdPictures = options.contains("camera-no-pictures")
         let cameraShare = CameraShare(store: store) { onTrouble in
             let source = FakeCameraSource(onTrouble: onTrouble)
+            source.holdPictures = holdPictures
             probe.source = source
             return source
         }

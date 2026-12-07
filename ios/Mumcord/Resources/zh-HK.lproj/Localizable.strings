@@ -598,6 +598,8 @@
 "camera_share_cancel" = "取消";
 "camera_stop" = "停止";
 "camera_stop_sharing" = "Stop camera";
+"camera_own_live" = "Your camera, live";
+"camera_own_paused" = "Your camera, paused";
 "camera_stopped" = "Camera stopped.";
 "camera_notice_dismiss" = "關閉";
 "camera_problem_not_connected" = "你未連接至伺服器。";

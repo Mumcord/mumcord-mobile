@@ -36,6 +36,11 @@ data class CameraSharingState(
     val viewers: Int,
     val facing: CameraFacing,
     val canSwitch: Boolean,
+    /**
+     * The own picture shows "paused" (FR-5.77): viewers are told the camera is paused, or the
+     * camera has not delivered a picture since it ran again.
+     */
+    val paused: Boolean = false,
 )
 
 /** What the user can do with the camera; the screens only call these. */
@@ -65,11 +70,15 @@ class CameraShareUi(
     val preview: @Composable (Modifier) -> Unit,
 )
 
-/** The screens' state from the engine's report of the own camera and the chosen camera. */
+/**
+ * The screens' state from the engine's report of the own camera, the chosen camera and whether
+ * the camera delivers [pictures].
+ */
 fun cameraShareUiState(
     camera: OwnCamera,
     facing: CameraFacing,
     facings: Set<CameraFacing>,
+    pictures: Boolean,
     notice: CameraProblem?,
 ): CameraShareUiState {
     val canSwitch = facings.size > 1
@@ -84,7 +93,7 @@ fun cameraShareUiState(
             notice = notice,
         )
         OwnCameraState.SHARING -> CameraShareUiState(
-            sharing = CameraSharingState(camera.viewers.toInt(), facing, canSwitch),
+            sharing = CameraSharingState(camera.viewers.toInt(), facing, canSwitch, paused = camera.paused || !pictures),
             notice = notice,
         )
         OwnCameraState.OFF -> CameraShareUiState(notice = notice)

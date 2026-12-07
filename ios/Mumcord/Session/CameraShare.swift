@@ -19,6 +19,8 @@ final class CameraShare {
     private(set) var facing = CameraFacing.front
     /// The camera while the engine has it open (also while paused), for the preview.
     private(set) var source: CameraSource?
+    /// The camera delivers pictures (since its last start); false while it is closed or paused.
+    private(set) var pictures = false
 
     @ObservationIgnored private let store: SessionStore
     @ObservationIgnored private let newSource: (@escaping (CameraTrouble) -> Void) -> CameraSource
@@ -118,7 +120,10 @@ final class CameraShare {
         let wanted = engineWants && !closing && (opening || session != .off)
         if wanted && onScreen && visible {
             let camera = source ?? newSource { [weak self] trouble in self?.trouble(trouble) }
-            if source == nil { source = camera }
+            if source == nil {
+                camera.onPictures = { [weak self] delivering in self?.pictures = delivering }
+                source = camera
+            }
             if running != facing {
                 running = facing
                 camera.start(facing)
@@ -136,6 +141,7 @@ final class CameraShare {
             tellPaused(true)
         } else {
             source = nil
+            pictures = false
             toldPaused = nil
         }
     }

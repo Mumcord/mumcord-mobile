@@ -598,6 +598,8 @@
 "camera_share_cancel" = "Avbryt";
 "camera_stop" = "Stoppa";
 "camera_stop_sharing" = "Stop camera";
+"camera_own_live" = "Your camera, live";
+"camera_own_paused" = "Your camera, paused";
 "camera_stopped" = "Camera stopped.";
 "camera_notice_dismiss" = "Avfärda";
 "camera_problem_not_connected" = "Du är inte ansluten till servern.";

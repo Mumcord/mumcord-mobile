@@ -50,6 +50,10 @@ class CameraShare(
     @OptIn(ExperimentalCoroutinesApi::class)
     val facings: Flow<Set<CameraFacing>> = sourceState.flatMapLatest { it?.facings ?: flowOf(emptySet()) }
 
+    /** The camera delivers pictures (since its last start); false while it is closed or paused. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val pictures: Flow<Boolean> = sourceState.flatMapLatest { it?.pictures ?: flowOf(false) }
+
     init {
         scope.launch {
             combine(engineWants, onScreen, facingState) { wanted, shown, facing -> Triple(wanted, shown, facing) }

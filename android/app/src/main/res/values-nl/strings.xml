@@ -681,6 +681,8 @@
     </plurals>
     <string name="camera_stop">Stoppen</string>
     <string name="camera_stop_sharing">Stop camera</string>
+    <string name="camera_own_live">Your camera, live</string>
+    <string name="camera_own_paused">Your camera, paused</string>
     <string name="camera_stopped">Camera stopped.</string>
     <string name="camera_notice_dismiss">Sluiten</string>
     <string name="camera_problem_not_connected">Je bent niet verbonden met de server.</string>

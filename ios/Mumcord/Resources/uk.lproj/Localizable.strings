@@ -598,6 +598,8 @@
 "camera_share_cancel" = "Скасувати";
 "camera_stop" = "Зупинити";
 "camera_stop_sharing" = "Stop camera";
+"camera_own_live" = "Your camera, live";
+"camera_own_paused" = "Your camera, paused";
 "camera_stopped" = "Camera stopped.";
 "camera_notice_dismiss" = "Закрити";
 "camera_problem_not_connected" = "Ти не підключений(-а) до сервера.";

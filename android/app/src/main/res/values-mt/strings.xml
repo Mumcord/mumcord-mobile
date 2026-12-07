@@ -756,6 +756,8 @@
     </plurals>
     <string name="camera_stop">Waqqaf</string>
     <string name="camera_stop_sharing">Stop camera</string>
+    <string name="camera_own_live">Your camera, live</string>
+    <string name="camera_own_paused">Your camera, paused</string>
     <string name="camera_stopped">Camera stopped.</string>
     <string name="camera_notice_dismiss">Neħħi</string>
     <string name="camera_problem_not_connected">M\'intix konness mas-server.</string>

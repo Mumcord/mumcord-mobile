@@ -52,6 +52,7 @@ import app.mumcord.mobile.design.components.MumcordTalkButton
 import app.mumcord.mobile.design.components.MumcordVoiceAction
 import app.mumcord.mobile.ui.camerashare.CameraBar
 import app.mumcord.mobile.ui.camerashare.CameraShareUi
+import app.mumcord.mobile.ui.camerashare.OwnCameraTile
 import app.mumcord.mobile.ui.camerashare.cameraButtonLabel
 import app.mumcord.mobile.design.components.MumcordVoiceTile
 import app.mumcord.mobile.design.icons.MumcordIcons
@@ -135,7 +136,10 @@ fun VoiceScreen(
             VoiceTiles(voice.tileRows, Modifier.weight(1f))
             ConnectedBanners(state, actions::dismissDenied, onMicrophone)
             voice.whisper?.let { WhisperBar(it, actions::setWhisperHeld, actions::closeWhisper) }
-            camera?.let { CameraBar(it.state, it.actions) }
+            camera?.let { ui ->
+                ui.state.sharing?.let { OwnCameraTile(it, ui.preview) }
+                CameraBar(ui.state, ui.actions)
+            }
             VoiceActions(voice, actions, onLeave, onMicrophone, camera)
             MumcordSegmentedPill(
                 options = TALK_MODES.map { talkModeText(it) },

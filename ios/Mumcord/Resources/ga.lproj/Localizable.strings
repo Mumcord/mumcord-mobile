@@ -598,6 +598,8 @@
 "camera_share_cancel" = "Cealaigh";
 "camera_stop" = "Stop";
 "camera_stop_sharing" = "Stop camera";
+"camera_own_live" = "Your camera, live";
+"camera_own_paused" = "Your camera, paused";
 "camera_stopped" = "Camera stopped.";
 "camera_notice_dismiss" = "Cuir ar leataobh";
 "camera_problem_not_connected" = "Níl tú ceangailte leis an bhfreastalaí.";

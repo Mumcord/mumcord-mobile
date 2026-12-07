@@ -27,6 +27,11 @@ protocol CameraSource: AnyObject {
     /// The cameras this phone has.
     var facings: Set<CameraFacing> { get }
 
+    /// Told on the main thread whether the camera delivers pictures: true with its first picture
+    /// after `start`, false at `stop`. Until then the own picture shows the camera as paused
+    /// (FR-5.77).
+    var onPictures: ((Bool) -> Void)? { get set }
+
     /// Starts the camera facing `facing`, or switches to it while it runs; its pictures go to
     /// the engine. Without that camera the other one is used.
     func start(_ facing: CameraFacing)
