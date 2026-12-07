@@ -115,7 +115,7 @@ final class ConnectedLayoutTests: XCTestCase {
             .day(ChatDay(year: 2026, month: 5, day: 4)),
             .message(MessageRow(message: chatMessage(id: "1", chat: lobby, senderName: "Anna"), showHeader: true)),
             .message(MessageRow(message: chatMessage(id: "2", chat: lobby, senderName: "Ben"), showHeader: true)),
-            .hint(UnsupportedHint(id: 1, personName: "Jonas", kind: .fileTransfer)),
+            .hint(UnsupportedHint(id: 1, personName: "Jonas", kind: .watchTogether)),
             .message(MessageRow(message: chatMessage(id: "3", chat: lobby, senderName: "Mira"), showHeader: true)),
         ]
         XCTAssertEqual(stripMessages(rows).map(\.id), ["2", "3"])

@@ -54,6 +54,16 @@ protocol EngineClient: AnyObject, Sendable {
     func sendMessage(chat: ChatId, text: String, replyTo: ReplyQuote?) async throws -> ChatMessage
     func sendImage(chat: ChatId, bytes: Data, mime: String) async throws -> ChatMessage
     func sendGifFavourite(chat: ChatId, url: String) async throws -> ChatMessage
+    /// File sharing in channels (FR-5.110 … FR-5.114); see the bridge's `files` module.
+    func fileSharingUnavailable() throws -> FileSharingUnavailable?
+    func fileCopyTarget(name: String) throws -> String
+    func fileChipAdd(path: String) throws -> FileChip
+    func fileChipRemove(chipId: UInt64)
+    func sendFiles(chat: ChatId, chipIds: [UInt64]) async throws -> [ChatMessage]
+    func fileStopSharing(shareId: String)
+    func downloadFile(shareId: String) async throws
+    func cancelFileDownload(shareId: String) throws
+    func downloadedFilePath(shareId: String) throws -> String
     func editMessage(chat: ChatId, messageId: String, text: String) async throws -> ChatMessage
     func deleteMessage(chat: ChatId, messageId: String) async throws -> ChatMessage
     func retryMessageChange(chat: ChatId, messageId: String) async throws -> ChatMessage

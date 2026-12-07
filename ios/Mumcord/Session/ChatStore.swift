@@ -26,6 +26,7 @@ final class ChatStore: @unchecked Sendable {
     private var incomingObservers: [UUID: AsyncStream<ChatMessage>.Continuation] = [:]
     private var changedObservers: [UUID: AsyncStream<ChatMessage>.Continuation] = [:]
     private var notificationObservers: [UUID: AsyncStream<ChatNotification>.Continuation] = [:]
+    private var fileObservers: [UUID: AsyncStream<FileChange>.Continuation] = [:]
     private let conversationList = Observed<[Conversation]>([])
     private let requestList = Observed(noRequests)
     private let blockedList = Observed<[BlockedPerson]>([])
@@ -70,6 +71,10 @@ final class ChatStore: @unchecked Sendable {
                     self?.blockedList.set(people)
                 case .chatUnreadChanged(let chat, let count):
                     self?.changeUnread { $0.withUnread(chat, Int(count)) }
+                case .fileCardChanged(let card):
+                    self?.publish(.card(card))
+                case .fileChipChanged(let chip):
+                    self?.publish(.chip(chip))
                 default:
                     break
                 }
@@ -183,8 +188,20 @@ final class ChatStore: @unchecked Sendable {
         }
     }
 
+    /// File cards and chosen files as they change (FR-5.112 … FR-5.114).
+    func fileChanges() -> AsyncStream<FileChange> {
+        let id = UUID()
+        return AsyncStream(bufferingPolicy: .bufferingNewest(Self.incomingBuffer)) { continuation in
+            lock.lock()
+            fileObservers[id] = continuation
+            lock.unlock()
+            continuation.onTermination = { [weak self] _ in self?.removeObserver(id) }
+        }
+    }
+
     private func removeObserver(_ id: UUID) {
         lock.lock()
+        fileObservers[id] = nil
         unreadObservers[id] = nil
         incomingObservers[id] = nil
         changedObservers[id] = nil
@@ -220,6 +237,14 @@ final class ChatStore: @unchecked Sendable {
         }
     }
 
+    private func publish(_ change: FileChange) {
+        lock.lock()
+        defer { lock.unlock() }
+        for observer in fileObservers.values {
+            observer.yield(change)
+        }
+    }
+
     private func publish(_ notification: ChatNotification) {
         lock.lock()
         defer { lock.unlock() }
@@ -250,6 +275,48 @@ final class ChatStore: @unchecked Sendable {
     private func sent(to chat: ChatId, _ outcome: Outcome<ChatMessage>) -> Outcome<ChatMessage> {
         if case .ok = outcome, !chat.isChannel { refreshConversations() }
         return outcome
+    }
+
+    // MARK: Files
+
+    /// Why files cannot be shared on this server right now; nil when they can.
+    func fileSharingUnavailable() async -> FileSharingUnavailable? {
+        await session.call("file sharing") { try $0.fileSharingUnavailable() }.value ?? nil
+    }
+
+    /// Where the app's copy of a chosen file goes before it becomes a chip.
+    func fileCopyTarget(_ name: String) async -> String? {
+        await session.call("file copy target") { try $0.fileCopyTarget(name: name) }.value
+    }
+
+    func addFileChip(_ path: String) async -> Outcome<FileChip> {
+        await session.call("add file") { try $0.fileChipAdd(path: path) }
+    }
+
+    func removeFileChip(_ chipId: UInt64) async {
+        _ = await session.call("remove file") { $0.fileChipRemove(chipId: chipId) }
+    }
+
+    /// Shares the chips in `chat`, one offer message per file.
+    func sendFiles(_ chat: ChatId, chipIds: [UInt64]) async -> Outcome<[ChatMessage]> {
+        await session.call("send files") { try await $0.sendFiles(chat: chat, chipIds: chipIds) }
+    }
+
+    func stopSharing(_ shareId: String) async {
+        _ = await session.call("stop sharing") { $0.fileStopSharing(shareId: shareId) }
+    }
+
+    func downloadFile(_ shareId: String) async -> Outcome<Void> {
+        await session.call("download file") { try await $0.downloadFile(shareId: shareId) }
+    }
+
+    func cancelDownload(_ shareId: String) async {
+        _ = await session.call("cancel download") { try $0.cancelFileDownload(shareId: shareId) }
+    }
+
+    /// Where a downloaded and checked file is, or nil when it is gone.
+    func downloadedFile(_ shareId: String) async -> String? {
+        await session.call("downloaded file") { try $0.downloadedFilePath(shareId: shareId) }.value
     }
 
     /// Replaces the text of an own message; the result is the message as it is now.
@@ -456,6 +523,12 @@ final class Observed<Value>: @unchecked Sendable {
         observers[id] = nil
         lock.unlock()
     }
+}
+
+/// A change of file sharing, from the engine.
+enum FileChange: Sendable {
+    case card(FileCard)
+    case chip(FileChip)
 }
 
 extension ChatId {

@@ -589,7 +589,7 @@ final class ChatControllerTests: XCTestCase {
 
         controller.openImageSources()
         XCTAssertEqual(controller.local.sheet, .imageSource)
-        XCTAssertEqual(try ui(chat).sheet, .imageSource)
+        await assertEventually { (try? self.ui(chat).sheet) == .imageSource(files: true, filesUnavailable: nil, onMobileData: false) }
 
         let picture = Data([1, 2, 3])
         controller.sendImage(bytes: picture, mime: "image/png")

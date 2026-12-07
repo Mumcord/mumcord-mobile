@@ -5,7 +5,7 @@ import MumcordBridge
 import Observation
 
 /// What the user does in one chat: reading back, writing, replying, editing and deleting own
-/// messages, sending pictures and GIFs.
+/// messages, sending pictures and GIFs, and sharing and downloading files in channels.
 /// It is told which chat to show (`open`) and whether its screen is the one the user looks at
 /// (`setShown`, `setResumed`), so the same controller serves the channel chat and a private
 /// conversation.
@@ -38,17 +38,47 @@ final class ChatController {
     @ObservationIgnored private var pageTask: Task<Void, Never>?
     @ObservationIgnored private var mentionTask: Task<Void, Never>?
     @ObservationIgnored private var nextPendingId: Int64 = 1
+    @ObservationIgnored private var nextFileKey: Int64 = 1
+    @ObservationIgnored private let copier: FileCopier
+    /// The background time asked for each running download, given back when it ends.
+    @ObservationIgnored private var finishing: [String: BackgroundFinish] = [:]
+    @ObservationIgnored private let backgroundFinish: @MainActor () -> BackgroundFinish?
 
     init(
         chats: ChatStore,
         keepDraft: Bool = true,
         now: @escaping () -> Int64 = { Int64(Date().timeIntervalSince1970 * 1000) },
-        editWindowMs: @escaping () -> Int64? = { nil }
+        editWindowMs: @escaping () -> Int64? = { nil },
+        network: NetworkMonitor? = nil,
+        copier: @escaping FileCopier = systemFileCopier,
+        backgroundFinish: @escaping @MainActor () -> BackgroundFinish? = { BackgroundFinish.begin() }
     ) {
+        self.backgroundFinish = backgroundFinish
         self.chats = chats
         self.keepDraft = keepDraft
         self.now = now
         self.editWindowMs = editWindowMs
+        self.copier = copier
+        let fileChanges = chats.fileChanges()
+        Task { [weak self] in
+            for await change in fileChanges {
+                guard let self else { return }
+                switch change {
+                case .card(let card):
+                    self.local = self.local.fileCardChanged(card)
+                    if !card.downloading, card.state != .checking { self.finishing.removeValue(forKey: card.shareId)?.end() }
+                case .chip(let chip): self.local = self.local.fileChipChanged(chip)
+                }
+            }
+        }
+        if let statuses = network?.statuses() {
+            Task { [weak self] in
+                for await status in statuses {
+                    guard let self else { return }
+                    if self.local.onMobileData != status.metered { self.local.onMobileData = status.metered }
+                }
+            }
+        }
         let incoming = chats.incoming()
         Task { [weak self] in
             for await message in incoming {
@@ -93,6 +123,13 @@ final class ChatController {
         next.draft = keep ? before.draft : ""
         next.cursor = keep ? before.cursor : 0
         next.visible = local.visible
+        next.onMobileData = local.onMobileData
+        // The chosen files belong to their channel: leaving it drops them and their copies.
+        if before.chat == chat {
+            next.attached = before.attached
+        } else {
+            dropChips(before.attached)
+        }
         local = next
         syncOpenChat()
         guard let chat else { return }
@@ -227,7 +264,14 @@ final class ChatController {
             save()
             return
         }
-        guard local.chat != nil, canSend(local.draft, limits: local.limits) else { return }
+        guard let chat = local.chat else { return }
+        let files = local.filesReady && chat.isChannel ? local.attached.filter(\.ready).compactMap(\.chipId) : []
+        let textGoes = canSend(local.draft, limits: local.limits)
+        let blank = local.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        // Text that is too long holds the files back too, so both go together or not at all.
+        if !textGoes && (files.isEmpty || !blank) { return }
+        if !files.isEmpty { sendFiles(chat, chipIds: files) }
+        guard textGoes else { return }
         mentionTask?.cancel()
         let text = local.draft.trimmingCharacters(in: .whitespacesAndNewlines)
         let reply = local.reply?.quote
@@ -426,6 +470,145 @@ final class ChatController {
 
     func openImageSources() {
         local.sheet = .imageSource
+        local.filesUnavailable = nil
+        guard let chat = local.chat, chat.isChannel else { return }
+        Task { [weak self, chats] in
+            let unavailable = await chats.fileSharingUnavailable()
+            guard let self, self.local.chat == chat else { return }
+            self.local.filesUnavailable = unavailable
+        }
+    }
+
+    // MARK: Files
+
+    /// Files the user chose in a picker: each is copied into the app and becomes a chip of the
+    /// message field. More than `maxAttachedFiles` are refused; one over 2 GB is refused at once.
+    func filesPicked(_ files: [PickedFile]) {
+        guard !files.isEmpty, let chat = local.chat, chat.isChannel else { return }
+        let firstKey = nextFileKey
+        nextFileKey += Int64(files.count)
+        var current = local
+        current.sheet = nil
+        let (next, toCopy, tooMany) = current.filesPicked(files, firstKey: firstKey)
+        local = next
+        if tooMany { local.notice = .tooManyFiles }
+        for (key, file) in toCopy {
+            Task { [weak self] in await self?.attach(key, file) }
+        }
+    }
+
+    private func attach(_ key: Int64, _ file: PickedFile) async {
+        var chip: FileChip?
+        if let target = await chats.fileCopyTarget(file.name), await copier(file.source, target) {
+            chip = await chats.addFileChip(target).value
+        }
+        guard local.attached.contains(where: { $0.key == key }) else {
+            // The user took it out while it was copied: its copy goes with the chip.
+            if let chip { await chats.removeFileChip(chip.id) }
+            return
+        }
+        local = local.fileAttached(key, chip: chip)
+    }
+
+    /// Takes a chosen file out of the message field; the app's copy of it is deleted.
+    func removeAttached(_ key: Int64) {
+        guard let file = local.attached.first(where: { $0.key == key }) else { return }
+        local.attached.removeAll { $0.key == key }
+        dropChips([file])
+    }
+
+    private func dropChips(_ files: [AttachedFile]) {
+        let ids = files.compactMap(\.chipId)
+        if ids.isEmpty { return }
+        Task { [chats] in
+            for id in ids { await chats.removeFileChip(id) }
+        }
+    }
+
+    private func sendFiles(_ chat: ChatId, chipIds: [UInt64]) {
+        Task { [weak self, chats] in
+            let result = await chats.sendFiles(chat, chipIds: chipIds)
+            guard let self else { return }
+            switch result {
+            case .ok(let posted):
+                guard self.local.chat == chat else { return }
+                var next = self.local
+                next.messages = merge(next.messages, posted)
+                // A chip that was posted leaves the field even if its event comes later.
+                next.attached.removeAll { file in file.chipId.map(chipIds.contains) == true }
+                next.scrollToken += 1
+                self.local = next
+            case .failed:
+                self.local.notice = .filesNotSent
+            }
+        }
+    }
+
+    /// "Download" on a card: first the confirmation with name, size, sender and checksum.
+    func askDownload(_ shareId: String) {
+        if local.messages.card(shareId)?.canDownload == true { local.downloadAsk = shareId }
+    }
+
+    func cancelDownloadAsk() {
+        local.downloadAsk = nil
+    }
+
+    /// The user confirmed the download; nothing of the file was loaded before this.
+    func confirmDownload() {
+        guard let shareId = local.downloadAsk else { return }
+        local.downloadAsk = nil
+        finishing.removeValue(forKey: shareId)?.end()
+        finishing[shareId] = backgroundFinish()
+        Task { [weak self, chats] in
+            guard case .failed = await chats.downloadFile(shareId), let self else { return }
+            self.finishing.removeValue(forKey: shareId)?.end()
+            self.local.notice = .downloadNotStarted
+        }
+    }
+
+    /// "Cancel" of a waiting or running download.
+    func cancelDownload(_ shareId: String) {
+        Task { [chats] in await chats.cancelDownload(shareId) }
+    }
+
+    /// "Stop sharing" on an own card: nobody can download the file any more.
+    func stopSharing(_ shareId: String) {
+        Task { [chats] in await chats.stopSharing(shareId) }
+    }
+
+    /// "Open" or "Save" on a downloaded and checked file. A program or script is opened only
+    /// after the warning once more (`confirmOpen`).
+    func handOver(_ card: FileCard, _ kind: FileRequestKind) {
+        if kind == .open && card.risky {
+            local.openAsk = card.shareId
+            return
+        }
+        request(card, kind)
+    }
+
+    /// "Open anyway" after the warning.
+    func confirmOpen() {
+        guard let card = local.openAsk.flatMap({ local.messages.card($0) }) else { return }
+        local.openAsk = nil
+        request(card, .open)
+    }
+
+    private func request(_ card: FileCard, _ kind: FileRequestKind) {
+        Task { [weak self, chats] in
+            let path = await chats.downloadedFile(card.shareId)
+            guard let self else { return }
+            if let path, FileManager.default.fileExists(atPath: path) {
+                self.local.fileRequest = FileRequest(kind: kind, path: path, name: card.name)
+            } else {
+                self.local.notice = .fileGone
+            }
+        }
+    }
+
+    /// The file went to the system; `notice` says how it ended, when there is something to say.
+    func fileRequestDone(_ notice: ChatNotice? = nil) {
+        local.fileRequest = nil
+        if let notice { local.notice = notice }
     }
 
     func openGifs() {
@@ -506,6 +689,8 @@ final class ChatController {
         local.sheet = nil
         local.linkWarning = nil
         local.actions = nil
+        local.downloadAsk = nil
+        local.openAsk = nil
         if !local.deleting { local.deleteAsk = nil }
     }
 }

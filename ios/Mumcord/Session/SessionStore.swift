@@ -84,7 +84,7 @@ final class SessionStore: @unchecked Sendable {
                 case .inputLevelChanged(let percent):
                     self?.publishInputLevel(Int(percent))
                 case .chatMessageReceived, .chatMessageChanged, .chatUnreadChanged, .chatNotification,
-                     .messageRequestsChanged, .blockedPeopleChanged:
+                     .messageRequestsChanged, .blockedPeopleChanged, .fileCardChanged, .fileChipChanged:
                     chatQueue.yield(event)
                 default:
                     self?.receive(event)

@@ -38,6 +38,14 @@ import UIKit
 ///         chat-message-actions with chat-changes: the actions of Lea's edited message are open
 ///         chat-editing     with chat-changes: Lea's edited message is being edited
 ///         chat-delete      with chat-changes: the question before Lea's message is deleted
+///         chat-files       with chat: the Lobby chat has file cards (`FilesMockup.cards`)
+///         chat-file-states with chat: the Lobby chat has an own share, a failed download, an
+///                          offline sender and a card that cannot be downloaded
+///         chat-file-confirm with chat-files: the confirmation before Anna's file is downloaded
+///         chat-file-risky  with chat-files: the warning before a program is downloaded
+///         chat-attach      with chat: the attach menu is open
+///         files-unavailable the server's relay does not allow files
+///         chat-file-chips  with chat: three chosen files are in the message field
 ///         chat-changes-live with chat: a second after the Chat tab shows Anna's first message,
 ///                          Anna edits it; two seconds later she deletes it
 ///         tablet-chat      the Lobby chat of the tablet mockup `21-tablet-channels-chat`
@@ -240,6 +248,9 @@ struct AppDebugLaunch {
             }
             if options.contains("chat") {
                 var messages = options.contains("chat-changes") ? ChatMockup.changes() : ChatMockup.messages()
+                if options.contains("chat-files") { messages = FilesMockup.cards() }
+                if options.contains("chat-file-risky") { messages.append(FilesMockup.risky()) }
+                if options.contains("chat-file-states") { messages = FilesMockup.states() }
                 if options.contains("chat-misleading") {
                     var run = span("nordlicht.example")
                     run.link = ChatMockup.misleadingLink
@@ -281,6 +292,9 @@ struct AppDebugLaunch {
                 transfer.importFailure = .SecureStorageUnavailable(detail: "locked")
             }
             engine.transfer = transfer
+            if options.contains("files-unavailable") {
+                engine.files.unavailable = .relayNoFiles
+            }
             if options.contains("moderation-refused") {
                 engine.moderationFailure = .PermissionDenied(detail: Mockup.refusal)
             }
@@ -577,7 +591,7 @@ extension AppDebugLaunch {
             IdentitiesPreset.apply(identitiesPreset, to: model.identities)
         }
         if options.contains("chat") {
-            presetChat(model, store)
+            presetChat(model, store, engine)
         }
         if options.contains("activity-live") {
             reportLiveActivity(model, engine)
@@ -659,12 +673,12 @@ extension AppDebugLaunch {
     /// Puts the Chat tab into the state the options name once its messages are there, through
     /// the same calls the screen makes, so screenshot tests reach states that need no typing.
     @MainActor
-    private func presetChat(_ model: AppModel, _ store: SessionStore) {
+    private func presetChat(_ model: AppModel, _ store: SessionStore, _ engine: Observed<FakeEngine?>) {
         let options = options
         Task { @MainActor in
             _ = await store.first { $0.showsServer }
             // Nothing in the engine reports hints yet; the mockup shows one.
-            store.showHint(UnsupportedHint(id: 1, personName: "Jonas", kind: .fileTransfer))
+            store.showHint(UnsupportedHint(id: 1, personName: "Jonas", kind: .watchTogether))
             // The sheets cover the tab bar, so they wait until the test has opened the Chat tab.
             while model.chat.local.messages.isEmpty || model.connectedLocal.tab != .chat {
                 try? await Task.sleep(nanoseconds: 50_000_000)
@@ -691,6 +705,25 @@ extension AppDebugLaunch {
             }
             if options.contains("chat-gifs") {
                 chat.openGifs()
+            }
+            if options.contains("chat-file-confirm") {
+                chat.askDownload("a")
+            }
+            if options.contains("chat-file-risky") {
+                chat.askDownload("r")
+            }
+            if options.contains("chat-attach") {
+                chat.openImageSources()
+            }
+            if options.contains("chat-file-chips") {
+                chat.filesPicked(FilesMockup.picked())
+                // The second file is still being checked, as a large video would be.
+                while chat.local.attached.compactMap(\.chipId).count < 2 {
+                    try? await Task.sleep(nanoseconds: 50_000_000)
+                }
+                if let checking = chat.local.attached.last, let id = checking.chipId {
+                    engine.value?.emit(.fileChipChanged(chip: FileChip(id: id, name: checking.name, size: 950_000_000, state: .checking(done: 400, total: 1000))))
+                }
             }
             // "Edit" is offered once the server's rules are known.
             while chat.local.limits == nil {

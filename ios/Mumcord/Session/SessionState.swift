@@ -156,7 +156,6 @@ struct DeniedAction: Equatable {
 }
 
 enum UnsupportedKind: Equatable {
-    case fileTransfer
     case watchTogether
     case pluginContent
 }

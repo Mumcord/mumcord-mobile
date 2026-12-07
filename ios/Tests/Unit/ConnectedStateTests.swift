@@ -221,7 +221,7 @@ final class ConnectedStateTests: XCTestCase {
     }
 
     func testHintsOfTheSessionReachTheScreen() throws {
-        let hint = UnsupportedHint(id: 1, personName: "Jonas", kind: .fileTransfer)
+        let hint = UnsupportedHint(id: 1, personName: "Jonas", kind: .watchTogether)
         XCTAssertEqual(try connectedState(session.withHint(hint)).hints, [hint])
     }
 

@@ -56,6 +56,12 @@ enum ChatNotice: Equatable {
     case imageUnreadable
     case changeFailed
     case deleteFailed
+    case tooManyFiles
+    case filesNotSent
+    case downloadNotStarted
+    case fileGone
+    case fileSaved
+    case fileNotSaved
 }
 
 /// The own message whose text is in the message field for editing.
@@ -138,6 +144,17 @@ struct ChatLocal: Equatable {
     /// The deletion is on its way to the engine.
     var deleting = false
     var announcement: ChatAnnouncement?
+    /// The files chosen for the next message (FR-5.114).
+    var attached: [AttachedFile] = []
+    /// Why files cannot be shared here, asked when the attach menu opens.
+    var filesUnavailable: FileSharingUnavailable?
+    /// The card whose download waits for the confirmation.
+    var downloadAsk: String?
+    /// The downloaded program or script that waits for the warning before it opens.
+    var openAsk: String?
+    /// A downloaded file on its way to the system's viewer or save dialog.
+    var fileRequest: FileRequest?
+    var onMobileData = false
 }
 
 extension ChatLocal {
@@ -278,7 +295,7 @@ func editAction(_ message: ChatMessage, nowMs: Int64, windowMs: Int64?) -> EditA
 }
 
 /// `older` followed by `newer`, every id once; the first occurrence wins.
-private func merge(_ older: [ChatMessage], _ newer: [ChatMessage]) -> [ChatMessage] {
+func merge(_ older: [ChatMessage], _ newer: [ChatMessage]) -> [ChatMessage] {
     var seen = Set<String>()
     return (older + newer).filter { seen.insert($0.id).inserted }
 }
@@ -488,7 +505,13 @@ func canSave(_ text: String, limits: ChatLimits?) -> Bool {
 /// The sheet over the chat. At most one at a time.
 enum ChatSheet: Equatable {
     case gifs([GifFavourite])
-    case imageSource
+    /// What can be attached: pictures, and in a channel files (`files`); `filesUnavailable`
+    /// says why they cannot be shared here.
+    case imageSource(files: Bool, filesUnavailable: FileSharingUnavailable?, onMobileData: Bool)
+    /// The confirmation before a download (FR-5.112).
+    case downloadFile(FileCard, onMobileData: Bool)
+    /// The warning once more before a downloaded program or script opens.
+    case openRiskyFile(FileCard)
     case linkWarning(SafeLink)
     /// What can be done with the message: reply, and for an own one edit and delete.
     case messageActions(ChatMessage, edit: EditAction)
@@ -533,6 +556,9 @@ struct ChatUiState: Equatable {
     let viewer: ChatImageSource?
     let urlToOpen: String?
     let notice: ChatNotice?
+    let attached: [AttachedFile]
+    let fileRequest: FileRequest?
+    let onMobileData: Bool
     /// Set for a private conversation, nil for a channel's chat.
     var peer: ChatPeer?
 
@@ -612,13 +638,23 @@ private func chatUiState(
         sheet = .deleteMessage(deleteAsk, busy: local.deleting)
     } else if let actionsOf {
         sheet = .messageActions(actionsOf.0, edit: actionsOf.1)
+    } else if let card = local.downloadAsk.flatMap({ local.messages.card($0) }) {
+        sheet = .downloadFile(card, onMobileData: local.onMobileData)
+    } else if let card = local.openAsk.flatMap({ local.messages.card($0) }) {
+        sheet = .openRiskyFile(card)
     } else {
         switch local.sheet {
         case .gifs: sheet = .gifs(local.gifs)
-        case .imageSource: sheet = .imageSource
+        case .imageSource:
+            sheet = .imageSource(files: chat.isChannel, filesUnavailable: local.filesUnavailable, onMobileData: local.onMobileData)
         case nil: sheet = nil
         }
     }
+    let textSendable = canSend(local.draft, limits: local.limits)
+    // Ready files can go without text; text that is too long holds them back.
+    let sendable = local.filesReady
+        ? local.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || textSendable
+        : textSendable
     return ChatUiState(
         chat: chat,
         title: title,
@@ -640,7 +676,7 @@ private func chatUiState(
         draft: local.draft,
         charactersLeft: charactersLeft(local.draft, limits: local.limits),
         canSend: local.edit.map { !$0.saving && canSave(local.draft, limits: local.limits) }
-            ?? canSend(local.draft, limits: local.limits),
+            ?? sendable,
         reply: local.reply,
         edit: local.edit,
         announcement: local.announcement,
@@ -651,6 +687,9 @@ private func chatUiState(
         viewer: local.viewer,
         urlToOpen: local.urlToOpen,
         notice: local.notice,
+        attached: local.attached,
+        fileRequest: local.fileRequest,
+        onMobileData: local.onMobileData,
         peer: peer
     )
 }

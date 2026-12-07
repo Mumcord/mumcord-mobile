@@ -141,6 +141,8 @@ final class FakeEngine: EngineClient, @unchecked Sendable {
     let profileThemes = FakeProfileThemes()
     /// The server info and the connection figures (FR-5.134).
     let serverInfoPart = FakeServerInfo()
+    /// The shared files and downloads (`FakeEngine+Files.swift`).
+    let files = FakeFiles()
 
     init(
         listener: EngineListener,
@@ -936,6 +938,24 @@ final class FakeEngine: EngineClient, @unchecked Sendable {
             _chatImages[Self.imageKey(messageId: message.id, imageId: imageId)] =
                 ImageData(bytes: bytes, mime: mime, width: 1, height: 1, animated: false)
             return message
+        }
+    }
+
+    /// One offer message per chip, as the engine posts them; each chip reports itself sent.
+    func sendFiles(chat: ChatId, chipIds: [UInt64]) async throws -> [ChatMessage] {
+        if let failure = sendFailure { throw failure }
+        let sent = files.take(chipIds)
+        for (id, name) in sent {
+            emit(.fileChipChanged(chip: FileChip(id: id, name: name, size: 1000, state: .sent)))
+        }
+        return locked {
+            sent.map { id, name in
+                var message = appendOwn(chat, messageContent("shared a file"))
+                message.file = fileCard(shareId: "share-\(id)", name: name, size: 1000, senderName: message.senderName, own: true)
+                _messages[chat]?.removeLast()
+                _messages[chat, default: []].append(message)
+                return message
+            }
         }
     }
 

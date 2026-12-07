@@ -38,7 +38,7 @@ final class ChatFlowUITests: XCTestCase {
         expectAppears(message(app, "Sure, give me five minutes."))
         // A picture is part of its message for a screen reader.
         expectAppears(message(app, "Always. Here is the map we picked:, Image"))
-        expectAppears(app.row("chat-hint", containing: "Jonas shared a file"))
+        expectAppears(app.row("chat-hint", containing: "Jonas started watch together"))
         expectAppears(app.element("Today"))
         // The header has neither a search nor an info button.
         XCTAssertFalse(app.element("Search").exists)
@@ -64,10 +64,22 @@ final class ChatFlowUITests: XCTestCase {
     /// its row.
     private func more(_ app: XCUIApplication, of text: String) -> XCUIElement {
         let row = message(app, text)
-        expectAppears(row)
+        revealBelowTheHeader(row, in: app)
         let buttons = app.buttons.matching(identifier: "Message actions").allElementsBoundByIndex
         let match = buttons.first { abs($0.frame.midY - row.frame.minY) < 30 }
         return match ?? app.buttons["Message actions"].firstMatch
+    }
+
+    /// The chat opens at its newest message, so an older one can lie under the see-through
+    /// header, where XCUITest still calls it hittable but a tap reaches the header instead.
+    private func revealBelowTheHeader(_ element: XCUIElement, in app: XCUIApplication) {
+        expectAppears(element)
+        var swipes = 0
+        while element.frame.minY < app.frame.height * 0.25 && swipes < 4 {
+            app.swipeDown()
+            swipes += 1
+            awaitScrollEnd(of: element)
+        }
     }
 
     func testTheActionsOfAMessageStartAReplyWhichCanBeGivenUp() {
@@ -258,5 +270,28 @@ final class ChatFlowUITests: XCTestCase {
         expectAppears(app.row("channel-row", containing: "Lobby"))
         expectAppears(app.element("Chat"))
         XCTAssertFalse(app.element("Chat, 2 unread messages").exists)
+    }
+
+    // MARK: Files (FR-5.110 … FR-5.114)
+
+    func testADownloadStartsOnlyAfterTheConfirmationWhichCanBeGivenUp() {
+        let app = openChat("chat,chat-files")
+        revealBelowTheHeader(app.element("file-download"), in: app)
+        tapWhenReady(app.element("file-download"))
+        // The confirmation names the file, its size, the sender and the full checksum.
+        expectAppears(app.element("file-confirm-download"))
+        expectAppears(app.element(containing: "3f9a2b7c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c5dc21e"))
+        tapWhenReady(app.element("Cancel"))
+        expectGone(app.element("file-confirm-download"))
+        tapWhenReady(app.element("file-download"))
+        tapWhenReady(app.element("file-confirm-download"))
+        expectGone(app.element("file-confirm-download"))
+    }
+
+    func testTheAttachMenuOffersFilesInAChannelAndSaysWhyNot() {
+        let app = openChat("chat,files-unavailable")
+        tapWhenReady(app.element("chat-add-image"))
+        expectAppears(app.element("attach-file"))
+        expectAppears(app.row("attach-files-note", containing: "allow file sharing"))
     }
 }

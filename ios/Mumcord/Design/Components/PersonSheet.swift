@@ -85,7 +85,7 @@ struct MumcordSliderRow: View {
     }
 }
 
-/// A calm, informative line for something the app cannot show, such as "Jonas shared a file ·
+/// A calm, informative line for something the app cannot show, such as "Jonas started watch together ·
 /// available in the desktop app". It is not a control.
 struct MumcordHintLine: View {
     let text: String

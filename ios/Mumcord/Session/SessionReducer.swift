@@ -107,7 +107,7 @@ extension SessionState {
         // Messages, their changes and unread counts go to `ChatStore` and never reach this
         // state. The rest belongs to the Messages tab.
         case .chatMessageReceived, .chatMessageChanged, .chatUnreadChanged, .chatNotification,
-             .messageRequestsChanged, .blockedPeopleChanged:
+             .messageRequestsChanged, .blockedPeopleChanged, .fileCardChanged, .fileChipChanged:
             break
         case .streamsChanged(let streams):
             next.streams = streams

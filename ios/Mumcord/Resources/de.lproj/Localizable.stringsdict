@@ -452,5 +452,37 @@
             <string>%1$ld Berichte werden von diesem Telefon entfernt.</string>
         </dict>
     </dict>
+    <key>file_downloaded_count</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%2$#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>ld</string>
+            <key>one</key>
+            <string>%1$ld Mal heruntergeladen</string>
+            <key>other</key>
+            <string>%1$ld Mal heruntergeladen</string>
+        </dict>
+    </dict>
+    <key>file_waiting</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%2$#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>ld</string>
+            <key>one</key>
+            <string>%1$ld wartet</string>
+            <key>other</key>
+            <string>%1$ld warten</string>
+        </dict>
+    </dict>
 </dict>
 </plist>
