@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-07
+
 ### Added
 
 - iOS: About → Third-party licences shows the complete licence list in release builds, as on Android – the fonts, icons and video codecs with the full font licence texts, and every Rust crate of the engine for iPhones and iPads with its licence; it is generated for each release and the release is refused without it. Each GitHub release now also carries the iOS app's licence list (`THIRD_PARTY_NOTICES-ios.txt`) and its software bill of materials (`mumcord-mobile-<version>-ios.cdx.json`), next to the Android files, whose licence list is now named `THIRD_PARTY_NOTICES-android.txt`; `SHA256SUMS` covers them all. The Android licence list gains the full font licence texts too, and both SBOMs list only the crates compiled into the app
