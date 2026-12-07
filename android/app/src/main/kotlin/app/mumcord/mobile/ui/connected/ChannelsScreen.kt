@@ -273,7 +273,6 @@ internal fun PersonFlags.statusIcons(): List<MumcordPersonStatus> = buildList {
 @Composable
 internal fun UnsupportedHint.text(): String = stringResource(
     when (kind) {
-        UnsupportedKind.FileTransfer -> R.string.hint_file_transfer
         UnsupportedKind.WatchTogether -> R.string.hint_watch_together
         UnsupportedKind.PluginContent -> R.string.hint_plugin_content
     },

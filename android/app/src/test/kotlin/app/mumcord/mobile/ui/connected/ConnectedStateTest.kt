@@ -208,7 +208,7 @@ class ConnectedStateTest {
 
     @Test
     fun hintsOfTheSessionReachTheScreen() {
-        val hint = UnsupportedHint(1, "Jonas", UnsupportedKind.FileTransfer)
+        val hint = UnsupportedHint(1, "Jonas", UnsupportedKind.WatchTogether)
         assertEquals(listOf(hint), connectedUiState(session.withHint(hint), ConnectedLocal(), "Nordlicht")!!.hints)
     }
 

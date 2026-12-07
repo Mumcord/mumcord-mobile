@@ -101,7 +101,10 @@ fun SessionState.fold(event: BridgeEvent): SessionState = when (event) {
     is BridgeEvent.ChatMessageChanged,
     is BridgeEvent.ChatNotification,
     is BridgeEvent.ChatUnreadChanged,
-    is BridgeEvent.MessageRequestsChanged -> this
+    is BridgeEvent.MessageRequestsChanged,
+    is BridgeEvent.FileCardChanged,
+    is BridgeEvent.FileChipChanged,
+    -> this
     is BridgeEvent.StreamsChanged -> copy(streams = event.streams)
     is BridgeEvent.DirectConnectionsQuestion -> copy(directConnectionsQuestion = true)
     is BridgeEvent.OwnCameraChanged -> copy(ownCamera = event.camera)

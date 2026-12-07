@@ -94,6 +94,8 @@ class SessionRepository(
                     is BridgeEvent.ChatNotification,
                     is BridgeEvent.MessageRequestsChanged,
                     is BridgeEvent.BlockedPeopleChanged,
+                    is BridgeEvent.FileCardChanged,
+                    is BridgeEvent.FileChipChanged,
                     -> chatEvents.trySend(event)
                     else -> events.trySend(event)
                 }

@@ -2,6 +2,9 @@
 
 package app.mumcord.mobile.session
 
+import app.mumcord.mobile.bridge.FileChip
+import app.mumcord.mobile.bridge.FileChipState
+import app.mumcord.mobile.bridge.FileSharingUnavailable
 import app.mumcord.mobile.bridge.ActivityEntry
 import app.mumcord.mobile.bridge.AppSettings
 import app.mumcord.mobile.bridge.AudioEndpoints
@@ -851,6 +854,65 @@ class FakeEngine(
             chatImages[it.id to imageId] = ImageData(bytes, mime, 1u, 1u, false)
         }
     }
+
+    // ----- file sharing -----
+
+    /** Why files cannot be shared; null when they can. */
+    @Volatile
+    var filesUnavailable: FileSharingUnavailable? = null
+
+    /** The chips the app added, by id, with the path of their copy. */
+    val fileChips = ConcurrentHashMap<ULong, String>()
+    val removedChips = CopyOnWriteArrayList<ULong>()
+    val downloads = CopyOnWriteArrayList<String>()
+    val cancelledDownloads = CopyOnWriteArrayList<String>()
+    val stoppedShares = CopyOnWriteArrayList<String>()
+    private var nextChip = 1uL
+
+    /** A test sets the path a downloaded file is at; none means it is gone. */
+    val downloadedPaths = ConcurrentHashMap<String, String>()
+
+    override fun fileSharingUnavailable(): FileSharingUnavailable? = filesUnavailable
+
+    override fun fileCopyTarget(name: String): String = "/copies/${nextChip}/$name"
+
+    override fun fileChipAdd(path: String): FileChip {
+        val id = nextChip++
+        fileChips[id] = path
+        return FileChip(id, path.substringAfterLast('/'), 1000uL, FileChipState.Ready)
+    }
+
+    override fun fileChipRemove(chipId: ULong) {
+        fileChips.remove(chipId)
+        removedChips += chipId
+    }
+
+    override suspend fun sendFiles(chat: ChatId, chipIds: List<ULong>): List<ChatMessage> {
+        sendFailure?.let { throw it }
+        return chipIds.mapNotNull { id ->
+            val path = fileChips.remove(id) ?: return@mapNotNull null
+            emit(BridgeEvent.FileChipChanged(FileChip(id, path.substringAfterLast('/'), 1000uL, FileChipState.Sent)))
+            val card = fileCard(shareId = "share-$id", name = path.substringAfterLast('/'), size = 1000, senderName = "Me", own = true)
+            appendOwn(chat, messageContent("Me shared a file")).copy(file = card).also { message ->
+                messages[chat]?.replaceAll { if (it.id == message.id) message else it }
+            }
+        }
+    }
+
+    override fun fileStopSharing(shareId: String) {
+        stoppedShares += shareId
+    }
+
+    override suspend fun downloadFile(shareId: String) {
+        downloads += shareId
+    }
+
+    override fun cancelFileDownload(shareId: String) {
+        cancelledDownloads += shareId
+    }
+
+    override fun downloadedFilePath(shareId: String): String =
+        downloadedPaths[shareId] ?: throw BridgeException.NotFound("the file is no longer on this phone")
 
     override suspend fun sendGifFavourite(chat: ChatId, url: String): ChatMessage {
         sendFailure?.let { throw it }

@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- Written by scripts/translations.py from Mumcord e7749000c062 (ui/src/locales/zh) and i18n/mobile/zh.json. Do not edit by hand. -->
+<resources>
+    <string name="attach_title">Attach</string>
+    <string name="attach_file">文件</string>
+    <string name="attach_media_file">Photo or video as a file</string>
+    <string name="files_mobile_data">You are on mobile data</string>
+    <string name="files_no_relay">此服务器没有中继，因此无法使用文件分享。</string>
+    <string name="files_relay_no_files">此服务器的中继不允许文件分享。</string>
+    <string name="files_no_certificate">文件分享需要客户端证书。</string>
+    <string name="files_p2p_off">File sharing needs the relay; your peer-to-peer setting is Off.</string>
+    <string name="files_p2p_direct_only">File sharing needs the relay; your peer-to-peer setting is Direct only.</string>
+    <string name="files_too_many">一次最多可分享 10 个文件</string>
+    <string name="files_not_sent">The files could not be shared. Try again.</string>
+    <string name="file_chip_checking">正在检查…</string>
+    <string name="file_chip_checking_percent">正在检查… %1$d %%</string>
+    <string name="file_chip_too_large">%1$s 超过 2 GB，无法分享</string>
+    <string name="file_chip_unreadable">无法读取 %1$s</string>
+    <string name="file_chip_refused">服务器拒绝了该消息：%1$s</string>
+    <string name="file_chip_failed">Couldn\'t share %1$s</string>
+    <string name="file_chip_remove">移除 %1$s</string>
+    <string name="file_card_label">%1$s，%2$s，来自 %3$s，%4$s</string>
+    <string name="file_checksum">SHA-256 %1$s</string>
+    <string name="file_checksum_full">SHA-256 校验和 %1$s</string>
+    <string name="file_copy">复制</string>
+    <string name="file_available_while">Available while %1$s is online</string>
+    <string name="file_download">下载</string>
+    <string name="file_retry">重试</string>
+    <string name="file_requested">Asking %1$s…</string>
+    <string name="file_queued">排队中（第 %1$d 位）</string>
+    <string name="file_progress">%1$d %% · %2$s of %3$s</string>
+    <string name="file_speed">%1$s · %2$s/s · %3$d s left</string>
+    <string name="file_checking">正在检查…</string>
+    <string name="file_done">✓ Downloaded and checked</string>
+    <string name="file_matches">✓ 与提供的一致</string>
+    <string name="file_open">打开</string>
+    <string name="file_save">保存</string>
+    <string name="file_mismatch">The file changed in transit or doesn\'t match the offer – deleted</string>
+    <string name="file_failed">下载失败：%1$s</string>
+    <string name="file_fail_no_answer">%1$s 未响应</string>
+    <string name="file_fail_busy">%1$s 正忙，请稍后重试</string>
+    <string name="file_fail_relay_unreachable">无法通过中继连接</string>
+    <string name="file_fail_relay_registered">Couldn\'t connect through the relay: it is only available to registered users</string>
+    <string name="file_fail_relay_busy">Couldn\'t connect through the relay: it is busy</string>
+    <string name="file_fail_relay_peer">Couldn\'t connect through the relay: the other person can\'t use it</string>
+    <string name="file_fail_relay_refused">Couldn\'t connect through the relay: it refused the connection</string>
+    <string name="file_fail_stalled">传输停滞</string>
+    <string name="file_fail_connection">连接已丢失</string>
+    <string name="file_fail_space">Not enough space on this phone</string>
+    <string name="file_fail_write">The file could not be stored</string>
+    <string name="file_cancelled">下载已取消</string>
+    <string name="file_sender_offline">%1$s is offline</string>
+    <string name="file_sharing_ended">分享已结束</string>
+    <string name="file_expired">Expired</string>
+    <string name="file_receive_off">你关闭了接收文件</string>
+    <string name="file_over_limit">超过你的限制 %1$s</string>
+    <string name="file_another_download">另一个下载正在进行</string>
+    <string name="file_expires_hours">Shared · expires in %1$d h</string>
+    <string name="file_expires_minutes">Shared · expires in %1$d min</string>
+    <plurals name="file_downloaded_count">
+        <item quantity="other">%d downloaded</item>
+    </plurals>
+    <string name="file_sending_to">正在发送给 %1$s · %2$d %%</string>
+    <plurals name="file_waiting">
+        <item quantity="other">%1$d 个等待中</item>
+    </plurals>
+    <string name="file_stop_sharing">停止分享</string>
+    <string name="file_changed_on_disk">磁盘上的文件已变化，因此分享已停止</string>
+    <string name="file_confirm_title">下载此文件？</string>
+    <string name="file_confirm_name">文件</string>
+    <string name="file_confirm_size">大小</string>
+    <string name="file_confirm_from">来自</string>
+    <string name="file_confirm_checksum">SHA-256</string>
+    <string name="file_confirm_storage">The file stays in Mumcord, where only Mumcord can read it, until you open or save it.</string>
+    <string name="file_risky_title">This file could harm your phone</string>
+    <string name="file_risky">%1$s 是程序或脚本。只有在你信任 %2$s 时才打开。</string>
+    <string name="file_dont_download">不下载</string>
+    <string name="file_download_anyway">仍然下载</string>
+    <string name="file_dont_open">Don\'t open</string>
+    <string name="file_open_anyway">仍然打开</string>
+    <string name="file_download_not_started">The download could not start. Try again.</string>
+    <string name="file_gone">The file is no longer on this phone</string>
+    <string name="file_no_viewer">No app on this phone can open this file</string>
+    <string name="file_saved">File saved</string>
+    <string name="file_not_saved">The file could not be saved</string>
+</resources>

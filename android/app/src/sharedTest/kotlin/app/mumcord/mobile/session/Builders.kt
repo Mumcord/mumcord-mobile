@@ -2,6 +2,10 @@
 
 package app.mumcord.mobile.session
 
+import app.mumcord.mobile.bridge.FileCard
+import app.mumcord.mobile.bridge.FileCardState
+import app.mumcord.mobile.bridge.FileDownloadBlock
+import app.mumcord.mobile.bridge.OwnShare
 import app.mumcord.mobile.bridge.BlockedPerson
 import app.mumcord.mobile.bridge.Channel
 import app.mumcord.mobile.bridge.ChannelPermissions
@@ -136,6 +140,7 @@ fun chatMessage(
     quoteKeys: List<String> = emptyList(),
     replyKey: String? = null,
     dismissedPreviews: List<String> = emptyList(),
+    file: FileCard? = null,
 ) = ChatMessage(
     id = id,
     chat = chat,
@@ -155,6 +160,34 @@ fun chatMessage(
     quoteKeys = quoteKeys,
     replyKey = replyKey,
     dismissedPreviews = dismissedPreviews,
+    file = file,
+)
+
+/** A shared file as a card shows it; by default one of somebody else that can be downloaded. */
+fun fileCard(
+    shareId: String = "0123456789abcdef0123456789abcdef",
+    name: String = "holiday-clip.mp4",
+    size: Long = 48_200_000,
+    senderName: String = "Alice",
+    own: Boolean = false,
+    risky: Boolean = false,
+    state: FileCardState = FileCardState.Available,
+    downloadBlock: FileDownloadBlock? = null,
+    share: OwnShare? = null,
+    expiresAtMs: Long = 0,
+) = FileCard(
+    shareId = shareId,
+    name = name,
+    size = size.toULong(),
+    mime = "video/mp4",
+    sha256 = "3f9a2b7c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c5dc21e",
+    expiresAtMs = expiresAtMs,
+    senderName = senderName,
+    own = own,
+    risky = risky,
+    state = state,
+    downloadBlock = downloadBlock ?: if (own) FileDownloadBlock.Own else null,
+    share = share,
 )
 
 fun conversation(

@@ -409,7 +409,7 @@ class ChatControllerTest {
         val viewModel = connected()
         viewModel.chat.openImageSources()
         runCurrent()
-        assertEquals(ChatSheet.ImageSource, viewModel.chatUi.sheet)
+        assertEquals(ChatSheet.ImageSource(files = true), viewModel.chatUi.sheet)
 
         viewModel.chat.sendImage(byteArrayOf(1, 2, 3), "image/png")
         runCurrent()

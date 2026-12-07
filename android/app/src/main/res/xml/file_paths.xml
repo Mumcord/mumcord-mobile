@@ -1,10 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 <!--
-    The folder the camera app may write a photo into, and the folder the password-protected
-    backup of an identity is shared from; both only through a one-time grant.
+    The folder the camera app may write a photo into, the folder the password-protected backup
+    of an identity is shared from, and the downloaded files of the chat (opened in another app
+    with "Open"); all only through a one-time grant.
 -->
 <paths>
     <cache-path name="camera" path="camera/" />
     <cache-path name="identity_export" path="identity-export/" />
+    <files-path name="downloads" path="engine/downloads/" />
 </paths>

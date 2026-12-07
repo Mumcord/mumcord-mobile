@@ -140,7 +140,7 @@ data class ChannelPasswordPrompt(val channelId: UInt, val wrong: Boolean)
 /** A refusal by the server. [detail] is the server's own text and therefore untrusted. */
 data class DeniedAction(val channelId: UInt?, val detail: String)
 
-enum class UnsupportedKind { FileTransfer, WatchTogether, PluginContent }
+enum class UnsupportedKind { WatchTogether, PluginContent }
 
 /**
  * Something a person did that this app cannot show (FR-5.14). [personName] is untrusted text.

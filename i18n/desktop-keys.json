@@ -128,5 +128,15 @@
   "connection_info_ms": "members:quality.ms",
   "connection_info_loss": "members:quality.loss",
   "connection_info_kbps": "members:quality.kbps",
-  "connection_info_os": "members:quality.os"
+  "connection_info_os": "members:quality.os",
+  "file_chip_remove": "files:composer.remove",
+  "file_copy": "files:card.copy",
+  "file_download": "files:card.download",
+  "file_retry": "files:card.retry",
+  "file_checking": "files:card.checking",
+  "file_chip_checking": "files:composer.checking",
+  "file_open": "files:card.open",
+  "file_expired": null,
+  "file_stop_sharing": "files:sender.stop",
+  "file_confirm_size": "files:dialog.confirmSize"
 }

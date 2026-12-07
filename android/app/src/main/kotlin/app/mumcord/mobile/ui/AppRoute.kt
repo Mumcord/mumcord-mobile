@@ -121,6 +121,7 @@ fun AppRoute(
         onUnreadable = { viewModel.activeChat.imageUnreadable() },
         cameraGranted = cameraGateway::granted,
         onCameraNeeded = { photoQuestion = PhotoFor.Chat },
+        onFiles = { viewModel.chat.filesPicked(it) },
     )
     val avatarImages = rememberAvatarImageSystem(
         profile = viewModel.more.profile,
@@ -275,7 +276,7 @@ fun AppContent(
         uiState.connected?.tab == ConnectedTab.Messages -> conversation.takeIf { messages?.open != null }
         else -> null
     }.takeIf { !covered }
-    val chatOverlay = shownChat?.takeIf { it.sheet != null || it.viewer != null || it.urlToOpen != null }
+    val chatOverlay = shownChat?.takeIf { it.sheet != null || it.viewer != null || it.urlToOpen != null || it.fileRequest != null }
     val chatOverlayActions = if (uiState.connected?.tab == ConnectedTab.Messages) viewModel.conversation else viewModel.chat
     // The crash sheets were opened by the user on the server list or under About.
     val crashSheet = crash.upload != null || crash.confirm != null

@@ -101,7 +101,7 @@ class ChatStateTest {
         val rows = chatRows(
             listOf(message("a")),
             listOf(PendingSend(7, PendingContent.Text("hi", null))),
-            listOf(UnsupportedHint(3, "Jonas", UnsupportedKind.FileTransfer)),
+            listOf(UnsupportedHint(3, "Jonas", UnsupportedKind.WatchTogether)),
             ZoneOffset.UTC,
         )
         assertEquals(listOf("day-2026-05-04", "message-a", "pending-7", "hint-3"), rows.map { it.key })
@@ -244,7 +244,7 @@ class ChatStateTest {
 
     @Test
     fun hintsForThingsTheAppCannotShowAreRowsOfTheChat() {
-        val hinted = session.withHint(UnsupportedHint(1, "Jonas", UnsupportedKind.FileTransfer))
+        val hinted = session.withHint(UnsupportedHint(1, "Jonas", UnsupportedKind.WatchTogether))
         val state = checkNotNull(chatUiState(hinted, ChatLocal(chat = lobby), "Nordlicht", ZoneOffset.UTC))
         assertEquals(listOf("hint-1"), state.rows.map { it.key })
         assertFalse(state.empty)

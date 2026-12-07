@@ -209,7 +209,6 @@
     <string name="denied_title_channel">Du kannst %1$s nicht beitreten</string>
     <string name="denied_text">Dafür hast du keine Berechtigung.</string>
     <string name="denied_dismiss">Schließen</string>
-    <string name="hint_file_transfer">%1$s hat eine Datei geteilt · in der Desktop-App verfügbar</string>
     <string name="hint_watch_together">%1$s hat eine Watch-Party gestartet · in der Desktop-App verfügbar</string>
     <string name="hint_plugin_content">%1$s hat Plugin-Inhalte geteilt · in der Desktop-App verfügbar</string>
     <string name="tab_channels">Kanäle</string>

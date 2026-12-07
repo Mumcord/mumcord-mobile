@@ -4,6 +4,7 @@ package app.mumcord.mobile.ui.chat
 
 import app.mumcord.mobile.bridge.ChatId
 import app.mumcord.mobile.bridge.ChatMessage
+import app.mumcord.mobile.bridge.FileCard
 import app.mumcord.mobile.bridge.MentionCandidate
 import app.mumcord.mobile.bridge.SafeLink
 import app.mumcord.mobile.session.ChatRepository
@@ -17,6 +18,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -30,6 +32,8 @@ import kotlinx.coroutines.launch
  * @param keepDraft what was typed stays when another chat is opened. Right for the channel
  *   chat, which follows the user from channel to channel; a private conversation must not hand
  *   its text to the next person.
+ * @param copier copies a file the user picked into the app, before it is shared.
+ * @param mobileData whether the phone is on mobile data; downloads and shares then say so.
  */
 class ChatController(
     private val chats: ChatRepository,
@@ -39,6 +43,8 @@ class ChatController(
     private val keepDraft: Boolean = true,
     private val now: () -> Long = System::currentTimeMillis,
     private val editWindowMs: () -> Long? = { null },
+    private val copier: FileCopier = FileCopier { _, _ -> false },
+    mobileData: Flow<Boolean> = flowOf(false),
 ) {
     private val mutableLocal = MutableStateFlow(ChatLocal())
     val local: StateFlow<ChatLocal> = mutableLocal.asStateFlow()
@@ -48,6 +54,7 @@ class ChatController(
     private var pageJob: Job? = null
     private var mentionJob: Job? = null
     private var nextPendingId = 1L
+    private var nextFileKey = 1L
 
     init {
         scope.launch { openChat.distinctUntilChanged().collect(::open) }
@@ -66,11 +73,15 @@ class ChatController(
             }
         }
         scope.launch { chats.unread.collect { markSeen() } }
+        scope.launch { chats.fileCards.collect { card -> mutableLocal.update { it.fileCardChanged(card) } } }
+        scope.launch { chats.fileChips.collect { chip -> mutableLocal.update { it.fileChipChanged(chip) } } }
+        scope.launch { mobileData.distinctUntilChanged().collect { metered -> mutableLocal.update { it.copy(onMobileData = metered) } } }
     }
 
     private fun open(chat: ChatId?) {
         pageJob?.cancel()
         mentionJob?.cancel()
+        val left = mutableLocal.value.takeIf { it.chat != chat }?.attached.orEmpty()
         mutableLocal.update { before ->
             // An edit belongs to the chat that is left; what was typed before it comes back.
             val it = before.editEnded()
@@ -83,8 +94,12 @@ class ChatController(
                 cursor = if (keep) it.cursor else 0,
                 draftRevision = if (keep) it.draftRevision else it.draftRevision + 1,
                 visible = it.visible,
+                // Chosen files go with the chat: a share is posted to the channel it was meant for.
+                attached = if (it.chat == chat) it.attached else emptyList(),
+                onMobileData = it.onMobileData,
             )
         }
+        dropChips(left)
         syncOpenChat()
         if (chat == null) return
         pageJob = scope.launch {
@@ -191,14 +206,24 @@ class ChatController(
 
     fun cancelReply() = mutableLocal.update { it.copy(reply = null) }
 
-    /** Sends what was typed. The text leaves the field at once and stays visible until it is out. */
+    /**
+     * Sends what was typed and the chosen files. The text leaves the field at once and stays
+     * visible until it is out; the files leave it once their offers are posted.
+     */
     fun send() {
         val state = mutableLocal.value
         if (state.edit != null) {
             save()
             return
         }
-        if (state.chat == null || !canSend(state.draft, state.limits)) return
+        val chat = state.chat ?: return
+        val files = state.attached.filter { it.ready }.mapNotNull { it.chipId }
+        val filesGo = files.isNotEmpty() && chat is ChatId.Channel && state.attached.none { it.phase == AttachPhase.Copying }
+        val textGoes = canSend(state.draft, state.limits)
+        // Text that is too long holds the files back too, so both go together or not at all.
+        if (!textGoes && (!filesGo || state.draft.isNotBlank())) return
+        if (filesGo) sendFiles(chat, files)
+        if (!textGoes) return
         mentionJob?.cancel()
         mutableLocal.update {
             it.copy(draft = "", cursor = 0, draftRevision = it.draftRevision + 1, reply = null, mentions = emptyList())
@@ -260,6 +285,144 @@ class ChatController(
         ConnectionError.InvalidInput, ConnectionError.PermissionDenied -> SendFailure.Refused
         else -> SendFailure.NotSent
     }
+
+    // ----- files -----
+
+    /** The attach menu: pictures, and in a channel files, which may not be possible on this server. */
+    fun openImageSources() {
+        mutableLocal.update { it.copy(sheet = ChatSheetKind.ImageSource, filesUnavailable = null) }
+        if (mutableLocal.value.chat !is ChatId.Channel) return
+        scope.launch {
+            val unavailable = chats.fileSharingUnavailable()
+            if (unavailable is Outcome.Ok) mutableLocal.update { it.copy(filesUnavailable = unavailable.value) }
+        }
+    }
+
+    /**
+     * Files the user chose in a picker: each is copied into the app and becomes a chip of the
+     * message field. More than [MAX_ATTACHED_FILES] are refused; one over 2 GB is refused at once.
+     */
+    fun filesPicked(files: List<PickedFile>) {
+        if (files.isEmpty() || mutableLocal.value.chat !is ChatId.Channel) return
+        val firstKey = nextFileKey
+        nextFileKey += files.size
+        var toCopy: List<Pair<Long, PickedFile>> = emptyList()
+        mutableLocal.update {
+            val (state, copies, tooMany) = it.copy(sheet = null).filesPicked(files, firstKey)
+            toCopy = copies
+            if (tooMany) state.copy(notice = ChatNotice.TooManyFiles) else state
+        }
+        for ((key, file) in toCopy) {
+            scope.launch { attach(key, file) }
+        }
+    }
+
+    private suspend fun attach(key: Long, file: PickedFile) {
+        val target = chats.fileCopyTarget(file.name)
+        val copied = target is Outcome.Ok && copier.copy(file.source, target.value)
+        val chip = if (copied) (chats.addFileChip((target as Outcome.Ok).value) as? Outcome.Ok)?.value else null
+        val removedMeanwhile = mutableLocal.value.attached.none { it.key == key }
+        if (removedMeanwhile) {
+            // The user took it out while it was copied: its copy goes with the chip.
+            chip?.let { chats.removeFileChip(it.id) }
+            return
+        }
+        mutableLocal.update { it.fileAttached(key, chip) }
+    }
+
+    /** Takes a chosen file out of the message field; the app's copy of it is deleted. */
+    fun removeAttached(key: Long) {
+        val file = mutableLocal.value.attached.firstOrNull { it.key == key } ?: return
+        mutableLocal.update { state -> state.copy(attached = state.attached.filterNot { it.key == key }) }
+        dropChips(listOf(file))
+    }
+
+    private fun dropChips(files: List<AttachedFile>) {
+        val ids = files.mapNotNull { it.chipId }
+        if (ids.isEmpty()) return
+        scope.launch { ids.forEach { chats.removeFileChip(it) } }
+    }
+
+    private fun sendFiles(chat: ChatId, chipIds: List<ULong>) {
+        scope.launch {
+            when (val result = chats.sendFiles(chat, chipIds)) {
+                is Outcome.Ok -> mutableLocal.update { state ->
+                    if (state.chat != chat) return@update state
+                    // A chip that was posted leaves the field even if its event comes later.
+                    val posted = result.value
+                    state.copy(
+                        messages = (state.messages + posted).distinctBy { it.id },
+                        scrollToken = state.scrollToken + 1,
+                    )
+                }
+                is Outcome.Failed -> mutableLocal.update { it.copy(notice = ChatNotice.FilesNotSent) }
+            }
+        }
+    }
+
+    /** "Download" on a card: first the confirmation with name, size, sender and checksum. */
+    fun askDownload(shareId: String) = mutableLocal.update { state ->
+        if (state.messages.cardOf(shareId)?.canDownload() == true) state.copy(downloadAsk = shareId) else state
+    }
+
+    fun cancelDownloadAsk() = mutableLocal.update { it.copy(downloadAsk = null) }
+
+    /** The user confirmed the download; nothing of the file was loaded before this. */
+    fun confirmDownload() {
+        val shareId = mutableLocal.value.downloadAsk ?: return
+        mutableLocal.update { it.copy(downloadAsk = null) }
+        scope.launch {
+            if (chats.downloadFile(shareId) is Outcome.Failed) {
+                mutableLocal.update { it.copy(notice = ChatNotice.DownloadNotStarted) }
+            }
+        }
+    }
+
+    /** "Cancel" of a waiting or running download. */
+    fun cancelDownload(shareId: String) {
+        scope.launch { chats.cancelDownload(shareId) }
+    }
+
+    /** "Stop sharing" on an own card: nobody can download the file any more. */
+    fun stopSharing(shareId: String) {
+        scope.launch { chats.stopSharing(shareId) }
+    }
+
+    /**
+     * "Open" or "Save" on a downloaded and checked file. A program or script is opened only
+     * after the warning once more ([confirmOpen]).
+     */
+    fun handOver(card: FileCard, kind: FileRequestKind) {
+        if (kind == FileRequestKind.Open && card.risky) {
+            mutableLocal.update { it.copy(openAsk = card.shareId) }
+            return
+        }
+        scope.launch {
+            when (val path = chats.downloadedFile(card.shareId)) {
+                is Outcome.Ok -> mutableLocal.update { it.copy(fileRequest = FileRequest(kind, path.value, card.name, card.mime)) }
+                is Outcome.Failed -> mutableLocal.update { it.copy(notice = ChatNotice.FileGone) }
+            }
+        }
+    }
+
+    /** "Open anyway" after the warning. */
+    fun confirmOpen() {
+        val card = mutableLocal.value.openAsk?.let { mutableLocal.value.messages.cardOf(it) }
+        mutableLocal.update { it.copy(openAsk = null) }
+        if (card == null) return
+        scope.launch {
+            when (val path = chats.downloadedFile(card.shareId)) {
+                is Outcome.Ok -> mutableLocal.update {
+                    it.copy(fileRequest = FileRequest(FileRequestKind.Open, path.value, card.name, card.mime))
+                }
+                is Outcome.Failed -> mutableLocal.update { it.copy(notice = ChatNotice.FileGone) }
+            }
+        }
+    }
+
+    /** The file went to the system; [notice] says how it ended, when there is something to say. */
+    fun fileRequestDone(notice: ChatNotice? = null) =
+        mutableLocal.update { it.copy(fileRequest = null, notice = notice ?: it.notice) }
 
     // ----- changing own messages -----
 
@@ -381,8 +544,6 @@ class ChatController(
 
     // ----- sheets, links, pictures -----
 
-    fun openImageSources() = mutableLocal.update { it.copy(sheet = ChatSheetKind.ImageSource) }
-
     fun openGifs() {
         mutableLocal.update { it.copy(sheet = ChatSheetKind.Gifs) }
         refreshGifs()
@@ -441,6 +602,13 @@ class ChatController(
 
     /** Closes whichever sheet is open. */
     fun dismissSheet() = mutableLocal.update {
-        it.copy(sheet = null, linkWarning = null, actions = null, deleteAsk = it.deleteAsk.takeIf { _ -> it.deleting })
+        it.copy(
+            sheet = null,
+            linkWarning = null,
+            actions = null,
+            deleteAsk = it.deleteAsk.takeIf { _ -> it.deleting },
+            downloadAsk = null,
+            openAsk = null,
+        )
     }
 }

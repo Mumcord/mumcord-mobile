@@ -34,6 +34,8 @@ import app.mumcord.mobile.ui.about.AboutController
 import app.mumcord.mobile.ui.about.NoticesSource
 import app.mumcord.mobile.ui.camera.CameraGateway
 import app.mumcord.mobile.ui.chat.ChatController
+import app.mumcord.mobile.ui.chat.ContentResolverCopier
+import app.mumcord.mobile.ui.chat.FileCopier
 import app.mumcord.mobile.ui.chat.ChatUiState
 import app.mumcord.mobile.ui.chat.chatTabBadge
 import app.mumcord.mobile.ui.chat.chatUiState
@@ -131,6 +133,10 @@ class AppViewModel(
     /** The phone's camera for sharing it; null where it cannot be shared (no camera button). */
     cameraShare: CameraShare? = null,
     botsSection: BotsSectionStore = InMemoryBotsSectionStore(),
+    /** Copies files the user picked into the app before they are shared. */
+    fileCopier: FileCopier = FileCopier { _, _ -> false },
+    /** Whether the phone is on mobile data; file downloads and shares say so. */
+    onMobileData: Flow<Boolean> = flowOf(false),
 ) : ViewModel() {
     private val local = MutableStateFlow(
         AppUiState(
@@ -252,6 +258,8 @@ class AppViewModel(
         shown = connected.local.map { it.showsChannelChat && !it.voiceOpen },
         scope = viewModelScope,
         editWindowMs = { TestSettings.editWindowMs },
+        copier = fileCopier,
+        mobileData = onMobileData,
     )
 
     /** Its own flow: a busy chat does not rebuild the channel list, and the other way round. */
@@ -773,6 +781,8 @@ class AppViewModel(
                     languages = AppLanguages.of(application),
                     cameraShare = application.cameraShare,
                     botsSection = PreferencesBotsSectionStore(application),
+                    fileCopier = ContentResolverCopier(application.contentResolver),
+                    onMobileData = application.onMobileData,
                 ).also {
                     // Start with the first screen and then follow the session by themselves.
                     application.networkSession

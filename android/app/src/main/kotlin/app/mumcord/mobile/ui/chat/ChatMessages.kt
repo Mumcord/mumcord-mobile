@@ -189,6 +189,12 @@ private fun ColumnScope.MessageBody(row: ChatRow.Message, edited: String?, actio
             italic = original == ReplyOriginal.Deleted,
         )
     }
+    message.file?.let { card ->
+        // A shared file shows as its card; the message's text is the line for other clients.
+        FileCardItem(card, actions)
+        if (edited != null) BasicText(edited, style = MumcordTheme.typography.caption.copy(color = colors.textMuted))
+        return
+    }
     val blocks = message.content.blocks
     val markerInText = edited != null && (blocks.lastOrNull() as? ContentBlock.Paragraph)?.spans?.any { it.text.isNotEmpty() } == true
     blocks.forEachIndexed { index, block ->

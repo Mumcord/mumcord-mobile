@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- Written by scripts/translations.py from Mumcord e7749000c062 (ui/src/locales/ja) and i18n/mobile/ja.json. Do not edit by hand. -->
+<resources>
+    <string name="attach_title">Attach</string>
+    <string name="attach_file">ファイル</string>
+    <string name="attach_media_file">Photo or video as a file</string>
+    <string name="files_mobile_data">You are on mobile data</string>
+    <string name="files_no_relay">このサーバーにはリレーがないため、ファイル共有は利用できません。</string>
+    <string name="files_relay_no_files">このサーバーのリレーはファイル共有を許可していません。</string>
+    <string name="files_no_certificate">ファイル共有にはクライアント証明書が必要です。</string>
+    <string name="files_p2p_off">File sharing needs the relay; your peer-to-peer setting is Off.</string>
+    <string name="files_p2p_direct_only">File sharing needs the relay; your peer-to-peer setting is Direct only.</string>
+    <string name="files_too_many">一度に共有できるファイルは10個までです</string>
+    <string name="files_not_sent">The files could not be shared. Try again.</string>
+    <string name="file_chip_checking">確認中…</string>
+    <string name="file_chip_checking_percent">確認中… %1$d %%</string>
+    <string name="file_chip_too_large">%1$sは2 GBを超えているため共有できません</string>
+    <string name="file_chip_unreadable">%1$sを読み込めませんでした</string>
+    <string name="file_chip_refused">サーバーがメッセージを拒否しました：%1$s</string>
+    <string name="file_chip_failed">Couldn\'t share %1$s</string>
+    <string name="file_chip_remove">%1$sを削除</string>
+    <string name="file_card_label">%1$s、%2$s、%3$sから、%4$s</string>
+    <string name="file_checksum">SHA-256 %1$s</string>
+    <string name="file_checksum_full">SHA-256チェックサム %1$s</string>
+    <string name="file_copy">コピー</string>
+    <string name="file_available_while">Available while %1$s is online</string>
+    <string name="file_download">ダウンロード</string>
+    <string name="file_retry">再試行</string>
+    <string name="file_requested">Asking %1$s…</string>
+    <string name="file_queued">待機中（%1$d番目）</string>
+    <string name="file_progress">%1$d %% · %2$s of %3$s</string>
+    <string name="file_speed">%1$s · %2$s/s · %3$d s left</string>
+    <string name="file_checking">確認中…</string>
+    <string name="file_done">✓ Downloaded and checked</string>
+    <string name="file_matches">✓ 共有内容と一致</string>
+    <string name="file_open">開く</string>
+    <string name="file_save">保存</string>
+    <string name="file_mismatch">The file changed in transit or doesn\'t match the offer – deleted</string>
+    <string name="file_failed">ダウンロードに失敗しました：%1$s</string>
+    <string name="file_fail_no_answer">%1$sが応答しませんでした</string>
+    <string name="file_fail_busy">%1$sは取り込み中です。後でもう一度お試しください</string>
+    <string name="file_fail_relay_unreachable">リレー経由で接続できませんでした</string>
+    <string name="file_fail_relay_registered">Couldn\'t connect through the relay: it is only available to registered users</string>
+    <string name="file_fail_relay_busy">Couldn\'t connect through the relay: it is busy</string>
+    <string name="file_fail_relay_peer">Couldn\'t connect through the relay: the other person can\'t use it</string>
+    <string name="file_fail_relay_refused">Couldn\'t connect through the relay: it refused the connection</string>
+    <string name="file_fail_stalled">転送が止まりました</string>
+    <string name="file_fail_connection">接続が切れました</string>
+    <string name="file_fail_space">Not enough space on this phone</string>
+    <string name="file_fail_write">The file could not be stored</string>
+    <string name="file_cancelled">ダウンロードをキャンセルしました</string>
+    <string name="file_sender_offline">%1$s is offline</string>
+    <string name="file_sharing_ended">共有は終了しました</string>
+    <string name="file_expired">Expired</string>
+    <string name="file_receive_off">ファイルの受信をオフにしています</string>
+    <string name="file_over_limit">上限の%1$sを超えています</string>
+    <string name="file_another_download">別のダウンロードが実行中です</string>
+    <string name="file_expires_hours">Shared · expires in %1$d h</string>
+    <string name="file_expires_minutes">Shared · expires in %1$d min</string>
+    <plurals name="file_downloaded_count">
+        <item quantity="other">%d downloaded</item>
+    </plurals>
+    <string name="file_sending_to">%1$sに送信中 · %2$d %%</string>
+    <plurals name="file_waiting">
+        <item quantity="other">%1$d件待機中</item>
+    </plurals>
+    <string name="file_stop_sharing">共有を停止</string>
+    <string name="file_changed_on_disk">ディスク上のファイルが変更されたため、共有を停止しました</string>
+    <string name="file_confirm_title">このファイルをダウンロードしますか？</string>
+    <string name="file_confirm_name">ファイル</string>
+    <string name="file_confirm_size">サイズ</string>
+    <string name="file_confirm_from">送信者</string>
+    <string name="file_confirm_checksum">SHA-256</string>
+    <string name="file_confirm_storage">The file stays in Mumcord, where only Mumcord can read it, until you open or save it.</string>
+    <string name="file_risky_title">This file could harm your phone</string>
+    <string name="file_risky">%1$sはプログラムまたはスクリプトです。%2$sを信頼できる場合のみ開いてください。</string>
+    <string name="file_dont_download">ダウンロードしない</string>
+    <string name="file_download_anyway">このままダウンロード</string>
+    <string name="file_dont_open">Don\'t open</string>
+    <string name="file_open_anyway">このまま開く</string>
+    <string name="file_download_not_started">The download could not start. Try again.</string>
+    <string name="file_gone">The file is no longer on this phone</string>
+    <string name="file_no_viewer">No app on this phone can open this file</string>
+    <string name="file_saved">File saved</string>
+    <string name="file_not_saved">The file could not be saved</string>
+</resources>

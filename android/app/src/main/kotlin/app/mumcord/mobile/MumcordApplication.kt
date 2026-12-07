@@ -183,6 +183,9 @@ class MumcordApplication : Application() {
 
     private val networkMonitor: NetworkMonitor by lazy { AndroidNetworkMonitor(this) }
 
+    /** Whether the phone is on mobile data (a metered network), for the notes of file sharing. */
+    val onMobileData: Flow<Boolean> by lazy { networkMonitor.status.map { it.metered } }
+
     /** Whether streams start by themselves on the current network ("Start streams automatically", FR-5.41). */
     val streamsAutoplay: Flow<Boolean> by lazy {
         combine(networkMonitor.status, sessionRepository.state.map { it.mobileSettings }, ::autoplayStreams)
