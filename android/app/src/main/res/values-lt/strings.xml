@@ -323,6 +323,11 @@
     <string name="chat_gif_word">GIF</string>
     <string name="chat_image_open_action">Open image</string>
     <string name="chat_gif_add_action">Add to GIF favourites</string>
+    <string name="chat_preview_open">Atidaryti naršyklėje</string>
+    <string name="chat_preview_open_label">Atidaryti „%1$s“ naršyklėje</string>
+    <string name="chat_preview_play">Leisti „%1$s“</string>
+    <string name="chat_preview_card">Nuorodos peržiūra: %1$s</string>
+    <string name="chat_preview_dismiss">Slėpti peržiūrą</string>
     <string name="chat_truncated">This message was shortened.</string>
     <string name="chat_sending">Siunčiama…</string>
     <string name="chat_not_sent">Neišsiųsta.</string>
@@ -549,6 +554,12 @@
         <item quantity="other">%1$d dienų</item>
     </plurals>
     <string name="settings_history_note">Older messages are deleted from this phone automatically. The server is not affected.</string>
+    <string name="settings_link_previews">Rodyti nuorodų peržiūras ir įterpinius</string>
+    <string name="settings_link_previews_sub">Mumcord įkelia nuorodų puslapius, kad parodytų peržiūras ir vaizdo grotuvus; tos svetainės mato tavo IP adresą.</string>
+    <string name="settings_preview_cache">Ištrinti talpykloje saugomas peržiūras po</string>
+    <string name="settings_preview_cache_note">Link previews, thumbnails and images from the web are kept on this phone so they load faster. Old ones are removed automatically.</string>
+    <string name="settings_preview_clear">Išvalyti dabar</string>
+    <string name="settings_preview_cleared">Talpykla išvalyta, atlaisvinta %1$s.</string>
     <string name="settings_section_privacy">Privatumas ir ryšiai</string>
     <string name="settings_direct_connections">Leisti tiesioginius ryšius su kitais Mumcord naudotojais</string>
     <string name="settings_direct_connections_hint">Tiesioginiai ryšiai greitesni, bet kitas asmuo gali matyti tavo IP adresą. Kol nenusprendei, Mumcord paklausia pirmą kartą, kai toks būtų naudojamas.</string>

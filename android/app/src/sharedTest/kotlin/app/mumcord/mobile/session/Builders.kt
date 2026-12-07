@@ -135,6 +135,7 @@ fun chatMessage(
     pendingChange: PendingChange? = null,
     quoteKeys: List<String> = emptyList(),
     replyKey: String? = null,
+    dismissedPreviews: List<String> = emptyList(),
 ) = ChatMessage(
     id = id,
     chat = chat,
@@ -153,6 +154,7 @@ fun chatMessage(
     pendingChange = pendingChange,
     quoteKeys = quoteKeys,
     replyKey = replyKey,
+    dismissedPreviews = dismissedPreviews,
 )
 
 fun conversation(

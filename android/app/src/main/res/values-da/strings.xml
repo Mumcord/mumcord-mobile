@@ -303,6 +303,11 @@
     <string name="chat_gif_word">GIF</string>
     <string name="chat_image_open_action">Open image</string>
     <string name="chat_gif_add_action">Add to GIF favourites</string>
+    <string name="chat_preview_open">Åbn i browser</string>
+    <string name="chat_preview_open_label">Åbn %1$s i browser</string>
+    <string name="chat_preview_play">Afspil %1$s</string>
+    <string name="chat_preview_card">Linkvisning: %1$s</string>
+    <string name="chat_preview_dismiss">Skjul visning</string>
     <string name="chat_truncated">This message was shortened.</string>
     <string name="chat_sending">Sender…</string>
     <string name="chat_not_sent">Ikke sendt.</string>
@@ -515,6 +520,12 @@
         <item quantity="other">%1$d dage</item>
     </plurals>
     <string name="settings_history_note">Older messages are deleted from this phone automatically. The server is not affected.</string>
+    <string name="settings_link_previews">Vis linkforhåndsvisninger og indlejringer</string>
+    <string name="settings_link_previews_sub">Mumcord indlæser linkede sider for at vise forhåndsvisninger og videoafspillere; de websteder kan se din IP-adresse.</string>
+    <string name="settings_preview_cache">Slet cachede forhåndsvisninger efter</string>
+    <string name="settings_preview_cache_note">Link previews, thumbnails and images from the web are kept on this phone so they load faster. Old ones are removed automatically.</string>
+    <string name="settings_preview_clear">Ryd nu</string>
+    <string name="settings_preview_cleared">Cache ryddet, %1$s frigjort.</string>
     <string name="settings_section_privacy">Privatliv og forbindelser</string>
     <string name="settings_direct_connections">Tillad direkte forbindelser til andre Mumcord-brugere</string>
     <string name="settings_direct_connections_hint">Direkte forbindelser er hurtigere, men den anden person kan se din IP-adresse. Indtil du beslutter dig, spørger Mumcord første gang, en ville blive brugt.</string>

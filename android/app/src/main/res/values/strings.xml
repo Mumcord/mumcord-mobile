@@ -325,6 +325,11 @@
     <string name="chat_gif_word">GIF</string>
     <string name="chat_image_open_action">Open image</string>
     <string name="chat_gif_add_action">Add to GIF favourites</string>
+    <string name="chat_preview_open">Open in browser</string>
+    <string name="chat_preview_open_label">Open %1$s in browser</string>
+    <string name="chat_preview_play">Play %1$s</string>
+    <string name="chat_preview_card">Link preview: %1$s</string>
+    <string name="chat_preview_dismiss">Hide preview</string>
     <string name="chat_truncated">This message was shortened.</string>
     <string name="chat_sending">Sending…</string>
     <string name="chat_not_sent">Not sent.</string>
@@ -538,6 +543,12 @@
         <item quantity="other">%1$d days</item>
     </plurals>
     <string name="settings_history_note">Older messages are deleted from this phone automatically. The server is not affected.</string>
+    <string name="settings_link_previews">Show link previews and embeds</string>
+    <string name="settings_link_previews_sub">Mumcord loads linked pages to show previews and video players; those sites see your IP address.</string>
+    <string name="settings_preview_cache">Delete cached previews after</string>
+    <string name="settings_preview_cache_note">Link previews, thumbnails and images from the web are kept on this phone so they load faster. Old ones are removed automatically.</string>
+    <string name="settings_preview_clear">Clear now</string>
+    <string name="settings_preview_cleared">Cache cleared, %1$s freed.</string>
     <!-- Direct connections (spec 04, FR-4.5), the desktop's switch and hint in its "Privacy & Connections" section. -->
     <string name="settings_section_privacy">Privacy &amp; Connections</string>
     <string name="settings_direct_connections">Allow direct connections to other Mumcord users</string>

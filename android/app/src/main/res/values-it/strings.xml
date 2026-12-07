@@ -313,6 +313,11 @@
     <string name="chat_gif_word">GIF</string>
     <string name="chat_image_open_action">Open image</string>
     <string name="chat_gif_add_action">Add to GIF favourites</string>
+    <string name="chat_preview_open">Apri nel browser</string>
+    <string name="chat_preview_open_label">Apri %1$s nel browser</string>
+    <string name="chat_preview_play">Riproduci %1$s</string>
+    <string name="chat_preview_card">Anteprima del link: %1$s</string>
+    <string name="chat_preview_dismiss">Nascondi anteprima</string>
     <string name="chat_truncated">This message was shortened.</string>
     <string name="chat_sending">Invio in corso…</string>
     <string name="chat_not_sent">Non inviato.</string>
@@ -532,6 +537,12 @@
         <item quantity="other">%1$d giorni</item>
     </plurals>
     <string name="settings_history_note">Older messages are deleted from this phone automatically. The server is not affected.</string>
+    <string name="settings_link_previews">Mostra anteprime e incorporamenti dei link</string>
+    <string name="settings_link_previews_sub">Mumcord carica le pagine collegate per mostrare anteprime e lettori video; quei siti vedono il tuo indirizzo IP.</string>
+    <string name="settings_preview_cache">Elimina le anteprime in cache dopo</string>
+    <string name="settings_preview_cache_note">Link previews, thumbnails and images from the web are kept on this phone so they load faster. Old ones are removed automatically.</string>
+    <string name="settings_preview_clear">Svuota ora</string>
+    <string name="settings_preview_cleared">Cache svuotata, %1$s liberati.</string>
     <string name="settings_section_privacy">Privacy e connessioni</string>
     <string name="settings_direct_connections">Consenti connessioni dirette con altri utenti Mumcord</string>
     <string name="settings_direct_connections_hint">Le connessioni dirette sono più veloci, ma l\'altra persona può vedere il tuo indirizzo IP. Finché non decidi, Mumcord chiede la prima volta che ne servirebbe una.</string>

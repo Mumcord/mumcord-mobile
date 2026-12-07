@@ -423,6 +423,12 @@ class ChatController(
         if (link.misleading) it.copy(linkWarning = link) else it.copy(urlToOpen = link.url)
     }
 
+    /** "×" on a preview card: it goes at once, and the engine remembers it with the message. */
+    fun dismissPreview(message: ChatMessage, url: String) {
+        mutableLocal.update { it.changed(message.copy(dismissedPreviews = message.dismissedPreviews + url)) }
+        scope.launch { chats.dismissPreview(message.id, url) }
+    }
+
     /** The user read the warning and wants to open the link anyway. */
     fun confirmLink() = mutableLocal.update { it.copy(urlToOpen = it.linkWarning?.url, linkWarning = null) }
 

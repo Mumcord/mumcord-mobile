@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 package app.mumcord.mobile.ui.connected
 
+import android.text.format.Formatter
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -14,6 +15,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -52,6 +54,9 @@ const val SETTINGS_NOTIFY_PRIVATE_TEST_TAG = "settings-notify-private"
 const val SETTINGS_NOTIFY_MENTIONS_TEST_TAG = "settings-notify-mentions"
 const val SETTINGS_SENDER_ONLY_TEST_TAG = "settings-sender-only"
 const val SETTINGS_HISTORY_TEST_TAG = "settings-history"
+const val SETTINGS_LINK_PREVIEWS_TEST_TAG = "settings-link-previews"
+const val SETTINGS_PREVIEW_CACHE_TEST_TAG = "settings-preview-cache"
+const val SETTINGS_PREVIEW_CLEAR_TEST_TAG = "settings-preview-clear"
 const val SETTINGS_DIRECT_CONNECTIONS_TEST_TAG = "settings-direct-connections"
 const val SETTINGS_UPDATE_CHECK_TEST_TAG = "settings-update-check"
 const val SETTINGS_LANGUAGE_TEST_TAG = "settings-language"
@@ -63,9 +68,9 @@ fun settingsOptionTestTag(index: Int): String = SETTINGS_OPTION_TEST_TAG_PREFIX 
 /**
  * The settings (mockup `16-settings`, FR-5.100). Every switch is saved at once; the rows with a
  * value open a sheet with the choices. Left out until their features exist: echo cancellation
- * (the phone's own voice processing does it, there is nothing to switch), link previews (the
- * chat shows none yet). About is in the More tab as in its mockup. Dark, light or system is
- * chosen on the themes screen (mockup `19-themes`). The level meter, the "Chat", "Language" and
+ * (the phone's own voice processing does it, there is nothing to switch). About is in the More tab as in its mockup. Dark, light or system is
+ * chosen on the themes screen (mockup `19-themes`). The link preview rows of "Chat" are the
+ * desktop's (FR-5.141). The level meter, the "Chat", "Language" and
  * "Updates" sections and the note under "Notifications" have no mockup; the language is worded
  * as in the desktop app and only offered from Android 13, which has a language per app. "Privacy
  * & Connections" has no mockup either: it is the desktop's switch with the desktop's words.
@@ -108,6 +113,7 @@ fun SettingsScreen(
                     onClick = { actions.openSheet(SettingsSheet.HistoryAge) },
                     testTag = SETTINGS_HISTORY_TEST_TAG,
                 )
+                LinkPreviewRows(state, actions)
             }
             PrivacySection(state, actions)
             if (state.languageChoice) {
@@ -309,6 +315,44 @@ private fun SwitchRow(
     )
 }
 
+/**
+ * "Show link previews and embeds", which also covers images and GIFs from web addresses, and its
+ * cache (FR-5.141). On mobile data previews follow "Load images and GIFs" without a switch of
+ * their own.
+ */
+@Composable
+private fun LinkPreviewRows(state: SettingsUiState, actions: MoreController) {
+    SwitchRow(
+        title = stringResource(R.string.settings_link_previews),
+        subtitle = stringResource(R.string.settings_link_previews_sub),
+        icon = MumcordIcons.Link,
+        checked = state.app.linkPreviews,
+        onCheckedChange = { on -> actions.changeApp { it.copy(linkPreviews = on) } },
+        testTag = SETTINGS_LINK_PREVIEWS_TEST_TAG,
+        divider = true,
+    )
+    ValueRow(
+        title = stringResource(R.string.settings_preview_cache),
+        value = historyAgeText(state.app.previewCacheDays),
+        icon = MumcordIcons.Trash,
+        onClick = { actions.openSheet(SettingsSheet.PreviewCache) },
+        testTag = SETTINGS_PREVIEW_CACHE_TEST_TAG,
+        divider = true,
+    )
+    val context = LocalContext.current
+    MumcordListRow(
+        title = stringResource(R.string.settings_preview_clear),
+        subtitle = state.previewCacheCleared?.let {
+            stringResource(R.string.settings_preview_cleared, Formatter.formatShortFileSize(context, it.toLong()))
+        },
+        icon = MumcordIcons.Trash,
+        divider = true,
+        wrapTitle = true,
+        onClick = actions::clearPreviewCache,
+        modifier = Modifier.testTag(SETTINGS_PREVIEW_CLEAR_TEST_TAG),
+    )
+}
+
 /** A setting with its current value at the end; tapping it opens the choices. */
 @Composable
 private fun ValueRow(
@@ -367,6 +411,15 @@ fun SettingsSheetHost(
             onSelect = { actions.selectHistoryAge(HISTORY_AGE_DAYS[it]) },
             onDismiss = actions::closeSheet,
             note = stringResource(R.string.settings_history_note),
+            topInsets = topInsets,
+            bottomInsets = bottomInsets,
+        )
+        SettingsSheet.PreviewCache -> ChoiceSheet(
+            title = stringResource(R.string.settings_preview_cache),
+            options = PREVIEW_CACHE_DAYS.map { Choice(historyAgeText(it), MumcordIcons.Trash, it == state.app.previewCacheDays) },
+            onSelect = { actions.selectPreviewCacheDays(PREVIEW_CACHE_DAYS[it]) },
+            onDismiss = actions::closeSheet,
+            note = stringResource(R.string.settings_preview_cache_note),
             topInsets = topInsets,
             bottomInsets = bottomInsets,
         )

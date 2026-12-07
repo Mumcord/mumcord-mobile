@@ -303,6 +303,11 @@
     <string name="chat_gif_word">GIF</string>
     <string name="chat_image_open_action">Open image</string>
     <string name="chat_gif_add_action">Add to GIF favourites</string>
+    <string name="chat_preview_open">Opna í vafra</string>
+    <string name="chat_preview_open_label">Opna %1$s í vafra</string>
+    <string name="chat_preview_play">Spila %1$s</string>
+    <string name="chat_preview_card">Forskoðun tengils: %1$s</string>
+    <string name="chat_preview_dismiss">Fela forskoðun</string>
     <string name="chat_truncated">This message was shortened.</string>
     <string name="chat_sending">Sendi…</string>
     <string name="chat_not_sent">Ekki sent.</string>
@@ -515,6 +520,12 @@
         <item quantity="other">%1$d dagar</item>
     </plurals>
     <string name="settings_history_note">Older messages are deleted from this phone automatically. The server is not affected.</string>
+    <string name="settings_link_previews">Sýna forskoðun tengla og innfellingar</string>
+    <string name="settings_link_previews_sub">Mumcord hleður tengdum síðum til að sýna forskoðanir og myndspilara; þær síður sjá IP-töluna þína.</string>
+    <string name="settings_preview_cache">Eyða vistuðum forskoðunum eftir</string>
+    <string name="settings_preview_cache_note">Link previews, thumbnails and images from the web are kept on this phone so they load faster. Old ones are removed automatically.</string>
+    <string name="settings_preview_clear">Hreinsa núna</string>
+    <string name="settings_preview_cleared">Skyndiminni hreinsað, %1$s losað.</string>
     <string name="settings_section_privacy">Persónuvernd og tengingar</string>
     <string name="settings_direct_connections">Leyfa beinar tengingar við aðra Mumcord-notendur</string>
     <string name="settings_direct_connections_hint">Beinar tengingar eru hraðari, en hin manneskjan getur séð IP-töluna þína. Þar til þú ákveður spyr Mumcord í fyrsta sinn sem slík yrði notuð.</string>

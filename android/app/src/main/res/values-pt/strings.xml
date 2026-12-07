@@ -313,6 +313,11 @@
     <string name="chat_gif_word">GIF</string>
     <string name="chat_image_open_action">Open image</string>
     <string name="chat_gif_add_action">Add to GIF favourites</string>
+    <string name="chat_preview_open">Abrir no navegador</string>
+    <string name="chat_preview_open_label">Abrir %1$s no navegador</string>
+    <string name="chat_preview_play">Reproduzir %1$s</string>
+    <string name="chat_preview_card">Pré-visualização da ligação: %1$s</string>
+    <string name="chat_preview_dismiss">Ocultar pré-visualização</string>
     <string name="chat_truncated">This message was shortened.</string>
     <string name="chat_sending">A enviar…</string>
     <string name="chat_not_sent">Não enviada.</string>
@@ -532,6 +537,12 @@
         <item quantity="other">%1$d dias</item>
     </plurals>
     <string name="settings_history_note">Older messages are deleted from this phone automatically. The server is not affected.</string>
+    <string name="settings_link_previews">Mostrar pré-visualizações e conteúdo incorporado de ligações</string>
+    <string name="settings_link_previews_sub">O Mumcord carrega as páginas ligadas para mostrar pré-visualizações e leitores de vídeo; esses sites veem o teu endereço IP.</string>
+    <string name="settings_preview_cache">Eliminar pré-visualizações em cache após</string>
+    <string name="settings_preview_cache_note">Link previews, thumbnails and images from the web are kept on this phone so they load faster. Old ones are removed automatically.</string>
+    <string name="settings_preview_clear">Limpar agora</string>
+    <string name="settings_preview_cleared">Cache limpa, %1$s libertados.</string>
     <string name="settings_section_privacy">Privacidade e ligações</string>
     <string name="settings_direct_connections">Permitir ligações diretas a outros utilizadores do Mumcord</string>
     <string name="settings_direct_connections_hint">As ligações diretas são mais rápidas, mas a outra pessoa pode ver o teu endereço IP. Até decidires, o Mumcord pergunta na primeira vez que uma seria usada.</string>

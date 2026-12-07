@@ -303,6 +303,11 @@
     <string name="chat_gif_word">GIF</string>
     <string name="chat_image_open_action">Open image</string>
     <string name="chat_gif_add_action">Add to GIF favourites</string>
+    <string name="chat_preview_open">Отвори в браузъра</string>
+    <string name="chat_preview_open_label">Отвори %1$s в браузъра</string>
+    <string name="chat_preview_play">Пусни %1$s</string>
+    <string name="chat_preview_card">Визуализация на връзка: %1$s</string>
+    <string name="chat_preview_dismiss">Скрий визуализацията</string>
     <string name="chat_truncated">This message was shortened.</string>
     <string name="chat_sending">Изпраща се…</string>
     <string name="chat_not_sent">Не е изпратено.</string>
@@ -515,6 +520,12 @@
         <item quantity="other">%1$d дни</item>
     </plurals>
     <string name="settings_history_note">Older messages are deleted from this phone automatically. The server is not affected.</string>
+    <string name="settings_link_previews">Показвай визуализации и вграждания на връзки</string>
+    <string name="settings_link_previews_sub">Mumcord зарежда страниците от връзките, за да покаже визуализации и видеоплейъри; тези сайтове виждат твоя IP адрес.</string>
+    <string name="settings_preview_cache">Изтривай кешираните визуализации след</string>
+    <string name="settings_preview_cache_note">Link previews, thumbnails and images from the web are kept on this phone so they load faster. Old ones are removed automatically.</string>
+    <string name="settings_preview_clear">Изчисти сега</string>
+    <string name="settings_preview_cleared">Кешът е изчистен, освободени са %1$s.</string>
     <string name="settings_section_privacy">Поверителност и връзки</string>
     <string name="settings_direct_connections">Разреши директни връзки с други потребители на Mumcord</string>
     <string name="settings_direct_connections_hint">Директните връзки са по-бързи, но другият човек може да види IP адреса ти. Докато не решиш, Mumcord пита първия път, когато такава би се използвала.</string>

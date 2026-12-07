@@ -14,6 +14,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
+import app.mumcord.mobile.bridge.ChatMessage
 import app.mumcord.mobile.bridge.ContentBlock
 import app.mumcord.mobile.bridge.LinkKind
 import app.mumcord.mobile.bridge.MessageContent
@@ -86,6 +87,23 @@ fun codeStyle(background: Color): SpanStyle =
 /** The pictures the links of a paragraph point to (image and GIF addresses), each once. */
 fun List<Span>.inlineMedia(): List<SafeLink> =
     mapNotNull { span -> span.link?.takeIf { it.kind == LinkKind.IMAGE || it.kind == LinkKind.GIF } }.distinctBy { it.url }
+
+/** At most this many preview cards under one message, as on the desktop. */
+const val MAX_PREVIEWS = 3
+
+/**
+ * The web links of a message that get a preview card (FR-5.139): each once, in the order of the
+ * text, without those hidden with "×", at most [MAX_PREVIEWS]. Image and GIF addresses are shown
+ * as pictures instead.
+ */
+fun ChatMessage.previewLinks(): List<SafeLink> =
+    content.blocks
+        .filterIsInstance<ContentBlock.Paragraph>()
+        .flatMap { it.spans }
+        .mapNotNull { span -> span.link?.takeIf { it.kind == LinkKind.WEB } }
+        .distinctBy { it.url }
+        .filterNot { it.url in dismissedPreviews }
+        .take(MAX_PREVIEWS)
 
 /** The text of a message in one line, for the reply bar and screen readers. */
 fun MessageContent.plainText(): String =

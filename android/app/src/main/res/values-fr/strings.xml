@@ -313,6 +313,11 @@
     <string name="chat_gif_word">GIF</string>
     <string name="chat_image_open_action">Open image</string>
     <string name="chat_gif_add_action">Add to GIF favourites</string>
+    <string name="chat_preview_open">Ouvrir dans le navigateur</string>
+    <string name="chat_preview_open_label">Ouvrir %1$s dans le navigateur</string>
+    <string name="chat_preview_play">Lire %1$s</string>
+    <string name="chat_preview_card">Aperçu du lien : %1$s</string>
+    <string name="chat_preview_dismiss">Masquer l’aperçu</string>
     <string name="chat_truncated">This message was shortened.</string>
     <string name="chat_sending">Envoi…</string>
     <string name="chat_not_sent">Non envoyé.</string>
@@ -532,6 +537,12 @@
         <item quantity="other">%1$d jours</item>
     </plurals>
     <string name="settings_history_note">Older messages are deleted from this phone automatically. The server is not affected.</string>
+    <string name="settings_link_previews">Afficher les aperçus et intégrations de liens</string>
+    <string name="settings_link_previews_sub">Mumcord charge les pages liées pour afficher des aperçus et des lecteurs vidéo ; ces sites voient ton adresse IP.</string>
+    <string name="settings_preview_cache">Supprimer les aperçus en cache après</string>
+    <string name="settings_preview_cache_note">Link previews, thumbnails and images from the web are kept on this phone so they load faster. Old ones are removed automatically.</string>
+    <string name="settings_preview_clear">Vider maintenant</string>
+    <string name="settings_preview_cleared">Cache vidé, %1$s libérés.</string>
     <string name="settings_section_privacy">Confidentialité et connexions</string>
     <string name="settings_direct_connections">Autoriser les connexions directes avec d’autres utilisateurs de Mumcord</string>
     <string name="settings_direct_connections_hint">Les connexions directes sont plus rapides, mais l’autre personne peut voir ton adresse IP. Tant que tu n’as pas décidé, Mumcord demande la première fois qu’une connexion directe serait utilisée.</string>

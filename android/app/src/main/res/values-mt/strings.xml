@@ -333,6 +333,11 @@
     <string name="chat_gif_word">GIF</string>
     <string name="chat_image_open_action">Open image</string>
     <string name="chat_gif_add_action">Add to GIF favourites</string>
+    <string name="chat_preview_open">Iftaħ fil-browser</string>
+    <string name="chat_preview_open_label">Iftaħ %1$s fil-browser</string>
+    <string name="chat_preview_play">Daqq %1$s</string>
+    <string name="chat_preview_card">Preview tal-link: %1$s</string>
+    <string name="chat_preview_dismiss">Aħbi l-preview</string>
     <string name="chat_truncated">This message was shortened.</string>
     <string name="chat_sending">Qed jintbagħat…</string>
     <string name="chat_not_sent">Ma ntbagħatx.</string>
@@ -566,6 +571,12 @@
         <item quantity="other">%1$d jum</item>
     </plurals>
     <string name="settings_history_note">Older messages are deleted from this phone automatically. The server is not affected.</string>
+    <string name="settings_link_previews">Uri previews u embeds tal-links</string>
+    <string name="settings_link_previews_sub">Mumcord jgħabbi l-paġni marbuta biex juri previews u plejers tal-video; dawk is-siti jaraw l-indirizz IP tiegħek.</string>
+    <string name="settings_preview_cache">Ħassar il-previews fil-cache wara</string>
+    <string name="settings_preview_cache_note">Link previews, thumbnails and images from the web are kept on this phone so they load faster. Old ones are removed automatically.</string>
+    <string name="settings_preview_clear">Ħassar issa</string>
+    <string name="settings_preview_cleared">Cache imnaddfa, %1$s meħlusa.</string>
     <string name="settings_section_privacy">Privatezza u konnessjonijiet</string>
     <string name="settings_direct_connections">Ippermetti konnessjonijiet diretti ma\' utenti oħra ta\' Mumcord</string>
     <string name="settings_direct_connections_hint">Il-konnessjonijiet diretti huma aktar mgħaġġla, imma l-persuna l-oħra tista\' tara l-indirizz IP tiegħek. Sakemm tiddeċiedi, Mumcord jistaqsi l-ewwel darba li tkun se tintuża waħda.</string>

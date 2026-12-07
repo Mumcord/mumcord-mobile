@@ -8,10 +8,10 @@ use mumcord_store::PmRule;
 use super::typed::EditableParts;
 use super::types::{
     BlockedPerson, ChatId, ChatLimits, ChatMessage, ChatPage, Conversation, GifFavourite,
-    ImageData, MentionCandidate, MessageRequests, PrivateMessageRule, PrivateMessageSettings,
-    ReplyQuote,
+    ImageData, LinkPreview, MentionCandidate, MessageRequests, PrivateMessageRule,
+    PrivateMessageSettings, ReplyQuote,
 };
-use super::{Me, SharedChat, content, images, wire};
+use super::{Me, SharedChat, content, images, previews, wire};
 use crate::engine::MumcordEngine;
 use crate::error::BridgeError;
 use crate::events::{SharedConnection, lock};
@@ -380,6 +380,50 @@ impl MumcordEngine {
                 .and_then(|image| images::from_data_url(&image.data_url).ok()))
         })
         .await
+    }
+
+    /// The preview card of a web link in a message (FR-5.139). `load_media` is the app's "Load
+    /// images and GIFs" decision for the current network (FR-5.41): with `false` nothing is
+    /// fetched. Nothing is fetched either while "Show link previews and embeds" is off. The
+    /// engine fetches and caches the page: public addresses only, also after redirects. None
+    /// when there is nothing to show, or the link serves an image or audio file.
+    pub async fn link_preview(
+        &self,
+        url: String,
+        load_media: bool,
+    ) -> Result<Option<LinkPreview>, BridgeError> {
+        let engine = self.engine.clone();
+        self.run(async move {
+            let link = content::safe_link(&url)
+                .ok_or_else(|| BridgeError::invalid("not a web address"))?;
+            if !load_media {
+                return Ok(None);
+            }
+            Ok(engine
+                .link_preview(&link.url)
+                .await
+                .and_then(|preview| previews::card(preview, link.host)))
+        })
+        .await
+    }
+
+    /// "×" on a preview card: the card of `url` under the message stays hidden, also after a
+    /// restart (`ChatMessage::dismissed_previews`).
+    pub async fn dismiss_link_preview(
+        &self,
+        message_id: String,
+        url: String,
+    ) -> Result<(), BridgeError> {
+        let engine = self.engine.clone();
+        self.run(async move { Ok(engine.preview_dismiss(&message_id, &url)?) })
+            .await
+    }
+
+    /// "Clear now": deletes every cached link preview and web image; returns the bytes freed.
+    pub async fn clear_link_preview_cache(&self) -> Result<u64, BridgeError> {
+        let engine = self.engine.clone();
+        self.run(async move { Ok(engine.preview_cache_clear().await?) })
+            .await
     }
 
     /// The suggestions for an `@` mention: `query` is what was typed after the `@`. People on

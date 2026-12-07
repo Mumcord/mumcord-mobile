@@ -303,6 +303,11 @@
     <string name="chat_gif_word">GIF</string>
     <string name="chat_image_open_action">Open image</string>
     <string name="chat_gif_add_action">Add to GIF favourites</string>
+    <string name="chat_preview_open">Åpne i nettleseren</string>
+    <string name="chat_preview_open_label">Åpne %1$s i nettleseren</string>
+    <string name="chat_preview_play">Spill av %1$s</string>
+    <string name="chat_preview_card">Forhåndsvisning av lenke: %1$s</string>
+    <string name="chat_preview_dismiss">Skjul forhåndsvisningen</string>
     <string name="chat_truncated">This message was shortened.</string>
     <string name="chat_sending">Sender …</string>
     <string name="chat_not_sent">Ikke sendt.</string>
@@ -515,6 +520,12 @@
         <item quantity="other">%1$d dager</item>
     </plurals>
     <string name="settings_history_note">Older messages are deleted from this phone automatically. The server is not affected.</string>
+    <string name="settings_link_previews">Vis forhåndsvisning av lenker og innebygd innhold</string>
+    <string name="settings_link_previews_sub">Mumcord laster inn lenkede sider for å vise forhåndsvisninger og videoavspillere; disse nettstedene ser IP-adressen din.</string>
+    <string name="settings_preview_cache">Slett bufrede forhåndsvisninger etter</string>
+    <string name="settings_preview_cache_note">Link previews, thumbnails and images from the web are kept on this phone so they load faster. Old ones are removed automatically.</string>
+    <string name="settings_preview_clear">Tøm nå</string>
+    <string name="settings_preview_cleared">Hurtigbufferen er tømt, %1$s frigjort.</string>
     <string name="settings_section_privacy">Personvern og forbindelser</string>
     <string name="settings_direct_connections">Tillat direkte forbindelser til andre Mumcord-brukere</string>
     <string name="settings_direct_connections_hint">Direkte forbindelser er raskere, men den andre personen kan se IP-adressen din. Til du har bestemt deg, spør Mumcord første gang en slik forbindelse skulle brukes.</string>

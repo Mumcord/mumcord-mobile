@@ -303,6 +303,11 @@
     <string name="chat_gif_word">GIF</string>
     <string name="chat_image_open_action">Open image</string>
     <string name="chat_gif_add_action">Add to GIF favourites</string>
+    <string name="chat_preview_open">Ava brauseris</string>
+    <string name="chat_preview_open_label">Ava %1$s brauseris</string>
+    <string name="chat_preview_play">Esita %1$s</string>
+    <string name="chat_preview_card">Lingi eelvaade: %1$s</string>
+    <string name="chat_preview_dismiss">Peida eelvaade</string>
     <string name="chat_truncated">This message was shortened.</string>
     <string name="chat_sending">Saatmine…</string>
     <string name="chat_not_sent">Saatmata.</string>
@@ -515,6 +520,12 @@
         <item quantity="other">%1$d päeva</item>
     </plurals>
     <string name="settings_history_note">Older messages are deleted from this phone automatically. The server is not affected.</string>
+    <string name="settings_link_previews">Näita linkide eelvaateid ja manuseid</string>
+    <string name="settings_link_previews_sub">Mumcord laadib lingitud lehed, et näidata eelvaateid ja videopleiereid; need saidid näevad sinu IP-aadressi.</string>
+    <string name="settings_preview_cache">Kustuta vahemällu salvestatud eelvaated pärast</string>
+    <string name="settings_preview_cache_note">Link previews, thumbnails and images from the web are kept on this phone so they load faster. Old ones are removed automatically.</string>
+    <string name="settings_preview_clear">Tühjenda kohe</string>
+    <string name="settings_preview_cleared">Vahemälu tühjendatud, vabanes %1$s.</string>
     <string name="settings_section_privacy">Privaatsus ja ühendused</string>
     <string name="settings_direct_connections">Luba otseühendused teiste Mumcordi kasutajatega</string>
     <string name="settings_direct_connections_hint">Otseühendused on kiiremad, kuid teine inimene näeb sinu IP-aadressi. Kuni sa pole otsustanud, küsib Mumcord esimesel korral, kui mõnda kasutataks.</string>

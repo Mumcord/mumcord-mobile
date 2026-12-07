@@ -12,6 +12,7 @@ import app.mumcord.mobile.bridge.ChatPage
 import app.mumcord.mobile.bridge.Conversation
 import app.mumcord.mobile.bridge.GifFavourite
 import app.mumcord.mobile.bridge.ImageData
+import app.mumcord.mobile.bridge.LinkPreview
 import app.mumcord.mobile.bridge.MentionCandidate
 import app.mumcord.mobile.bridge.MessageRequests
 import app.mumcord.mobile.bridge.PrivateMessageSettings
@@ -211,6 +212,21 @@ class ChatRepository internal constructor(
     /** An image or GIF from the web, or null when it cannot or may not be loaded. */
     suspend fun remoteImage(url: String): ImageData? =
         session.call("remote image") { it.loadRemoteImage(url, mediaPolicy.loadMedia()) }.valueOrNull()
+
+    /**
+     * The preview card of a web link (FR-5.139), or null when there is none or it may not be
+     * loaded now: on mobile data previews follow "Load images and GIFs" (FR-5.41).
+     */
+    suspend fun linkPreview(url: String): LinkPreview? =
+        session.call("link preview") { it.linkPreview(url, mediaPolicy.loadMedia()) }.valueOrNull()
+
+    /** "×" on a preview card: the engine remembers it with the message. */
+    suspend fun dismissPreview(messageId: String, url: String): Outcome<Unit> =
+        session.call("dismiss link preview") { it.dismissLinkPreview(messageId, url) }
+
+    /** "Clear now": the bytes freed. */
+    suspend fun clearPreviewCache(): Outcome<ULong> =
+        session.call("clear preview cache") { it.clearLinkPreviewCache() }
 
     suspend fun mentionCandidates(query: String): List<MentionCandidate> =
         session.call("mention candidates") { it.mentionCandidates(query, MENTION_LIMIT.toUInt()) }.valueOrNull().orEmpty()

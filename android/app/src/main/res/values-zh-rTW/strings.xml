@@ -293,6 +293,11 @@
     <string name="chat_gif_word">GIF</string>
     <string name="chat_image_open_action">Open image</string>
     <string name="chat_gif_add_action">Add to GIF favourites</string>
+    <string name="chat_preview_open">在瀏覽器中開啟</string>
+    <string name="chat_preview_open_label">在瀏覽器中開啟 %1$s</string>
+    <string name="chat_preview_play">播放 %1$s</string>
+    <string name="chat_preview_card">連結預覽：%1$s</string>
+    <string name="chat_preview_dismiss">隱藏預覽</string>
     <string name="chat_truncated">This message was shortened.</string>
     <string name="chat_sending">傳送中…</string>
     <string name="chat_not_sent">未傳送。</string>
@@ -498,6 +503,12 @@
         <item quantity="other">%1$d 天</item>
     </plurals>
     <string name="settings_history_note">Older messages are deleted from this phone automatically. The server is not affected.</string>
+    <string name="settings_link_previews">顯示連結預覽和嵌入內容</string>
+    <string name="settings_link_previews_sub">Mumcord 會載入連結的網頁以顯示預覽和影片播放器；這些網站會看到你的 IP 位址。</string>
+    <string name="settings_preview_cache">刪除快取預覽的期限</string>
+    <string name="settings_preview_cache_note">Link previews, thumbnails and images from the web are kept on this phone so they load faster. Old ones are removed automatically.</string>
+    <string name="settings_preview_clear">立即清除</string>
+    <string name="settings_preview_cleared">已清除快取，釋放了 %1$s。</string>
     <string name="settings_section_privacy">隱私與連線</string>
     <string name="settings_direct_connections">允許與其他 Mumcord 使用者直接連線</string>
     <string name="settings_direct_connections_hint">直接連線速度較快，但對方可以看到你的 IP 位址。在你決定之前，Mumcord 會在第一次需要使用時詢問你。</string>

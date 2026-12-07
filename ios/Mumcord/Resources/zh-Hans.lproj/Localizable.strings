@@ -140,6 +140,7 @@
 "bots_title" = "此服务器上的机器人（%1$ld）";
 "bots_in_channel" = "在 %1$@";
 "bot_badge" = "机器人";
+"mumcord_badge" = "使用 Mumcord";
 "bot_module_peer" = "中继";
 "bot_module_music" = "播放音乐";
 "bot_module_history" = "聊天记录";
@@ -244,6 +245,11 @@
 "chat_image_open_action" = "Open image";
 "chat_gif_add_action" = "Add to GIF favourites";
 "chat_truncated" = "This message was shortened.";
+"chat_preview_open" = "在浏览器中打开";
+"chat_preview_open_label" = "在浏览器中打开 %1$@";
+"chat_preview_play" = "播放 %1$@";
+"chat_preview_card" = "链接预览：%1$@";
+"chat_preview_dismiss" = "隐藏预览";
 "chat_sending" = "正在发送…";
 "chat_not_sent" = "未发送。";
 "chat_refused" = "Not sent: the server did not accept this message.";
@@ -449,6 +455,12 @@
 "settings_history" = "删除早于以下时间的聊天记录";
 "settings_history_never" = "从不";
 "settings_history_note" = "Older messages are deleted from this phone automatically. The server is not affected.";
+"settings_link_previews" = "显示链接预览和嵌入";
+"settings_link_previews_sub" = "Mumcord 会加载链接的页面以显示预览和视频播放器；那些网站会看到你的 IP 地址。";
+"settings_preview_cache" = "删除缓存的预览早于";
+"settings_preview_cache_note" = "Link previews, thumbnails and images from the web are kept on this phone so they load faster. Old ones are removed automatically.";
+"settings_preview_clear" = "立即清除";
+"settings_preview_cleared" = "缓存已清除，释放 %1$@。";
 "settings_section_language" = "语言";
 "settings_language" = "显示语言";
 "settings_language_system" = "跟随系统";

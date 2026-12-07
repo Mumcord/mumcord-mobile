@@ -77,6 +77,9 @@ final class FakeEngine: EngineClient, @unchecked Sendable {
     private var _mentionNames: [MentionCandidate] = []
     private var _chatImages: [String: ImageData] = [:]
     private var _remoteImages: [String: ImageData] = [:]
+    private var _linkPreviews: [String: LinkPreview] = [:]
+    private var _dismissedPreviews: [String] = []
+    private var _previewCacheBytes: UInt64 = 0
     private var _openChatCalls: [ChatId?] = []
     private var _markReadCalls: [ChatId] = []
     private var _pageFailure: BridgeError?
@@ -782,6 +785,17 @@ final class FakeEngine: EngineClient, @unchecked Sendable {
     var markReadCalls: [ChatId] { locked { _markReadCalls } }
     /// What every request for a picture from the web said about loading media.
     var loadMediaCalls: [Bool] { locked { _loadMediaCalls } }
+    /// The preview cards of web links, by address.
+    var linkPreviews: [String: LinkPreview] {
+        get { locked { _linkPreviews } }
+        set { locked { _linkPreviews = newValue } }
+    }
+    /// "message id url" of each hidden card, in order.
+    var dismissedPreviews: [String] { locked { _dismissedPreviews } }
+    var previewCacheBytes: UInt64 {
+        get { locked { _previewCacheBytes } }
+        set { locked { _previewCacheBytes = newValue } }
+    }
 
     static func imageKey(messageId: String, imageId: String) -> String {
         "\(messageId)/\(imageId)"
@@ -962,6 +976,21 @@ final class FakeEngine: EngineClient, @unchecked Sendable {
         locked {
             _loadMediaCalls.append(loadMedia)
             return loadMedia ? _remoteImages[url] : nil
+        }
+    }
+
+    func linkPreview(url: String, loadMedia: Bool) async throws -> LinkPreview? {
+        locked { loadMedia ? _linkPreviews[url] : nil }
+    }
+
+    func dismissLinkPreview(messageId: String, url: String) async throws {
+        locked { _dismissedPreviews.append("\(messageId) \(url)") }
+    }
+
+    func clearLinkPreviewCache() async throws -> UInt64 {
+        locked {
+            defer { _previewCacheBytes = 0 }
+            return _previewCacheBytes
         }
     }
 

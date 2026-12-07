@@ -140,6 +140,7 @@
 "bots_title" = "Botovi na ovom serveru (%1$ld)";
 "bots_in_channel" = "u kanalu %1$@";
 "bot_badge" = "Bot";
+"mumcord_badge" = "Koristi Mumcord";
 "bot_module_peer" = "Relej";
 "bot_module_music" = "Pušta muziku";
 "bot_module_history" = "Historija chata";
@@ -244,6 +245,11 @@
 "chat_image_open_action" = "Open image";
 "chat_gif_add_action" = "Add to GIF favourites";
 "chat_truncated" = "This message was shortened.";
+"chat_preview_open" = "Otvori u pregledniku";
+"chat_preview_open_label" = "Otvori %1$@ u pregledniku";
+"chat_preview_play" = "Reprodukuj %1$@";
+"chat_preview_card" = "Pregled linka: %1$@";
+"chat_preview_dismiss" = "Sakrij pregled";
 "chat_sending" = "Slanje…";
 "chat_not_sent" = "Nije poslano.";
 "chat_refused" = "Not sent: the server did not accept this message.";
@@ -449,6 +455,12 @@
 "settings_history" = "Briši historiju chata stariju od";
 "settings_history_never" = "Nikada";
 "settings_history_note" = "Older messages are deleted from this phone automatically. The server is not affected.";
+"settings_link_previews" = "Prikaži preglede linkova i ugrađeni sadržaj";
+"settings_link_previews_sub" = "Mumcord učitava povezane stranice da prikaže preglede i video plejere; te stranice vide tvoju IP adresu.";
+"settings_preview_cache" = "Briši keširane preglede nakon";
+"settings_preview_cache_note" = "Link previews, thumbnails and images from the web are kept on this phone so they load faster. Old ones are removed automatically.";
+"settings_preview_clear" = "Obriši sada";
+"settings_preview_cleared" = "Keš je obrisan, oslobođeno %1$@.";
 "settings_section_language" = "Jezik";
 "settings_language" = "Jezik prikaza";
 "settings_language_system" = "Prati sistem";

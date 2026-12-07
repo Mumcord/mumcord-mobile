@@ -55,6 +55,9 @@ protocol EngineClient: AnyObject, Sendable {
     func discardMessageChange(chat: ChatId, messageId: String) async throws -> ChatMessage
     func chatImage(chat: ChatId, messageId: String, imageId: String) async throws -> ImageData
     func loadRemoteImage(url: String, loadMedia: Bool) async throws -> ImageData?
+    func linkPreview(url: String, loadMedia: Bool) async throws -> LinkPreview?
+    func dismissLinkPreview(messageId: String, url: String) async throws
+    func clearLinkPreviewCache() async throws -> UInt64
     func mentionCandidates(query: String, limit: UInt32) -> [MentionCandidate]
     func chatLimits() async throws -> ChatLimits
     func markChatRead(chat: ChatId) async throws

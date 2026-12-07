@@ -140,6 +140,7 @@
 "bots_title" = "Bottar på den här servern (%1$ld)";
 "bots_in_channel" = "i %1$@";
 "bot_badge" = "Bot";
+"mumcord_badge" = "Använder Mumcord";
 "bot_module_peer" = "Relä";
 "bot_module_music" = "Spelar musik";
 "bot_module_history" = "Chatthistorik";
@@ -244,6 +245,11 @@
 "chat_image_open_action" = "Open image";
 "chat_gif_add_action" = "Add to GIF favourites";
 "chat_truncated" = "This message was shortened.";
+"chat_preview_open" = "Öppna i webbläsaren";
+"chat_preview_open_label" = "Öppna %1$@ i webbläsaren";
+"chat_preview_play" = "Spela upp %1$@";
+"chat_preview_card" = "Länkförhandsvisning: %1$@";
+"chat_preview_dismiss" = "Dölj förhandsvisning";
 "chat_sending" = "Skickar…";
 "chat_not_sent" = "Inte skickat.";
 "chat_refused" = "Not sent: the server did not accept this message.";
@@ -449,6 +455,12 @@
 "settings_history" = "Radera chatthistorik som är äldre än";
 "settings_history_never" = "Aldrig";
 "settings_history_note" = "Older messages are deleted from this phone automatically. The server is not affected.";
+"settings_link_previews" = "Visa länkförhandsvisningar och inbäddningar";
+"settings_link_previews_sub" = "Mumcord läser in länkade sidor för att visa förhandsvisningar och videospelare. Dessa webbplatser ser din IP-adress.";
+"settings_preview_cache" = "Radera cachade förhandsvisningar efter";
+"settings_preview_cache_note" = "Link previews, thumbnails and images from the web are kept on this phone so they load faster. Old ones are removed automatically.";
+"settings_preview_clear" = "Rensa nu";
+"settings_preview_cleared" = "Cachen rensades, %1$@ frigjordes.";
 "settings_section_language" = "Språk";
 "settings_language" = "Visningsspråk";
 "settings_language_system" = "Följ systemet";

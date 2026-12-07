@@ -313,6 +313,11 @@
     <string name="chat_gif_word">GIF</string>
     <string name="chat_image_open_action">Open image</string>
     <string name="chat_gif_add_action">Add to GIF favourites</string>
+    <string name="chat_preview_open">Deschide în browser</string>
+    <string name="chat_preview_open_label">Deschide %1$s în browser</string>
+    <string name="chat_preview_play">Redă %1$s</string>
+    <string name="chat_preview_card">Previzualizare link: %1$s</string>
+    <string name="chat_preview_dismiss">Ascunde previzualizarea</string>
     <string name="chat_truncated">This message was shortened.</string>
     <string name="chat_sending">Se trimite…</string>
     <string name="chat_not_sent">Netrimis.</string>
@@ -532,6 +537,12 @@
         <item quantity="other">%1$d de zile</item>
     </plurals>
     <string name="settings_history_note">Older messages are deleted from this phone automatically. The server is not affected.</string>
+    <string name="settings_link_previews">Arată previzualizări de linkuri și conținut încorporat</string>
+    <string name="settings_link_previews_sub">Mumcord încarcă paginile din linkuri ca să afișeze previzualizări și playere video; acele site-uri îți văd adresa IP.</string>
+    <string name="settings_preview_cache">Șterge previzualizările din cache după</string>
+    <string name="settings_preview_cache_note">Link previews, thumbnails and images from the web are kept on this phone so they load faster. Old ones are removed automatically.</string>
+    <string name="settings_preview_clear">Golește acum</string>
+    <string name="settings_preview_cleared">Cache golit, s-au eliberat %1$s.</string>
     <string name="settings_section_privacy">Confidențialitate și conexiuni</string>
     <string name="settings_direct_connections">Permite conexiuni directe cu alți utilizatori Mumcord</string>
     <string name="settings_direct_connections_hint">Conexiunile directe sunt mai rapide, dar cealaltă persoană îți poate vedea adresa IP. Până decizi, Mumcord întreabă prima dată când ar fi folosită una.</string>

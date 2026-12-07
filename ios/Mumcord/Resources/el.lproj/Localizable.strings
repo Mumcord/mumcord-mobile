@@ -140,6 +140,7 @@
 "bots_title" = "Bot σε αυτόν τον διακομιστή (%1$ld)";
 "bots_in_channel" = "στο κανάλι %1$@";
 "bot_badge" = "Bot";
+"mumcord_badge" = "Χρησιμοποιεί το Mumcord";
 "bot_module_peer" = "Ρελέ";
 "bot_module_music" = "Παίζει μουσική";
 "bot_module_history" = "Ιστορικό συνομιλίας";
@@ -244,6 +245,11 @@
 "chat_image_open_action" = "Open image";
 "chat_gif_add_action" = "Add to GIF favourites";
 "chat_truncated" = "This message was shortened.";
+"chat_preview_open" = "Άνοιγμα στο πρόγραμμα περιήγησης";
+"chat_preview_open_label" = "Άνοιγμα του %1$@ στο πρόγραμμα περιήγησης";
+"chat_preview_play" = "Αναπαραγωγή του %1$@";
+"chat_preview_card" = "Προεπισκόπηση συνδέσμου: %1$@";
+"chat_preview_dismiss" = "Απόκρυψη προεπισκόπησης";
 "chat_sending" = "Αποστολή…";
 "chat_not_sent" = "Δεν στάλθηκε.";
 "chat_refused" = "Not sent: the server did not accept this message.";
@@ -449,6 +455,12 @@
 "settings_history" = "Διαγραφή ιστορικού συνομιλίας παλαιότερου από";
 "settings_history_never" = "Ποτέ";
 "settings_history_note" = "Older messages are deleted from this phone automatically. The server is not affected.";
+"settings_link_previews" = "Εμφάνιση προεπισκοπήσεων συνδέσμων και ενσωματώσεων";
+"settings_link_previews_sub" = "Το Mumcord φορτώνει τις σελίδες των συνδέσμων για να δείξει προεπισκοπήσεις και προγράμματα αναπαραγωγής βίντεο· αυτοί οι ιστότοποι βλέπουν τη διεύθυνση IP σου.";
+"settings_preview_cache" = "Διαγραφή προεπισκοπήσεων από την κρυφή μνήμη μετά από";
+"settings_preview_cache_note" = "Link previews, thumbnails and images from the web are kept on this phone so they load faster. Old ones are removed automatically.";
+"settings_preview_clear" = "Εκκαθάριση τώρα";
+"settings_preview_cleared" = "Η κρυφή μνήμη καθαρίστηκε, ελευθερώθηκαν %1$@.";
 "settings_section_language" = "Γλώσσα";
 "settings_language" = "Γλώσσα εμφάνισης";
 "settings_language_system" = "Ακολούθηση συστήματος";

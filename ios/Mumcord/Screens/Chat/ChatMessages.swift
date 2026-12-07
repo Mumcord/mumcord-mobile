@@ -229,6 +229,9 @@ private struct MessageBody: View {
                 InlineImage(source: message.imageSource(image), actions: actions, loader: loader)
             }
         }
+        ForEach(message.previewLinks(), id: \.url) { link in
+            LinkPreviewCard(link: link, message: message, actions: actions, loader: loader)
+        }
         if let edited, !markerInText {
             ParagraphText(edited, style: .caption, color: colors.textMuted)
         }

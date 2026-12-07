@@ -287,6 +287,19 @@ final class ChatStore: @unchecked Sendable {
         return outcome.value ?? nil
     }
 
+    /// The preview card of a web link (FR-5.139), or nil when there is none or it may not be
+    /// loaded now: on mobile data previews follow "Load images and GIFs" (FR-5.41).
+    func linkPreview(_ url: String) async -> LinkPreview? {
+        let allowed = mediaPolicy()
+        let outcome = await session.call("link preview") { try await $0.linkPreview(url: url, loadMedia: allowed) }
+        return outcome.value ?? nil
+    }
+
+    /// "×" on a preview card: the engine remembers it with the message.
+    func dismissPreview(messageId: String, url: String) async {
+        _ = await session.call("dismiss link preview") { try await $0.dismissLinkPreview(messageId: messageId, url: url) }
+    }
+
     func mentionCandidates(_ query: String) async -> [MentionCandidate] {
         let outcome = await session.call("mention candidates") {
             $0.mentionCandidates(query: query, limit: Self.mentionLimit)

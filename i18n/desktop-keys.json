@@ -106,5 +106,15 @@
   "bot_badge": "channels:botBadge",
   "bots_title": "channels:bots.title",
   "bots_in_channel": "channels:bots.inChannel",
-  "mumcord_badge": "channels:mumcordBadge"
+  "mumcord_badge": "channels:mumcordBadge",
+  "settings_link_previews": "settings:linkPreviews.switch",
+  "settings_link_previews_sub": "settings:linkPreviews.hint",
+  "settings_preview_cache": "settings:previewCache.after",
+  "settings_preview_clear": "settings:previewCache.clearNow",
+  "settings_preview_cleared": "settings:previewCache.cleared",
+  "chat_preview_open": "chat:preview.open",
+  "chat_preview_open_label": "chat:preview.openLabel",
+  "chat_preview_play": "chat:preview.play",
+  "chat_preview_card": "chat:preview.card",
+  "chat_preview_dismiss": "chat:preview.dismiss"
 }

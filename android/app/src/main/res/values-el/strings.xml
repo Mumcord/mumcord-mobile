@@ -303,6 +303,11 @@
     <string name="chat_gif_word">GIF</string>
     <string name="chat_image_open_action">Open image</string>
     <string name="chat_gif_add_action">Add to GIF favourites</string>
+    <string name="chat_preview_open">Άνοιγμα στο πρόγραμμα περιήγησης</string>
+    <string name="chat_preview_open_label">Άνοιγμα του %1$s στο πρόγραμμα περιήγησης</string>
+    <string name="chat_preview_play">Αναπαραγωγή του %1$s</string>
+    <string name="chat_preview_card">Προεπισκόπηση συνδέσμου: %1$s</string>
+    <string name="chat_preview_dismiss">Απόκρυψη προεπισκόπησης</string>
     <string name="chat_truncated">This message was shortened.</string>
     <string name="chat_sending">Αποστολή…</string>
     <string name="chat_not_sent">Δεν στάλθηκε.</string>
@@ -515,6 +520,12 @@
         <item quantity="other">%1$d ημέρες</item>
     </plurals>
     <string name="settings_history_note">Older messages are deleted from this phone automatically. The server is not affected.</string>
+    <string name="settings_link_previews">Εμφάνιση προεπισκοπήσεων συνδέσμων και ενσωματώσεων</string>
+    <string name="settings_link_previews_sub">Το Mumcord φορτώνει τις σελίδες των συνδέσμων για να δείξει προεπισκοπήσεις και προγράμματα αναπαραγωγής βίντεο· αυτοί οι ιστότοποι βλέπουν τη διεύθυνση IP σου.</string>
+    <string name="settings_preview_cache">Διαγραφή προεπισκοπήσεων από την κρυφή μνήμη μετά από</string>
+    <string name="settings_preview_cache_note">Link previews, thumbnails and images from the web are kept on this phone so they load faster. Old ones are removed automatically.</string>
+    <string name="settings_preview_clear">Εκκαθάριση τώρα</string>
+    <string name="settings_preview_cleared">Η κρυφή μνήμη καθαρίστηκε, ελευθερώθηκαν %1$s.</string>
     <string name="settings_section_privacy">Απόρρητο και συνδέσεις</string>
     <string name="settings_direct_connections">Να επιτρέπονται άμεσες συνδέσεις με άλλους χρήστες του Mumcord</string>
     <string name="settings_direct_connections_hint">Οι άμεσες συνδέσεις είναι πιο γρήγορες, αλλά το άλλο άτομο μπορεί να δει τη διεύθυνση IP σου. Μέχρι να αποφασίσεις, το Mumcord ρωτά την πρώτη φορά που θα χρησιμοποιούνταν μία.</string>

@@ -28,6 +28,7 @@ import app.mumcord.mobile.bridge.EditOffer
 import app.mumcord.mobile.bridge.Conversation
 import app.mumcord.mobile.bridge.GifFavourite
 import app.mumcord.mobile.bridge.ImageData
+import app.mumcord.mobile.bridge.LinkPreview
 import app.mumcord.mobile.bridge.ImageRef
 import app.mumcord.mobile.bridge.MentionCandidate
 import app.mumcord.mobile.bridge.MessageContent
@@ -215,6 +216,9 @@ class FakeEngine(
     val mentionNames = CopyOnWriteArrayList<MentionCandidate>()
     val chatImages = ConcurrentHashMap<Pair<String, String>, ImageData>()
     val remoteImages = ConcurrentHashMap<String, ImageData>()
+    val linkPreviews = ConcurrentHashMap<String, LinkPreview>()
+    val dismissedPreviews = CopyOnWriteArrayList<Pair<String, String>>()
+    var previewCacheBytes: ULong = 0u
     val openChatCalls = CopyOnWriteArrayList<ChatId?>()
     val markReadCalls = CopyOnWriteArrayList<ChatId>()
 
@@ -907,6 +911,15 @@ class FakeEngine(
 
     override suspend fun loadRemoteImage(url: String, loadMedia: Boolean): ImageData? =
         remoteImages[url].takeIf { loadMedia }
+
+    override suspend fun linkPreview(url: String, loadMedia: Boolean): LinkPreview? =
+        linkPreviews[url].takeIf { loadMedia }
+
+    override suspend fun dismissLinkPreview(messageId: String, url: String) {
+        dismissedPreviews += messageId to url
+    }
+
+    override suspend fun clearLinkPreviewCache(): ULong = previewCacheBytes.also { previewCacheBytes = 0u }
 
     override fun mentionCandidates(query: String, limit: UInt): List<MentionCandidate> =
         mentionNames.filter { it.name.contains(query, ignoreCase = true) }.take(limit.toInt())

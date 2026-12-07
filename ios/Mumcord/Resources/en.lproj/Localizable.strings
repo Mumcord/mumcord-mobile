@@ -273,6 +273,11 @@
 "chat_image_open_action" = "Open image";
 "chat_gif_add_action" = "Add to GIF favourites";
 "chat_truncated" = "This message was shortened.";
+"chat_preview_open" = "Open in browser";
+"chat_preview_open_label" = "Open %1$@ in browser";
+"chat_preview_play" = "Play %1$@";
+"chat_preview_card" = "Link preview: %1$@";
+"chat_preview_dismiss" = "Hide preview";
 "chat_sending" = "Sending…";
 "chat_not_sent" = "Not sent.";
 "chat_refused" = "Not sent: the server did not accept this message.";
@@ -494,6 +499,12 @@
 "settings_history_days.one" = "%1$ld day";
 "settings_history_days.other" = "%1$ld days";
 "settings_history_note" = "Older messages are deleted from this phone automatically. The server is not affected.";
+"settings_link_previews" = "Show link previews and embeds";
+"settings_link_previews_sub" = "Mumcord loads linked pages to show previews and video players; those sites see your IP address.";
+"settings_preview_cache" = "Delete cached previews after";
+"settings_preview_cache_note" = "Link previews, thumbnails and images from the web are kept on this phone so they load faster. Old ones are removed automatically.";
+"settings_preview_clear" = "Clear now";
+"settings_preview_cleared" = "Cache cleared, %1$@ freed.";
 /* Language (FR-5.82), worded as in the desktop app. The languages show under their own names. */
 "settings_section_language" = "Language";
 "settings_language" = "Display language";

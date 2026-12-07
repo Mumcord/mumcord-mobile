@@ -293,6 +293,11 @@
     <string name="chat_gif_word">GIF</string>
     <string name="chat_image_open_action">Open image</string>
     <string name="chat_gif_add_action">Add to GIF favourites</string>
+    <string name="chat_preview_open">ブラウザーで開く</string>
+    <string name="chat_preview_open_label">%1$sをブラウザーで開く</string>
+    <string name="chat_preview_play">%1$sを再生</string>
+    <string name="chat_preview_card">リンクのプレビュー：%1$s</string>
+    <string name="chat_preview_dismiss">プレビューを非表示</string>
     <string name="chat_truncated">This message was shortened.</string>
     <string name="chat_sending">送信中…</string>
     <string name="chat_not_sent">未送信です。</string>
@@ -498,6 +503,12 @@
         <item quantity="other">%1$d日</item>
     </plurals>
     <string name="settings_history_note">Older messages are deleted from this phone automatically. The server is not affected.</string>
+    <string name="settings_link_previews">リンクのプレビューと埋め込みを表示</string>
+    <string name="settings_link_previews_sub">プレビューや動画プレーヤーを表示するため、Mumcordはリンク先のページを読み込みます。それらのサイトにはあなたのIPアドレスが見えます。</string>
+    <string name="settings_preview_cache">キャッシュされたプレビューを削除するまでの期間</string>
+    <string name="settings_preview_cache_note">Link previews, thumbnails and images from the web are kept on this phone so they load faster. Old ones are removed automatically.</string>
+    <string name="settings_preview_clear">今すぐ消去</string>
+    <string name="settings_preview_cleared">キャッシュを消去し、%1$sを解放しました。</string>
     <string name="settings_section_privacy">プライバシーと接続</string>
     <string name="settings_direct_connections">ほかのMumcordユーザーとの直接接続を許可</string>
     <string name="settings_direct_connections_hint">直接接続はより高速ですが、相手にあなたのIPアドレスが見えます。あなたが決めるまで、初めて直接接続を使うときにMumcordが確認します。</string>

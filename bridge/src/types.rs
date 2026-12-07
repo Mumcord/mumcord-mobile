@@ -167,6 +167,10 @@ pub struct AppSettings {
     pub language: Option<String>,
     /// Show link previews in chat; the engine then fetches linked pages itself.
     pub link_previews: bool,
+    /// Cached link previews and web images are deleted after this many days (1, 7 or 30);
+    /// `None` keeps them.
+    #[uniffi(default = Some(7))]
+    pub preview_cache_days: Option<u32>,
     /// Chat history older than this many days is deleted; `None` keeps it.
     pub history_max_age_days: Option<u32>,
     /// Private messages raise a system notification ([`BridgeEvent::ChatNotification`](crate::BridgeEvent::ChatNotification)).

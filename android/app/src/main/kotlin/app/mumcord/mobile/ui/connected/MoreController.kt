@@ -94,7 +94,7 @@ class MoreController(
 
     /** Opens the settings and reads the voice settings, which have no event of their own. */
     fun openSettings() {
-        mutableLocal.update { it.copy(page = MorePage.Settings, noiseSuppression = null) }
+        mutableLocal.update { it.copy(page = MorePage.Settings, noiseSuppression = null, previewCacheCleared = null) }
         scope.launch {
             val voice = repository.voiceSettings() ?: return@launch repository.reportFailure()
             // A switch flipped meanwhile is newer than what was read.
@@ -163,6 +163,21 @@ class MoreController(
     fun selectHistoryAge(days: UInt?) {
         closeSheet()
         changeApp { it.copy(historyMaxAgeDays = days) }
+    }
+
+    fun selectPreviewCacheDays(days: UInt?) {
+        closeSheet()
+        changeApp { it.copy(previewCacheDays = days) }
+    }
+
+    /** "Clear now": deletes the cached link previews and says how much that freed. */
+    fun clearPreviewCache() {
+        scope.launch {
+            when (val result = repository.chat.clearPreviewCache()) {
+                is Outcome.Ok -> mutableLocal.update { it.copy(previewCacheCleared = result.value) }
+                is Outcome.Failed -> repository.reportFailure()
+            }
+        }
     }
 
     /** Shows the app in [language], null following the phone, and saves it as the shared setting. */

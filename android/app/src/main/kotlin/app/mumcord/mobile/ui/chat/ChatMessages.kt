@@ -16,6 +16,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -224,6 +225,9 @@ private fun ColumnScope.MessageBody(row: ChatRow.Message, edited: String?, actio
             )
             is ContentBlock.Image -> InlineImage(message.imageSource(block.image), actions, loader)
         }
+    }
+    for (link in remember(message) { message.previewLinks() }) {
+        key(link.url) { LinkPreviewCard(link, message, actions, loader) }
     }
     if (edited != null && !markerInText) {
         BasicText(edited, style = MumcordTheme.typography.caption.copy(color = colors.textMuted))

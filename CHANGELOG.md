@@ -12,6 +12,8 @@
 
 - Android and iOS: the Mumcord badge, as in the desktop app (FR-5.138) – people who use Mumcord, you included, carry the small Mumcord logo after their name in the channel tree, on their tile in the voice view and in their person sheet; TalkBack and VoiceOver read it as "Uses Mumcord". Bots carry their "Bot" badge instead
 
+- Android and iOS: link previews in chat, as in the desktop app (FR-5.139 to FR-5.141) – under a message, up to three web links show a card with the site, title, description and picture; a tap on the card or "Open in browser" opens the link (with the usual warning for a link whose text names another address), and "×" hides the card for good. YouTube and Twitch cards have a play button and Spotify cards show cover, title and artist; nothing of the video or music service is loaded before the tap, which opens the service's page or app. The engine fetches and caches the pages, never from private or local addresses. Settings → Chat has "Show link previews and embeds" (on by default; it also covers images and GIFs from web addresses), "Delete cached previews after" (1, 7 or 30 days or never; 7 by default) and "Clear now". On mobile data previews follow "Load images and GIFs"
+
 ### Fixed
 
 - iOS: while you share your camera and the app is in the background (or another sheet covers the camera), desktop viewers see that your camera is paused instead of a frozen picture, as on Android

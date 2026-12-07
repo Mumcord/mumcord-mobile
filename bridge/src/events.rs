@@ -1581,6 +1581,7 @@ mod tests {
         let settings = |private, mentions| AppSettings {
             language: None,
             link_previews: true,
+            preview_cache_days: Some(7),
             history_max_age_days: None,
             notify_private_messages: private,
             notify_mentions: mentions,

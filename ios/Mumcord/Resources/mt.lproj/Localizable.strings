@@ -140,6 +140,7 @@
 "bots_title" = "Bots fuq dan is-server (%1$ld)";
 "bots_in_channel" = "f'%1$@";
 "bot_badge" = "Bot";
+"mumcord_badge" = "Juża Mumcord";
 "bot_module_peer" = "Relay";
 "bot_module_music" = "Idoqq il-mużika";
 "bot_module_history" = "Storja taċ-chat";
@@ -244,6 +245,11 @@
 "chat_image_open_action" = "Open image";
 "chat_gif_add_action" = "Add to GIF favourites";
 "chat_truncated" = "This message was shortened.";
+"chat_preview_open" = "Iftaħ fil-browser";
+"chat_preview_open_label" = "Iftaħ %1$@ fil-browser";
+"chat_preview_play" = "Daqq %1$@";
+"chat_preview_card" = "Preview tal-link: %1$@";
+"chat_preview_dismiss" = "Aħbi l-preview";
 "chat_sending" = "Qed jintbagħat…";
 "chat_not_sent" = "Ma ntbagħatx.";
 "chat_refused" = "Not sent: the server did not accept this message.";
@@ -449,6 +455,12 @@
 "settings_history" = "Ħassar l-istorja taċ-chat eqdem minn";
 "settings_history_never" = "Qatt";
 "settings_history_note" = "Older messages are deleted from this phone automatically. The server is not affected.";
+"settings_link_previews" = "Uri previews u embeds tal-links";
+"settings_link_previews_sub" = "Mumcord jgħabbi l-paġni marbuta biex juri previews u plejers tal-video; dawk is-siti jaraw l-indirizz IP tiegħek.";
+"settings_preview_cache" = "Ħassar il-previews fil-cache wara";
+"settings_preview_cache_note" = "Link previews, thumbnails and images from the web are kept on this phone so they load faster. Old ones are removed automatically.";
+"settings_preview_clear" = "Ħassar issa";
+"settings_preview_cleared" = "Cache imnaddfa, %1$@ meħlusa.";
 "settings_section_language" = "Lingwa";
 "settings_language" = "Lingwa tal-wiri";
 "settings_language_system" = "Segwi s-sistema";

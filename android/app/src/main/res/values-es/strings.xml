@@ -313,6 +313,11 @@
     <string name="chat_gif_word">GIF</string>
     <string name="chat_image_open_action">Open image</string>
     <string name="chat_gif_add_action">Add to GIF favourites</string>
+    <string name="chat_preview_open">Abrir en el navegador</string>
+    <string name="chat_preview_open_label">Abrir %1$s en el navegador</string>
+    <string name="chat_preview_play">Reproducir %1$s</string>
+    <string name="chat_preview_card">Vista previa del enlace: %1$s</string>
+    <string name="chat_preview_dismiss">Ocultar vista previa</string>
     <string name="chat_truncated">This message was shortened.</string>
     <string name="chat_sending">Enviando…</string>
     <string name="chat_not_sent">No enviado.</string>
@@ -532,6 +537,12 @@
         <item quantity="other">%1$d días</item>
     </plurals>
     <string name="settings_history_note">Older messages are deleted from this phone automatically. The server is not affected.</string>
+    <string name="settings_link_previews">Mostrar vistas previas de enlaces y vídeos incrustados</string>
+    <string name="settings_link_previews_sub">Mumcord carga las páginas enlazadas para mostrar vistas previas y reproductores; esos sitios ven tu dirección IP.</string>
+    <string name="settings_preview_cache">Eliminar las vistas previas en caché después de</string>
+    <string name="settings_preview_cache_note">Link previews, thumbnails and images from the web are kept on this phone so they load faster. Old ones are removed automatically.</string>
+    <string name="settings_preview_clear">Vaciar ahora</string>
+    <string name="settings_preview_cleared">Caché vaciada, se liberaron %1$s.</string>
     <string name="settings_section_privacy">Privacidad y conexiones</string>
     <string name="settings_direct_connections">Permitir conexiones directas con otros usuarios de Mumcord</string>
     <string name="settings_direct_connections_hint">Las conexiones directas son más rápidas, pero la otra persona puede ver tu dirección IP. Hasta que decidas, Mumcord pregunta la primera vez que se vaya a usar una.</string>

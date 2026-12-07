@@ -140,6 +140,7 @@
 "bots_title" = "jabwI'vamDaq botmey (%1$ld)";
 "bots_in_channel" = "%1$@Daq";
 "bot_badge" = "bot";
+"mumcord_badge" = "Mumcord lo'";
 "bot_module_peer" = "lI'wI'";
 "bot_module_music" = "QoQ chu'";
 "bot_module_history" = "ja'chuq qun";
@@ -244,6 +245,11 @@
 "chat_image_open_action" = "Open image";
 "chat_gif_add_action" = "Add to GIF favourites";
 "chat_truncated" = "This message was shortened.";
+"chat_preview_open" = "De' Daq leghwI'Daq yIpoSmoH";
+"chat_preview_open_label" = "De' Daq leghwI'Daq %1$@ yIpoSmoH";
+"chat_preview_play" = "%1$@ yIchu'";
+"chat_preview_card" = "rarwI' 'aghghach: %1$@";
+"chat_preview_dismiss" = "'aghghach yISo'";
 "chat_sending" = "ngeHlu'taH…";
 "chat_not_sent" = "ngeHlu'be'.";
 "chat_refused" = "Not sent: the server did not accept this message.";
@@ -449,6 +455,12 @@
 "settings_history" = "ja'chuq qun yIteq; nI'qu'chugh";
 "settings_history_never" = "not";
 "settings_history_note" = "Older messages are deleted from this phone automatically. The server is not affected.";
+"settings_link_previews" = "rarwI' nubwI' legh 'ej tlhoy mIllogh yI'ang";
+"settings_link_previews_sub" = "nubwI' legh 'ej HaSta chu'wI'mey 'angmeH, Qorwagh rarlu'bogh lI' Mumcord; IP DaqlIj legh Daqmeyvetlh.";
+"settings_preview_cache" = "nubwI' legh pollu'pu'bogh yIteq; nI'qu'chugh";
+"settings_preview_cache_note" = "Link previews, thumbnails and images from the web are kept on this phone so they load faster. Old ones are removed automatically.";
+"settings_preview_clear" = "DaH yIteq";
+"settings_preview_cleared" = "'aplo' teqlu'pu', %1$@ lajlu'.";
 "settings_section_language" = "Hol";
 "settings_language" = "'anglu'bogh Hol";
 "settings_language_system" = "pat yItlha'";

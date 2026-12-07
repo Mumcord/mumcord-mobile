@@ -466,6 +466,14 @@ final class ChatController {
 
     /// A link was tapped. It goes to the system browser; one whose text names another address
     /// first shows where it really leads.
+    /// "×" on a preview card: it goes at once, and the engine remembers it with the message.
+    func dismissPreview(_ message: ChatMessage, url: String) {
+        var hidden = message
+        hidden.dismissedPreviews.append(url)
+        local = local.changed(hidden)
+        Task { [chats] in await chats.dismissPreview(messageId: message.id, url: url) }
+    }
+
     func tapLink(_ link: SafeLink) {
         if link.misleading {
             local.linkWarning = link

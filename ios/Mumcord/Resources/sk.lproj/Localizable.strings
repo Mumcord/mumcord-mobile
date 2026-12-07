@@ -140,6 +140,7 @@
 "bots_title" = "Boty na tomto serveri (%1$ld)";
 "bots_in_channel" = "v kanáli %1$@";
 "bot_badge" = "Bot";
+"mumcord_badge" = "Používa Mumcord";
 "bot_module_peer" = "Relay";
 "bot_module_music" = "Prehráva hudbu";
 "bot_module_history" = "História chatu";
@@ -244,6 +245,11 @@
 "chat_image_open_action" = "Open image";
 "chat_gif_add_action" = "Add to GIF favourites";
 "chat_truncated" = "This message was shortened.";
+"chat_preview_open" = "Otvoriť v prehliadači";
+"chat_preview_open_label" = "Otvoriť %1$@ v prehliadači";
+"chat_preview_play" = "Prehrať %1$@";
+"chat_preview_card" = "Náhľad odkazu: %1$@";
+"chat_preview_dismiss" = "Skryť náhľad";
 "chat_sending" = "Odosiela sa…";
 "chat_not_sent" = "Neodoslané.";
 "chat_refused" = "Not sent: the server did not accept this message.";
@@ -449,6 +455,12 @@
 "settings_history" = "Mazať históriu chatu staršiu ako";
 "settings_history_never" = "Nikdy";
 "settings_history_note" = "Older messages are deleted from this phone automatically. The server is not affected.";
+"settings_link_previews" = "Zobrazovať náhľady odkazov a vložený obsah";
+"settings_link_previews_sub" = "Mumcord načítava odkazované stránky, aby zobrazil náhľady a prehrávače videa; tieto stránky uvidia tvoju IP adresu.";
+"settings_preview_cache" = "Mazať uložené náhľady po";
+"settings_preview_cache_note" = "Link previews, thumbnails and images from the web are kept on this phone so they load faster. Old ones are removed automatically.";
+"settings_preview_clear" = "Vymazať teraz";
+"settings_preview_cleared" = "Vyrovnávacia pamäť vymazaná, uvoľnené %1$@.";
 "settings_section_language" = "Jazyk";
 "settings_language" = "Jazyk zobrazenia";
 "settings_language_system" = "Podľa systému";

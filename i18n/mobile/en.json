@@ -269,6 +269,7 @@
   "settings_sender_only": "Show sender only",
   "settings_notify_note": "Notifications only arrive while you are connected to a server.",
   "settings_history_note": "Older messages are deleted from this phone automatically. The server is not affected.",
+  "settings_preview_cache_note": "Link previews, thumbnails and images from the web are kept on this phone so they load faster. Old ones are removed automatically.",
   "settings_section_mobile_data": "Mobile data",
   "settings_autoplay_streams": "Start streams automatically",
   "settings_load_media": "Load images and GIFs",

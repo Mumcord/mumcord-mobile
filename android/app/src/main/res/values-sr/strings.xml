@@ -313,6 +313,11 @@
     <string name="chat_gif_word">GIF</string>
     <string name="chat_image_open_action">Open image</string>
     <string name="chat_gif_add_action">Add to GIF favourites</string>
+    <string name="chat_preview_open">Отвори у прегледачу</string>
+    <string name="chat_preview_open_label">Отвори %1$s у прегледачу</string>
+    <string name="chat_preview_play">Пусти %1$s</string>
+    <string name="chat_preview_card">Преглед линка: %1$s</string>
+    <string name="chat_preview_dismiss">Сакриј преглед</string>
     <string name="chat_truncated">This message was shortened.</string>
     <string name="chat_sending">Слање…</string>
     <string name="chat_not_sent">Није послато.</string>
@@ -532,6 +537,12 @@
         <item quantity="other">%1$d дана</item>
     </plurals>
     <string name="settings_history_note">Older messages are deleted from this phone automatically. The server is not affected.</string>
+    <string name="settings_link_previews">Прикажи прегледе линкова и уграђени садржај</string>
+    <string name="settings_link_previews_sub">Mumcord учитава повезане странице да би приказао прегледе и видео плејере; ти сајтови виде твоју IP адресу.</string>
+    <string name="settings_preview_cache">Бриши кеширане прегледе после</string>
+    <string name="settings_preview_cache_note">Link previews, thumbnails and images from the web are kept on this phone so they load faster. Old ones are removed automatically.</string>
+    <string name="settings_preview_clear">Обриши сада</string>
+    <string name="settings_preview_cleared">Кеш је обрисан, ослобођено је %1$s.</string>
     <string name="settings_section_privacy">Приватност и везе</string>
     <string name="settings_direct_connections">Дозволи директне везе са другим корисницима Mumcord-а</string>
     <string name="settings_direct_connections_hint">Директне везе су брже, али друга особа може да види твоју IP адресу. Док не одлучиш, Mumcord пита први пут кад би се једна користила.</string>

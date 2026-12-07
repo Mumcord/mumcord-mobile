@@ -92,6 +92,23 @@ extension SafeLink {
     }
 }
 
+/// At most this many preview cards under one message, as on the desktop.
+let maxPreviews = 3
+
+extension ChatMessage {
+    /// The web links of a message that get a preview card (FR-5.139): each once, in the order
+    /// of the text, without those hidden with "×", at most `maxPreviews`. Image and GIF
+    /// addresses are shown as pictures instead.
+    func previewLinks() -> [SafeLink] {
+        var seen = Set(dismissedPreviews)
+        let links = content.blocks.flatMap { block -> [SafeLink] in
+            guard case .paragraph(let spans) = block else { return [] }
+            return spans.compactMap(\.link)
+        }
+        return Array(links.filter { $0.kind == .web && seen.insert($0.url).inserted }.prefix(maxPreviews))
+    }
+}
+
 extension Array where Element == Span {
     /// The pictures the links of a paragraph point to (image and GIF addresses), each once.
     func inlineMedia() -> [SafeLink] {

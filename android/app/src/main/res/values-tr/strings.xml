@@ -303,6 +303,11 @@
     <string name="chat_gif_word">GIF</string>
     <string name="chat_image_open_action">Open image</string>
     <string name="chat_gif_add_action">Add to GIF favourites</string>
+    <string name="chat_preview_open">Tarayıcıda aç</string>
+    <string name="chat_preview_open_label">Tarayıcıda aç: %1$s</string>
+    <string name="chat_preview_play">Oynat: %1$s</string>
+    <string name="chat_preview_card">Bağlantı önizlemesi: %1$s</string>
+    <string name="chat_preview_dismiss">Önizlemeyi gizle</string>
     <string name="chat_truncated">This message was shortened.</string>
     <string name="chat_sending">Gönderiliyor…</string>
     <string name="chat_not_sent">Gönderilmedi.</string>
@@ -515,6 +520,12 @@
         <item quantity="other">%1$d gün</item>
     </plurals>
     <string name="settings_history_note">Older messages are deleted from this phone automatically. The server is not affected.</string>
+    <string name="settings_link_previews">Bağlantı önizlemelerini ve gömülü içerikleri göster</string>
+    <string name="settings_link_previews_sub">Mumcord önizlemeleri ve video oynatıcıları göstermek için bağlantılı sayfaları yükler; bu siteler IP adresini görür.</string>
+    <string name="settings_preview_cache">Önbellekteki önizlemeleri şu süreden sonra sil</string>
+    <string name="settings_preview_cache_note">Link previews, thumbnails and images from the web are kept on this phone so they load faster. Old ones are removed automatically.</string>
+    <string name="settings_preview_clear">Şimdi temizle</string>
+    <string name="settings_preview_cleared">Önbellek temizlendi, %1$s boşaltıldı.</string>
     <string name="settings_section_privacy">Gizlilik ve bağlantılar</string>
     <string name="settings_direct_connections">Diğer Mumcord kullanıcılarıyla doğrudan bağlantılara izin ver</string>
     <string name="settings_direct_connections_hint">Doğrudan bağlantılar daha hızlıdır ama diğer kişi IP adresini görebilir. Sen karar verene kadar Mumcord, biri ilk kez kullanılacağında sorar.</string>

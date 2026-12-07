@@ -749,4 +749,14 @@ class ChatControllerTest {
         assertNull(viewModel.shown(own.id).pendingChange)
         assertEquals(engine.editedAtMs, viewModel.shown(own.id).editedAtMs)
     }
+
+    @Test
+    fun hidingAPreviewCardTakesItAwayAtOnceAndTellsTheEngine() = runTest(dispatcher) {
+        val viewModel = connected { it.messages[lobby] = mutableListOf(incoming("p1")) }
+        openChatTab(viewModel)
+        viewModel.chat.dismissPreview(viewModel.shown("p1"), "https://example.org/")
+        assertEquals(listOf("https://example.org/"), viewModel.shown("p1").dismissedPreviews)
+        runCurrent()
+        assertEquals(listOf("p1" to "https://example.org/"), engine.dismissedPreviews.toList())
+    }
 }

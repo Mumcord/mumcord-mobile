@@ -545,4 +545,26 @@ final class ChatSpokenTextTests: XCTestCase {
         ])
         XCTAssertEqual(content.spokenText(), "Rules: nordlicht.example/rules")
     }
+
+    func testWebLinksGetPreviewCardsEachOnceWithoutHiddenOnesAndAtMostThree() {
+        func web(_ url: String, kind: LinkKind = .web) -> Span {
+            var linked = span(url)
+            linked.link = SafeLink(url: url, host: "example.org", kind: kind, misleading: false)
+            return linked
+        }
+        var message = chatMessage(content: messageContent(blocks: [.paragraph(spans: [
+            web("https://a.example/"),
+            web("https://pic.example/a.png", kind: .image),
+            web("https://a.example/"),
+            web("https://b.example/"),
+            web("https://c.example/"),
+            web("https://d.example/"),
+            web("https://e.example/"),
+        ])]))
+        message.dismissedPreviews = ["https://b.example/"]
+        XCTAssertEqual(
+            message.previewLinks().map(\.url),
+            ["https://a.example/", "https://c.example/", "https://d.example/"]
+        )
+    }
 }

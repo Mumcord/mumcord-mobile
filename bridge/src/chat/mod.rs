@@ -11,6 +11,7 @@ mod api;
 mod changes;
 mod content;
 mod images;
+mod previews;
 mod typed;
 mod types;
 mod wire;
@@ -321,6 +322,7 @@ impl Draft {
             pending_change: view.pending.as_ref().map(pending_change),
             quote_keys: view.quote_keys.clone(),
             reply_key,
+            dismissed_previews: view.dismissed_previews.clone(),
         };
         let mut state = lock(state);
         if message.deleted {
@@ -714,6 +716,7 @@ mod tests {
             pending_change: None,
             quote_keys: Vec::new(),
             reply_key: None,
+            dismissed_previews: Vec::new(),
         }
     }
 

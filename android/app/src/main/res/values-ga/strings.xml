@@ -333,6 +333,11 @@
     <string name="chat_gif_word">GIF</string>
     <string name="chat_image_open_action">Open image</string>
     <string name="chat_gif_add_action">Add to GIF favourites</string>
+    <string name="chat_preview_open">Oscail sa bhrabhsálaí</string>
+    <string name="chat_preview_open_label">Oscail %1$s sa bhrabhsálaí</string>
+    <string name="chat_preview_play">Seinn %1$s</string>
+    <string name="chat_preview_card">Réamhamharc ar nasc: %1$s</string>
+    <string name="chat_preview_dismiss">Folaigh an réamhamharc</string>
     <string name="chat_truncated">This message was shortened.</string>
     <string name="chat_sending">Á sheoladh…</string>
     <string name="chat_not_sent">Níor seoladh.</string>
@@ -566,6 +571,12 @@
         <item quantity="other">%1$d lá</item>
     </plurals>
     <string name="settings_history_note">Older messages are deleted from this phone automatically. The server is not affected.</string>
+    <string name="settings_link_previews">Taispeáin réamhamhairc agus leabuithe nasc</string>
+    <string name="settings_link_previews_sub">Luchtaíonn Mumcord leathanaigh nasctha chun réamhamhairc agus seinnteoirí físe a thaispeáint; feiceann na suíomhanna sin do sheoladh IP.</string>
+    <string name="settings_preview_cache">Scrios réamhamhairc i dtaisce tar éis</string>
+    <string name="settings_preview_cache_note">Link previews, thumbnails and images from the web are kept on this phone so they load faster. Old ones are removed automatically.</string>
+    <string name="settings_preview_clear">Glan anois</string>
+    <string name="settings_preview_cleared">Glanadh an taisce, %1$s saor.</string>
     <string name="settings_section_privacy">Príobháideachas agus ceangail</string>
     <string name="settings_direct_connections">Ceadaigh ceangail dhíreacha le húsáideoirí eile Mumcord</string>
     <string name="settings_direct_connections_hint">Bíonn ceangail dhíreacha níos tapúla, ach is féidir leis an duine eile do sheoladh IP a fheiceáil. Go dtí go gcinneann tú, fiafraíonn Mumcord an chéad uair a d’úsáidfí ceann.</string>

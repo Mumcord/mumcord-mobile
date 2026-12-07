@@ -288,6 +288,11 @@ enum Strings {
     static var chatImageOpenAction: String { text("chat_image_open_action") }
     static var chatGifAddAction: String { text("chat_gif_add_action") }
     static var chatTruncated: String { text("chat_truncated") }
+    static var chatPreviewOpen: String { text("chat_preview_open") }
+    static func chatPreviewOpenLabel(_ p1: String) -> String { format("chat_preview_open_label", p1) }
+    static func chatPreviewPlay(_ p1: String) -> String { format("chat_preview_play", p1) }
+    static func chatPreviewCard(_ p1: String) -> String { format("chat_preview_card", p1) }
+    static var chatPreviewDismiss: String { text("chat_preview_dismiss") }
     static var chatSending: String { text("chat_sending") }
     static var chatNotSent: String { text("chat_not_sent") }
     static var chatRefused: String { text("chat_refused") }
@@ -517,6 +522,12 @@ enum Strings {
         plural("settings_history_days", count: p1, p1)
     }
     static var settingsHistoryNote: String { text("settings_history_note") }
+    static var settingsLinkPreviews: String { text("settings_link_previews") }
+    static var settingsLinkPreviewsSub: String { text("settings_link_previews_sub") }
+    static var settingsPreviewCache: String { text("settings_preview_cache") }
+    static var settingsPreviewCacheNote: String { text("settings_preview_cache_note") }
+    static var settingsPreviewClear: String { text("settings_preview_clear") }
+    static func settingsPreviewCleared(_ p1: String) -> String { format("settings_preview_cleared", p1) }
     static var settingsSectionMobileData: String { text("settings_section_mobile_data") }
     static var settingsAutoplayStreams: String { text("settings_autoplay_streams") }
     static var settingsLoadMedia: String { text("settings_load_media") }

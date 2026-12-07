@@ -27,11 +27,29 @@ final class LoadedImage: @unchecked Sendable {
     var animated: Bool { frames.count > 1 }
 }
 
+/// A link's preview card with its picture decoded (FR-5.139).
+final class LoadedPreview: @unchecked Sendable {
+    let preview: LinkPreview
+    let image: UIImage?
+
+    init(preview: LinkPreview, image: UIImage?) {
+        self.preview = preview
+        self.image = image
+    }
+}
+
 /// Gets the pictures of the chat. The screens only know this seam.
 protocol ChatImageLoader: AnyObject, Sendable {
     /// The picture, decoded no larger than needed for a box whose longer side is
     /// `maxPixelSize`, or nil when it cannot or may not be shown.
     func load(_ source: ChatImageSource, maxPixelSize: Int) async -> LoadedImage?
+
+    /// The preview card of the web link `url` with its picture; nil for none.
+    func preview(_ url: String, maxPixelSize: Int) async -> LoadedPreview?
+}
+
+extension ChatImageLoader {
+    func preview(_ url: String, maxPixelSize: Int) async -> LoadedPreview? { nil }
 }
 
 /// Reads pictures through the bridge (never from the network itself) and decodes them with
@@ -67,6 +85,15 @@ final class BridgeImageLoader: ChatImageLoader, @unchecked Sendable {
         let image = await decoding.value
         if image == nil { log("decoding a chat image failed") }
         return image
+    }
+
+    func preview(_ url: String, maxPixelSize: Int) async -> LoadedPreview? {
+        guard let preview = await chats.linkPreview(url) else { return nil }
+        guard let bytes = preview.image?.bytes else { return LoadedPreview(preview: preview, image: nil) }
+        let decoding = Task.detached(priority: .userInitiated) { decodeChatImage(bytes, maxPixelSize: maxPixelSize) }
+        let image = await decoding.value
+        if image == nil { log("decoding a preview image failed") }
+        return LoadedPreview(preview: preview, image: image?.image)
     }
 
     private func fetch(_ source: ChatImageSource) async -> ImageData? {

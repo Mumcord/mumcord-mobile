@@ -27,10 +27,13 @@ import app.mumcord.mobile.ui.themes.themesUiState
 enum class MorePage { Main, Activity, Settings, EditProfile, Themes, About, Licences, CrashReports }
 
 /** The choices of the settings that open a sheet. */
-enum class SettingsSheet { TalkMode, DefaultOutput, HistoryAge, Language }
+enum class SettingsSheet { TalkMode, DefaultOutput, HistoryAge, PreviewCache, Language }
 
 /** The days after which chat history is deleted, as the desktop app offers them; null keeps it. */
 val HISTORY_AGE_DAYS: List<UInt?> = listOf(null, 7u, 30u, 90u, 365u)
+
+/** The days after which cached link previews are deleted, as the desktop app offers them; null keeps them. */
+val PREVIEW_CACHE_DAYS: List<UInt?> = listOf(1u, 7u, 30u, null)
 
 data class MoreLocal(
     val page: MorePage = MorePage.Main,
@@ -40,6 +43,8 @@ data class MoreLocal(
     val sheet: SettingsSheet? = null,
     /** Read from the engine each time the settings open; null until it answered. */
     val noiseSuppression: Boolean? = null,
+    /** The bytes "Clear now" freed, said under it until the settings close. */
+    val previewCacheCleared: ULong? = null,
 )
 
 /** The settings screen (mockup `16-settings`). */
@@ -53,6 +58,7 @@ data class SettingsUiState(
     val hasEarpiece: Boolean,
     val senderOnly: Boolean,
     val sheet: SettingsSheet?,
+    val previewCacheCleared: ULong? = null,
     /** Whether the language row is shown; on Android 12 the app follows the phone's language. */
     val languageChoice: Boolean = false,
 ) {
@@ -123,6 +129,7 @@ fun moreUiState(
             hasEarpiece = output.available.any { it.kind == OutputKind.Earpiece },
             senderOnly = senderOnly,
             sheet = local.sheet,
+            previewCacheCleared = local.previewCacheCleared,
             languageChoice = languageChoice,
         )
     } else {

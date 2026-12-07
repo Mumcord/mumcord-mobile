@@ -667,6 +667,7 @@ async fn the_shared_settings_are_saved_checked_and_survive_a_restart() {
     let defaults = AppSettings {
         language: None,
         link_previews: true,
+        preview_cache_days: Some(7),
         history_max_age_days: None,
         notify_private_messages: true,
         notify_mentions: true,
@@ -677,6 +678,7 @@ async fn the_shared_settings_are_saved_checked_and_survive_a_restart() {
     let changed = AppSettings {
         language: Some("fr".into()),
         link_previews: false,
+        preview_cache_days: Some(30),
         history_max_age_days: Some(30),
         notify_private_messages: false,
         notify_mentions: false,

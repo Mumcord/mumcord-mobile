@@ -303,6 +303,11 @@
     <string name="chat_gif_word">GIF</string>
     <string name="chat_image_open_action">Open image</string>
     <string name="chat_gif_add_action">Add to GIF favourites</string>
+    <string name="chat_preview_open">Avaa selaimessa</string>
+    <string name="chat_preview_open_label">Avaa %1$s selaimessa</string>
+    <string name="chat_preview_play">Toista %1$s</string>
+    <string name="chat_preview_card">Linkin esikatselu: %1$s</string>
+    <string name="chat_preview_dismiss">Piilota esikatselu</string>
     <string name="chat_truncated">This message was shortened.</string>
     <string name="chat_sending">Lähetetään…</string>
     <string name="chat_not_sent">Ei lähetetty.</string>
@@ -515,6 +520,12 @@
         <item quantity="other">%1$d päivää</item>
     </plurals>
     <string name="settings_history_note">Older messages are deleted from this phone automatically. The server is not affected.</string>
+    <string name="settings_link_previews">Näytä linkkien esikatselut ja upotukset</string>
+    <string name="settings_link_previews_sub">Mumcord lataa linkitetyt sivut näyttääkseen esikatseluja ja videosoittimia; nämä sivustot näkevät IP-osoitteesi.</string>
+    <string name="settings_preview_cache">Poista välimuistin esikatselut, kun on kulunut</string>
+    <string name="settings_preview_cache_note">Link previews, thumbnails and images from the web are kept on this phone so they load faster. Old ones are removed automatically.</string>
+    <string name="settings_preview_clear">Tyhjennä nyt</string>
+    <string name="settings_preview_cleared">Välimuisti tyhjennetty, %1$s vapautettu.</string>
     <string name="settings_section_privacy">Yksityisyys ja yhteydet</string>
     <string name="settings_direct_connections">Salli suorat yhteydet muihin Mumcord-käyttäjiin</string>
     <string name="settings_direct_connections_hint">Suorat yhteydet ovat nopeampia, mutta toinen henkilö näkee IP-osoitteesi. Kunnes päätät, Mumcord kysyy, kun sellaista käytettäisiin ensimmäisen kerran.</string>

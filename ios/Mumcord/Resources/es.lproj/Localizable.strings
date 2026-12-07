@@ -140,6 +140,7 @@
 "bots_title" = "Bots en este servidor (%1$ld)";
 "bots_in_channel" = "en %1$@";
 "bot_badge" = "Bot";
+"mumcord_badge" = "Usa Mumcord";
 "bot_module_peer" = "Relé";
 "bot_module_music" = "Pone música";
 "bot_module_history" = "Historial del chat";
@@ -244,6 +245,11 @@
 "chat_image_open_action" = "Open image";
 "chat_gif_add_action" = "Add to GIF favourites";
 "chat_truncated" = "This message was shortened.";
+"chat_preview_open" = "Abrir en el navegador";
+"chat_preview_open_label" = "Abrir %1$@ en el navegador";
+"chat_preview_play" = "Reproducir %1$@";
+"chat_preview_card" = "Vista previa del enlace: %1$@";
+"chat_preview_dismiss" = "Ocultar vista previa";
 "chat_sending" = "Enviando…";
 "chat_not_sent" = "No enviado.";
 "chat_refused" = "Not sent: the server did not accept this message.";
@@ -449,6 +455,12 @@
 "settings_history" = "Eliminar el historial de chat anterior a";
 "settings_history_never" = "Nunca";
 "settings_history_note" = "Older messages are deleted from this phone automatically. The server is not affected.";
+"settings_link_previews" = "Mostrar vistas previas de enlaces y vídeos incrustados";
+"settings_link_previews_sub" = "Mumcord carga las páginas enlazadas para mostrar vistas previas y reproductores; esos sitios ven tu dirección IP.";
+"settings_preview_cache" = "Eliminar las vistas previas en caché después de";
+"settings_preview_cache_note" = "Link previews, thumbnails and images from the web are kept on this phone so they load faster. Old ones are removed automatically.";
+"settings_preview_clear" = "Vaciar ahora";
+"settings_preview_cleared" = "Caché vaciada, se liberaron %1$@.";
 "settings_section_language" = "Idioma";
 "settings_language" = "Idioma de la interfaz";
 "settings_language_system" = "Idioma del sistema";

@@ -962,4 +962,16 @@ final class ChatControllerTests: XCTestCase {
         await assertEventually { self.shown(controller, own.id)?.pendingChange == nil }
         XCTAssertEqual(shown(controller, own.id)?.editedAtMs, box.engine.editedAtMs)
     }
+
+    func testHidingAPreviewCardTakesItAwayAtOnceAndTellsTheEngine() async {
+        let chat = await makeConnected { $0.messages = [lobby: history(lobby, 1)] }
+        let controller = chat.controller
+        controller.open(lobby)
+        await assertEventually { !controller.local.loading }
+        let message = controller.local.messages[0]
+
+        controller.dismissPreview(message, url: "https://example.org/")
+        XCTAssertEqual(controller.local.messages[0].dismissedPreviews, ["https://example.org/"])
+        await assertEventually { self.box.engine.dismissedPreviews == ["m0 https://example.org/"] }
+    }
 }

@@ -303,6 +303,11 @@
     <string name="chat_gif_word">GIF</string>
     <string name="chat_image_open_action">Open image</string>
     <string name="chat_gif_add_action">Add to GIF favourites</string>
+    <string name="chat_preview_open">ब्राउज़र में खोलें</string>
+    <string name="chat_preview_open_label">%1$s ब्राउज़र में खोलें</string>
+    <string name="chat_preview_play">%1$s चलाएं</string>
+    <string name="chat_preview_card">लिंक प्रीव्यू: %1$s</string>
+    <string name="chat_preview_dismiss">प्रीव्यू छिपाएं</string>
     <string name="chat_truncated">This message was shortened.</string>
     <string name="chat_sending">भेजी जा रही है…</string>
     <string name="chat_not_sent">नहीं भेजा गया।</string>
@@ -515,6 +520,12 @@
         <item quantity="other">%1$d दिन</item>
     </plurals>
     <string name="settings_history_note">Older messages are deleted from this phone automatically. The server is not affected.</string>
+    <string name="settings_link_previews">लिंक प्रीव्यू और एम्बेड दिखाएं</string>
+    <string name="settings_link_previews_sub">प्रीव्यू और वीडियो प्लेयर दिखाने के लिए Mumcord लिंक किए गए पेज लोड करता है; उन साइटों को आपका IP पता दिखता है।</string>
+    <string name="settings_preview_cache">कैश किए गए प्रीव्यू इतने समय बाद हटाएं</string>
+    <string name="settings_preview_cache_note">Link previews, thumbnails and images from the web are kept on this phone so they load faster. Old ones are removed automatically.</string>
+    <string name="settings_preview_clear">अभी साफ़ करें</string>
+    <string name="settings_preview_cleared">कैश साफ़ हो गया, %1$s खाली हुआ।</string>
     <string name="settings_section_privacy">प्राइवेसी और कनेक्शन</string>
     <string name="settings_direct_connections">दूसरे Mumcord यूज़र से सीधे कनेक्शन की अनुमति दें</string>
     <string name="settings_direct_connections_hint">सीधे कनेक्शन तेज़ होते हैं, लेकिन दूसरा व्यक्ति आपका IP पता देख सकता है। जब तक आप तय नहीं करते, Mumcord पहली बार इस्तेमाल से पहले पूछता है।</string>

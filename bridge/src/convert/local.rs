@@ -79,6 +79,7 @@ pub(crate) fn app_settings(settings: &Settings) -> AppSettings {
     AppSettings {
         language: settings.language.clone(),
         link_previews: settings.link_previews,
+        preview_cache_days: settings.preview_cache_days,
         history_max_age_days: settings.history_max_age_days,
         notify_private_messages: settings.notifications != NotificationMode::Off,
         notify_mentions: settings.sounds.mention_notify,
@@ -104,6 +105,7 @@ pub(crate) fn store_app_settings(
     }
     saved.language = settings.language;
     saved.link_previews = settings.link_previews;
+    saved.preview_cache_days = settings.preview_cache_days;
     saved.history_max_age_days = settings.history_max_age_days;
     if !settings.notify_private_messages {
         saved.notifications = NotificationMode::Off;
@@ -179,6 +181,7 @@ mod tests {
         AppSettings {
             language: language.map(str::to_owned),
             link_previews: false,
+            preview_cache_days: Some(1),
             history_max_age_days: Some(30),
             notify_private_messages: false,
             notify_mentions: false,
@@ -194,6 +197,7 @@ mod tests {
             app(None),
             AppSettings {
                 link_previews: true,
+                preview_cache_days: None,
                 history_max_age_days: None,
                 notify_private_messages: true,
                 notify_mentions: true,

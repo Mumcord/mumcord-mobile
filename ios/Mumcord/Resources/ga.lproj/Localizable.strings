@@ -140,6 +140,7 @@
 "bots_title" = "Botanna ar an bhfreastalaí seo (%1$ld)";
 "bots_in_channel" = "i %1$@";
 "bot_badge" = "Bot";
+"mumcord_badge" = "Úsáideann Mumcord";
 "bot_module_peer" = "Athsheachadán";
 "bot_module_music" = "Seinneann sé ceol";
 "bot_module_history" = "Stair an chomhrá";
@@ -244,6 +245,11 @@
 "chat_image_open_action" = "Open image";
 "chat_gif_add_action" = "Add to GIF favourites";
 "chat_truncated" = "This message was shortened.";
+"chat_preview_open" = "Oscail sa bhrabhsálaí";
+"chat_preview_open_label" = "Oscail %1$@ sa bhrabhsálaí";
+"chat_preview_play" = "Seinn %1$@";
+"chat_preview_card" = "Réamhamharc ar nasc: %1$@";
+"chat_preview_dismiss" = "Folaigh an réamhamharc";
 "chat_sending" = "Á sheoladh…";
 "chat_not_sent" = "Níor seoladh.";
 "chat_refused" = "Not sent: the server did not accept this message.";
@@ -449,6 +455,12 @@
 "settings_history" = "Scrios stair comhrá níos sine ná";
 "settings_history_never" = "Choíche";
 "settings_history_note" = "Older messages are deleted from this phone automatically. The server is not affected.";
+"settings_link_previews" = "Taispeáin réamhamhairc agus leabuithe nasc";
+"settings_link_previews_sub" = "Luchtaíonn Mumcord leathanaigh nasctha chun réamhamhairc agus seinnteoirí físe a thaispeáint; feiceann na suíomhanna sin do sheoladh IP.";
+"settings_preview_cache" = "Scrios réamhamhairc i dtaisce tar éis";
+"settings_preview_cache_note" = "Link previews, thumbnails and images from the web are kept on this phone so they load faster. Old ones are removed automatically.";
+"settings_preview_clear" = "Glan anois";
+"settings_preview_cleared" = "Glanadh an taisce, %1$@ saor.";
 "settings_section_language" = "Teanga";
 "settings_language" = "Teanga taispeána";
 "settings_language_system" = "Lean an córas";

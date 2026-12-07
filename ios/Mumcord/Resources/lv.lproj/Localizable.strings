@@ -140,6 +140,7 @@
 "bots_title" = "Boti šajā serverī (%1$ld)";
 "bots_in_channel" = "kanālā %1$@";
 "bot_badge" = "Bots";
+"mumcord_badge" = "Izmanto Mumcord";
 "bot_module_peer" = "Relejs";
 "bot_module_music" = "Atskaņo mūziku";
 "bot_module_history" = "Tērzēšanas vēsture";
@@ -244,6 +245,11 @@
 "chat_image_open_action" = "Open image";
 "chat_gif_add_action" = "Add to GIF favourites";
 "chat_truncated" = "This message was shortened.";
+"chat_preview_open" = "Atvērt pārlūkā";
+"chat_preview_open_label" = "Atvērt %1$@ pārlūkā";
+"chat_preview_play" = "Atskaņot %1$@";
+"chat_preview_card" = "Saites priekšskatījums: %1$@";
+"chat_preview_dismiss" = "Slēpt priekšskatījumu";
 "chat_sending" = "Notiek sūtīšana…";
 "chat_not_sent" = "Nav nosūtīts.";
 "chat_refused" = "Not sent: the server did not accept this message.";
@@ -449,6 +455,12 @@
 "settings_history" = "Dzēst tērzēšanas vēsturi, kas vecāka par";
 "settings_history_never" = "Nekad";
 "settings_history_note" = "Older messages are deleted from this phone automatically. The server is not affected.";
+"settings_link_previews" = "Rādīt saišu priekšskatījumus un iegultos elementus";
+"settings_link_previews_sub" = "Mumcord ielādē saistītās lapas, lai parādītu priekšskatījumus un video atskaņotājus; šīs vietnes redz tavu IP adresi.";
+"settings_preview_cache" = "Dzēst kešatmiņā saglabātos priekšskatījumus pēc";
+"settings_preview_cache_note" = "Link previews, thumbnails and images from the web are kept on this phone so they load faster. Old ones are removed automatically.";
+"settings_preview_clear" = "Notīrīt tagad";
+"settings_preview_cleared" = "Kešatmiņa notīrīta, atbrīvots %1$@.";
 "settings_section_language" = "Valoda";
 "settings_language" = "Attēlošanas valoda";
 "settings_language_system" = "Sekot sistēmai";

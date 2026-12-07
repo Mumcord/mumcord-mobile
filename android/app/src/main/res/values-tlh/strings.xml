@@ -293,6 +293,11 @@
     <string name="chat_gif_word">GIF</string>
     <string name="chat_image_open_action">Open image</string>
     <string name="chat_gif_add_action">Add to GIF favourites</string>
+    <string name="chat_preview_open">De\' Daq leghwI\'Daq yIpoSmoH</string>
+    <string name="chat_preview_open_label">De\' Daq leghwI\'Daq %1$s yIpoSmoH</string>
+    <string name="chat_preview_play">%1$s yIchu\'</string>
+    <string name="chat_preview_card">rarwI\' \'aghghach: %1$s</string>
+    <string name="chat_preview_dismiss">\'aghghach yISo\'</string>
     <string name="chat_truncated">This message was shortened.</string>
     <string name="chat_sending">ngeHlu\'taH…</string>
     <string name="chat_not_sent">ngeHlu\'be\'.</string>
@@ -498,6 +503,12 @@
         <item quantity="other">%1$d jaj</item>
     </plurals>
     <string name="settings_history_note">Older messages are deleted from this phone automatically. The server is not affected.</string>
+    <string name="settings_link_previews">rarwI\' nubwI\' legh \'ej tlhoy mIllogh yI\'ang</string>
+    <string name="settings_link_previews_sub">nubwI\' legh \'ej HaSta chu\'wI\'mey \'angmeH, Qorwagh rarlu\'bogh lI\' Mumcord; IP DaqlIj legh Daqmeyvetlh.</string>
+    <string name="settings_preview_cache">nubwI\' legh pollu\'pu\'bogh yIteq; nI\'qu\'chugh</string>
+    <string name="settings_preview_cache_note">Link previews, thumbnails and images from the web are kept on this phone so they load faster. Old ones are removed automatically.</string>
+    <string name="settings_preview_clear">DaH yIteq</string>
+    <string name="settings_preview_cleared">\'aplo\' teqlu\'pu\', %1$s lajlu\'.</string>
     <string name="settings_section_privacy">pegh &amp; rarghachmey</string>
     <string name="settings_direct_connections">latlh Mumcord lo\'wI\'pu\'vaD nIteb rarghachmey yIchaw\'</string>
     <string name="settings_direct_connections_hint">Do law\' nIteb rarghachmey, \'ach IP DaqlIj leghlaH latlh ghot. bIwIvpa\', wa\'DIch lo\'lu\'DI\' ghel Mumcord.</string>

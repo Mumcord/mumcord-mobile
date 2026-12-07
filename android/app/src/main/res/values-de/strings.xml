@@ -303,6 +303,11 @@
     <string name="chat_gif_word">GIF</string>
     <string name="chat_image_open_action">Bild öffnen</string>
     <string name="chat_gif_add_action">Zu GIF-Favoriten hinzufügen</string>
+    <string name="chat_preview_open">Im Browser öffnen</string>
+    <string name="chat_preview_open_label">%1$s im Browser öffnen</string>
+    <string name="chat_preview_play">%1$s abspielen</string>
+    <string name="chat_preview_card">Linkvorschau: %1$s</string>
+    <string name="chat_preview_dismiss">Vorschau ausblenden</string>
     <string name="chat_truncated">Diese Nachricht wurde gekürzt.</string>
     <string name="chat_sending">Wird gesendet…</string>
     <string name="chat_not_sent">Nicht gesendet.</string>
@@ -515,6 +520,12 @@
         <item quantity="other">%1$d Tage</item>
     </plurals>
     <string name="settings_history_note">Ältere Nachrichten werden automatisch von diesem Telefon gelöscht. Der Server ist davon nicht betroffen.</string>
+    <string name="settings_link_previews">Linkvorschauen und eingebettete Inhalte anzeigen</string>
+    <string name="settings_link_previews_sub">Mumcord lädt verlinkte Seiten für Vorschauen und Videoplayer; diese Seiten sehen deine IP-Adresse.</string>
+    <string name="settings_preview_cache">Zwischengespeicherte Vorschauen löschen nach</string>
+    <string name="settings_preview_cache_note">Link previews, thumbnails and images from the web are kept on this phone so they load faster. Old ones are removed automatically.</string>
+    <string name="settings_preview_clear">Jetzt leeren</string>
+    <string name="settings_preview_cleared">Zwischenspeicher geleert, %1$s freigegeben.</string>
     <string name="settings_section_privacy">Privatsphäre &amp; Verbindungen</string>
     <string name="settings_direct_connections">Direkte Verbindungen zu anderen Mumcord-Benutzern erlauben</string>
     <string name="settings_direct_connections_hint">Direkte Verbindungen sind schneller, aber die andere Person kann deine IP-Adresse sehen. Bis du dich entscheidest, fragt Mumcord beim ersten Mal, wenn eine genutzt würde.</string>
