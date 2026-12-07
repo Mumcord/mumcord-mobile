@@ -69,10 +69,10 @@ What iOS does not have yet is listed in the [iOS backlog](docs/ios-backlog.md), 
 
 | | Where | |
 | --- | --- | --- |
-| **Android** 12 and newer, 64-bit ARM phones and tablets | Signed APK on the [releases page](https://github.com/Mumcord/mumcord-mobile/releases/latest) | Check it with `SHA256SUMS`, then open it on the phone and allow the installation when Android asks |
-| **Google Play** | Coming soon | |
-| **iPhone and iPad**, iOS 17 and newer | TestFlight | A small internal group tests first; the public link follows once the app is stable |
-| **App Store** | Coming soon | |
+| **Android** 12 and newer | [Get it on Google Play](https://play.google.com/store/apps/details?id=app.mumcord.mobile) | |
+| **iPhone and iPad**, iOS 17 and newer | [TestFlight](https://testflight.apple.com/join/nXS15tyr) | Install Apple's TestFlight app, then open the link on the iPhone or iPad |
+| **Android** 12 and newer, 64-bit ARM phones and tablets | Signed APK: [download v0.1.0](https://github.com/Mumcord/mumcord-mobile/releases/download/v0.1.0/mumcord-mobile-0.1.0-arm64.apk) or the newest from the [releases page](https://github.com/Mumcord/mumcord-mobile/releases/latest) | Check it with `SHA256SUMS`, then open it on the phone and allow the installation when Android asks |
+| **App Store** | Coming later | |
 
 To check the APK on a computer, download `mumcord-mobile-<version>-arm64.apk` and `SHA256SUMS` into one folder and run `sha256sum --check --ignore-missing SHA256SUMS`; it must say `OK`. When a new version is out, the app tells you and opens the download. It checks once a day at most, and you can switch that off in Settings. It never downloads or installs anything by itself, and installing a new APK over the old one keeps your servers and settings.
 
