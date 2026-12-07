@@ -20,6 +20,7 @@ use crate::chat::{
     SharedChat,
 };
 use crate::convert::{self, PersonFlags};
+use crate::server_info::{self, PersonConnection};
 use crate::streams::{self, Stream, StreamParts};
 use crate::themes::ThemeSettings;
 use crate::types::{
@@ -157,6 +158,14 @@ pub enum BridgeEvent {
     /// The user's own camera changed: preview, starting, shared, off, or a problem.
     OwnCameraChanged {
         camera: OwnCamera,
+    },
+    /// What the server info shows may have changed (the relay): read it again with
+    /// [`MumcordEngine::server_info`](crate::MumcordEngine::server_info) where it is shown.
+    ServerInfoChanged,
+    /// The server answered with the connection figures of a person watched with
+    /// [`MumcordEngine::watch_person_connection`](crate::MumcordEngine::watch_person_connection).
+    PersonConnectionChanged {
+        info: PersonConnection,
     },
 }
 
@@ -629,6 +638,10 @@ fn apply(connection: &mut Connection, event: EngineEvent) -> Vec<BridgeEvent> {
         EngineEvent::CameraChanged(view) => one(BridgeEvent::OwnCameraChanged {
             camera: camera_send::own_camera(&view),
         }),
+        EngineEvent::UserStatsChanged(view) => one(BridgeEvent::PersonConnectionChanged {
+            info: server_info::person_connection(&view, connection.people.get(&view.session)),
+        }),
+        EngineEvent::RelayChanged(_) => one(BridgeEvent::ServerInfoChanged),
         // The engine has already switched the voice target back.
         EngineEvent::WhisperEnded => one(BridgeEvent::WhisperEnded),
         EngineEvent::DirectConsentRequired => {
@@ -1597,5 +1610,51 @@ mod tests {
             &settings(false, false),
             &BridgeEvent::WhisperEnded
         ));
+    }
+
+    #[test]
+    fn connection_figures_name_a_bots_software_and_stay_with_their_server() {
+        let connection = synced(user(5));
+        let mut bot = user(6);
+        bot.mumcord_bot = Some(mumcord_engine::mumcord::Bot {
+            name: "mumbot".into(),
+            product: "Mumbot".into(),
+            version: Some("0.6.0".into()),
+            modules: Vec::new(),
+            voice: false,
+        });
+        translate(&connection, (Some(1), EngineEvent::UserUpserted(bot)));
+        let stats = mumcord_engine::UserStatsView {
+            session: 6,
+            ping_ms: Some(20.0),
+            client_release: Some("Mumcord 0.4.0".into()),
+            ..mumcord_engine::UserStatsView::default()
+        };
+        let events = translate(
+            &connection,
+            (Some(1), EngineEvent::UserStatsChanged(stats.clone())),
+        );
+        let [BridgeEvent::PersonConnectionChanged { info }] = events.as_slice() else {
+            panic!("expected the connection figures, got {events:?}");
+        };
+        assert_eq!(
+            (info.session, info.ping_ms, info.client.as_deref()),
+            (6, Some(20), Some("Mumbot 0.6.0"))
+        );
+        assert!(translate(&connection, (Some(2), EngineEvent::UserStatsChanged(stats))).is_empty());
+    }
+
+    #[test]
+    fn a_relay_change_asks_to_read_the_server_info_again() {
+        let connection = synced(user(5));
+        let relay = mumcord_engine::peer::RelayInfo::default();
+        assert_eq!(
+            translate(
+                &connection,
+                (Some(1), EngineEvent::RelayChanged(relay.clone()))
+            ),
+            [BridgeEvent::ServerInfoChanged]
+        );
+        assert!(translate(&connection, (Some(2), EngineEvent::RelayChanged(relay))).is_empty());
     }
 }

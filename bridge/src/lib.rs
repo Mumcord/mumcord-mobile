@@ -187,6 +187,7 @@ mod local_tests;
 mod moderation;
 mod profile;
 mod public_servers;
+mod server_info;
 mod storage;
 mod streams;
 mod themes;
@@ -216,6 +217,10 @@ pub use crash::{
 pub use engine::MumcordEngine;
 pub use error::BridgeError;
 pub use events::{BridgeEvent, EngineListener};
+pub use server_info::{
+    PersonConnection, RecentPackets, RelayAllowedUse, RelayState, ServerCertificate, ServerInfo,
+    ServerRelay, VoiceTransport,
+};
 pub use storage::{SecureStorage, SecureStorageError};
 pub use streams::{Stream, StreamKind, StreamPath, StreamUnreachable, StreamWatch};
 pub use themes::{
