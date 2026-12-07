@@ -337,6 +337,34 @@ lists every scenario with its result, duration and attempts, and what the failed
   sets 300 ms, because a stall of the emulator or of the second person at the end of the
   stretch adds to it there; a button that does not stop the voice is heard for seconds longer.
 
+## File sharing
+
+Files are shared in channel chats only and always travel through the server's optional relay
+(the engine's rules of Spec 07); a plain Mumble server has none, so the attach menu shows the
+file rows disabled with the reason ("This server has no relay, so file sharing isn't
+available."). The local test server has no relay either, which is why there is no end-to-end
+test of a transfer: the flows are covered by the bridge's unit tests, the app's unit tests
+against the fake engine and the screenshot tests.
+
+- **Sharing:** a picked file is first copied into the app (`<engine data>/mobile-shares/<random>/`),
+  because the system lends a picked file only for a short time. The bridge deletes that copy
+  when the chip is removed, when the share ends (stopped, expired, left the server, file
+  changed) and, as a safety net, every copy at the next start. A share is sent as one offer
+  message per file.
+- **Receiving:** nothing is loaded before the confirmation sheet. A download is stored in the
+  app's own storage (`<engine data>/downloads/Mumcord/`), where only Mumcord can read it, until
+  the user opens it (system viewer, through a `FileProvider` / share sheet) or saves it (system
+  save dialog). Downloads are removed by the history retention setting: a file older than the
+  chosen age is deleted at the start and whenever the setting changes, so it never outlives its
+  message.
+- **Mobile data:** there is no separate switch; on a metered network the confirmation and the
+  attach step say "You are on mobile data" next to the size.
+- **In the background:** a transfer runs as long as the voice session runs. On Android the
+  session's foreground service keeps it going with the app in the background; on iOS the voice
+  session's background audio keeps it going, and a running download additionally asks the
+  system for a short background task so it can finish when the voice session is not active. A
+  transfer that the system stops anyway ends as "The connection was lost" and can be retried.
+
 ## Video codecs
 
 Streams are decoded with libvpx (VP9; its encoder is for sending the camera) and dav1d (AV1),
