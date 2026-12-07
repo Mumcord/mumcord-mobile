@@ -5,6 +5,7 @@ import app.mumcord.mobile.ui.streams.StreamKey
 import app.mumcord.mobile.ui.streams.key
 import app.mumcord.mobile.bridge.Person
 import app.mumcord.mobile.bridge.PersonBot
+import app.mumcord.mobile.bridge.ServerInfo
 import app.mumcord.mobile.bridge.WhisperTarget
 import app.mumcord.mobile.platform.call.OutputState
 import app.mumcord.mobile.session.ChannelNode
@@ -239,6 +240,14 @@ data class ConnectedLocal(
     val moderation: ModerationLocal? = null,
     /** The screen is laid out in two columns, as the shell last measured it. */
     val twoColumns: Boolean = false,
+    /** The server menu at the top of the Channels tab is open. */
+    val serverMenuOpen: Boolean = false,
+    /** The server info is open (FR-5.134). */
+    val serverInfoOpen: Boolean = false,
+    /** The server info as last read; null until it was read. */
+    val serverInfo: ServerInfo? = null,
+    /** The connection info replaced the person sheet it was opened from (FR-5.134). */
+    val connectionInfoOpen: Boolean = false,
 ) {
     /** The channel chat is on screen: its own tab, or beside the channels in two columns. */
     val showsChannelChat: Boolean
@@ -279,6 +288,18 @@ sealed interface ConnectedSheet {
 
     /** The choice of the audio output, opened from the voice view. */
     data class AudioOutput(val rows: List<OutputRow>) : ConnectedSheet
+
+    /** The server menu at the top of the Channels tab (decision D-19). */
+    data class ServerMenu(val serverName: String) : ConnectedSheet
+
+    /** The server info; [sections] is null while it is being read. */
+    data class ServerInfoSheet(val sections: ServerInfoSections?) : ConnectedSheet
+
+    /**
+     * A person's connection info; [rows] is null until the server answered. [name] is
+     * untrusted text.
+     */
+    data class ConnectionInfo(val name: String, val rows: List<ConnectionRow>?) : ConnectedSheet
 }
 
 /** A refusal by the server; [channelName] and [detail] are untrusted text. */
@@ -346,6 +367,10 @@ fun connectedUiState(
         askOutput -> ConnectedSheet.OutputQuestion
         local.outputOpen && outputUi != null -> ConnectedSheet.AudioOutput(outputUi.rows)
         person != null && moderation != null -> ConnectedSheet.Moderation(moderationSheet(server, person, moderation))
+        person != null && local.connectionInfoOpen -> ConnectedSheet.ConnectionInfo(
+            name = person.name,
+            rows = session.personConnections[person.session]?.let(::connectionRows),
+        )
         person != null -> ConnectedSheet.PersonSheet(
             session = person.session,
             name = person.name,
@@ -364,6 +389,8 @@ fun connectedUiState(
                 .firstOrNull { it.id == menuChannel.id }?.expanded,
             canJoin = menuChannel.id != server.selfChannelId,
         )
+        local.serverInfoOpen -> ConnectedSheet.ServerInfoSheet(local.serverInfo?.let { serverInfoSections(serverName, it) })
+        local.serverMenuOpen -> ConnectedSheet.ServerMenu(serverName)
         else -> null
     }
     return ConnectedUiState(

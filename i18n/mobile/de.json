@@ -433,5 +433,8 @@
   "talking_announcement_more_other": "{{arg1}} und {{arg2}} weitere Personen sprechen",
   "crash_report_label": "Absturz vom {{arg1}} melden…",
   "crash_delete_label": "Absturzbericht vom {{arg1}} löschen",
-  "chat_message_actions": "Nachrichtenaktionen"
+  "chat_message_actions": "Nachrichtenaktionen",
+  "server_menu": "Servermenü",
+  "server_info_none": "—",
+  "connection_info_percent": "{{arg1}} %"
 }

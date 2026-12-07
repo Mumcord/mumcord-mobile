@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- Written by scripts/translations.py from Mumcord e7749000c062 (ui/src/locales/sr) and i18n/mobile/sr.json. Do not edit by hand. -->
+<resources>
+    <string name="server_menu">Server menu</string>
+    <string name="server_info_title">Информације о серверу</string>
+    <string name="server_info_section_server">Сервер</string>
+    <string name="server_info_section_certificate">Сертификат</string>
+    <string name="server_info_name">Име</string>
+    <string name="server_info_address">Адреса</string>
+    <string name="server_info_version">Верзија</string>
+    <string name="server_info_os">Оперативни систем</string>
+    <string name="server_info_none">—</string>
+    <string name="server_info_tls_status">Статус</string>
+    <string name="server_info_trusted_unchanged">Поуздан, непромењен</string>
+    <string name="server_info_not_trusted">Није поуздан</string>
+    <string name="server_info_tls_issuer">Издавалац TLS сертификата</string>
+    <string name="server_info_tls_valid">Важећи</string>
+    <string name="server_info_valid_range">од %1$s до %2$s</string>
+    <string name="server_info_sha256">SHA-256</string>
+    <string name="relay_mumbot">Mumbot</string>
+    <string name="relay_mumbot_version">Верзија Mumbot-а</string>
+    <string name="relay_relay">Mumpeer релеј</string>
+    <string name="relay_mumpeer_version">Верзија Mumpeer-а</string>
+    <string name="relay_no">Не</string>
+    <string name="relay_yes_named">Да (%1$s)</string>
+    <string name="relay_available">Доступно</string>
+    <string name="relay_available_at">Доступно · %1$s</string>
+    <string name="relay_unavailable">Недоступно: %1$s</string>
+    <string name="relay_unavailable_plain">Недоступно</string>
+    <string name="relay_untrusted">Промењен, није поуздан</string>
+    <string name="relay_reason_bot_left">Бот релеја је напустио сервер.</string>
+    <string name="relay_reason_relay_down">Релеј тренутно није доступан (пријавио бот релеја).</string>
+    <string name="relay_reason_conflict">На овом серверу су најављена два релеја; не користи се ниједан.</string>
+    <string name="relay_allows">Релеј дозвољава</string>
+    <string name="relay_allows_images">Слике</string>
+    <string name="relay_allows_files">Датотеке</string>
+    <string name="relay_allows_screen">Дељење екрана</string>
+    <string name="relay_allows_cameras">Камере</string>
+    <string name="connection_info_title">Информације о вези</string>
+    <string name="connection_info_loading">Учитавање…</string>
+    <string name="connection_info_none">Информације о вези тренутно нису доступне.</string>
+    <string name="connection_info_ping">Пинг</string>
+    <string name="connection_info_ms">%1$d ms</string>
+    <string name="connection_info_loss">Губитак пакета</string>
+    <string name="connection_info_late">Закаснели пакети</string>
+    <string name="connection_info_loss_recent_minutes">Губитак пакета (последњих %1$d мин)</string>
+    <string name="connection_info_loss_recent_seconds">Губитак пакета (последњих %1$d с)</string>
+    <string name="connection_info_late_recent_minutes">Закаснели пакети (последњих %1$d мин)</string>
+    <string name="connection_info_late_recent_seconds">Закаснели пакети (последњих %1$d с)</string>
+    <string name="connection_info_percent">%1$s %%</string>
+    <string name="connection_info_bandwidth">Проток</string>
+    <string name="connection_info_kbps">%1$d kbit/s</string>
+    <string name="connection_info_transport">Пренос гласа</string>
+    <string name="connection_info_client">Клијент</string>
+    <string name="connection_info_os">Оперативни систем</string>
+</resources>

@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- Written by scripts/translations.py from Mumcord e7749000c062 (ui/src/locales/sv) and i18n/mobile/sv.json. Do not edit by hand. -->
+<resources>
+    <string name="server_menu">Server menu</string>
+    <string name="server_info_title">Serverinfo</string>
+    <string name="server_info_section_server">Server</string>
+    <string name="server_info_section_certificate">Certifikat</string>
+    <string name="server_info_name">Namn</string>
+    <string name="server_info_address">Adress</string>
+    <string name="server_info_version">Version</string>
+    <string name="server_info_os">Operativsystem</string>
+    <string name="server_info_none">—</string>
+    <string name="server_info_tls_status">Status</string>
+    <string name="server_info_trusted_unchanged">Betrott, oförändrat</string>
+    <string name="server_info_not_trusted">Inte betrott</string>
+    <string name="server_info_tls_issuer">Utfärdare av TLS-certifikat</string>
+    <string name="server_info_tls_valid">Giltigt</string>
+    <string name="server_info_valid_range">%1$s till %2$s</string>
+    <string name="server_info_sha256">SHA-256</string>
+    <string name="relay_mumbot">Mumbot</string>
+    <string name="relay_mumbot_version">Mumbot-version</string>
+    <string name="relay_relay">Mumpeer-relä</string>
+    <string name="relay_mumpeer_version">Mumpeer-version</string>
+    <string name="relay_no">Nej</string>
+    <string name="relay_yes_named">Ja (%1$s)</string>
+    <string name="relay_available">Tillgängligt</string>
+    <string name="relay_available_at">Tillgängligt · %1$s</string>
+    <string name="relay_unavailable">Inte tillgängligt: %1$s</string>
+    <string name="relay_unavailable_plain">Inte tillgängligt</string>
+    <string name="relay_untrusted">Ändrat, inte betrott</string>
+    <string name="relay_reason_bot_left">Reläboten lämnade servern.</string>
+    <string name="relay_reason_relay_down">Reläet kan inte nås just nu (rapporterat av reläboten).</string>
+    <string name="relay_reason_conflict">Två reläer annonseras på den här servern; inget av dem används.</string>
+    <string name="relay_allows">Reläet tillåter</string>
+    <string name="relay_allows_images">Bilder</string>
+    <string name="relay_allows_files">Filer</string>
+    <string name="relay_allows_screen">Skärmdelning</string>
+    <string name="relay_allows_cameras">Kameror</string>
+    <string name="connection_info_title">Anslutningsinfo</string>
+    <string name="connection_info_loading">Läser in…</string>
+    <string name="connection_info_none">Anslutningsinfo är inte tillgänglig just nu.</string>
+    <string name="connection_info_ping">Ping</string>
+    <string name="connection_info_ms">%1$d ms</string>
+    <string name="connection_info_loss">Paketförlust</string>
+    <string name="connection_info_late">Sena paket</string>
+    <string name="connection_info_loss_recent_minutes">Paketförlust (senaste %1$d min)</string>
+    <string name="connection_info_loss_recent_seconds">Paketförlust (senaste %1$d s)</string>
+    <string name="connection_info_late_recent_minutes">Sena paket (senaste %1$d min)</string>
+    <string name="connection_info_late_recent_seconds">Sena paket (senaste %1$d s)</string>
+    <string name="connection_info_percent">%1$s %%</string>
+    <string name="connection_info_bandwidth">Bandbredd</string>
+    <string name="connection_info_kbps">%1$d kbit/s</string>
+    <string name="connection_info_transport">Rösttransport</string>
+    <string name="connection_info_client">Klient</string>
+    <string name="connection_info_os">Operativsystem</string>
+</resources>

@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- Written by scripts/translations.py from Mumcord e7749000c062 (ui/src/locales/bg) and i18n/mobile/bg.json. Do not edit by hand. -->
+<resources>
+    <string name="server_menu">Server menu</string>
+    <string name="server_info_title">Информация за сървъра</string>
+    <string name="server_info_section_server">Сървър</string>
+    <string name="server_info_section_certificate">Сертификат</string>
+    <string name="server_info_name">Име</string>
+    <string name="server_info_address">Адрес</string>
+    <string name="server_info_version">Версия</string>
+    <string name="server_info_os">Операционна система</string>
+    <string name="server_info_none">—</string>
+    <string name="server_info_tls_status">Състояние</string>
+    <string name="server_info_trusted_unchanged">Доверен, непроменен</string>
+    <string name="server_info_not_trusted">Не е доверен</string>
+    <string name="server_info_tls_issuer">Издател на TLS сертификата</string>
+    <string name="server_info_tls_valid">Валиден</string>
+    <string name="server_info_valid_range">%1$s до %2$s</string>
+    <string name="server_info_sha256">SHA-256</string>
+    <string name="relay_mumbot">Mumbot</string>
+    <string name="relay_mumbot_version">Версия на Mumbot</string>
+    <string name="relay_relay">Реле на mumpeer</string>
+    <string name="relay_mumpeer_version">Версия на mumpeer</string>
+    <string name="relay_no">Не</string>
+    <string name="relay_yes_named">Да (%1$s)</string>
+    <string name="relay_available">Налично</string>
+    <string name="relay_available_at">Налично · %1$s</string>
+    <string name="relay_unavailable">Недостъпно: %1$s</string>
+    <string name="relay_unavailable_plain">Недостъпно</string>
+    <string name="relay_untrusted">Променено, без доверие</string>
+    <string name="relay_reason_bot_left">Ботът на релето напусна сървъра.</string>
+    <string name="relay_reason_relay_down">Релето в момента не е достижимо (съобщено от бота на релето).</string>
+    <string name="relay_reason_conflict">На този сървър са обявени две релета; никое не се използва.</string>
+    <string name="relay_allows">Релето позволява</string>
+    <string name="relay_allows_images">Изображения</string>
+    <string name="relay_allows_files">Файлове</string>
+    <string name="relay_allows_screen">Споделяне на екрана</string>
+    <string name="relay_allows_cameras">Камери</string>
+    <string name="connection_info_title">Информация за връзката</string>
+    <string name="connection_info_loading">Зареждане…</string>
+    <string name="connection_info_none">Информацията за връзката не е налична в момента.</string>
+    <string name="connection_info_ping">Пинг</string>
+    <string name="connection_info_ms">%1$d ms</string>
+    <string name="connection_info_loss">Загуба на пакети</string>
+    <string name="connection_info_late">Закъснели пакети</string>
+    <string name="connection_info_loss_recent_minutes">Загуба на пакети (последните %1$d мин)</string>
+    <string name="connection_info_loss_recent_seconds">Загуба на пакети (последните %1$d сек)</string>
+    <string name="connection_info_late_recent_minutes">Закъснели пакети (последните %1$d мин)</string>
+    <string name="connection_info_late_recent_seconds">Закъснели пакети (последните %1$d сек)</string>
+    <string name="connection_info_percent">%1$s %%</string>
+    <string name="connection_info_bandwidth">Честотна лента</string>
+    <string name="connection_info_kbps">%1$d kbit/s</string>
+    <string name="connection_info_transport">Пренос на гласа</string>
+    <string name="connection_info_client">Клиент</string>
+    <string name="connection_info_os">Операционна система</string>
+</resources>

@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- Written by scripts/translations.py from Mumcord e7749000c062 (ui/src/locales/lt) and i18n/mobile/lt.json. Do not edit by hand. -->
+<resources>
+    <string name="server_menu">Server menu</string>
+    <string name="server_info_title">Serverio informacija</string>
+    <string name="server_info_section_server">Serveris</string>
+    <string name="server_info_section_certificate">Sertifikatas</string>
+    <string name="server_info_name">Pavadinimas</string>
+    <string name="server_info_address">Adresas</string>
+    <string name="server_info_version">Versija</string>
+    <string name="server_info_os">Operacinė sistema</string>
+    <string name="server_info_none">—</string>
+    <string name="server_info_tls_status">Būsena</string>
+    <string name="server_info_trusted_unchanged">Pasitikima, nepakeista</string>
+    <string name="server_info_not_trusted">Nepasitikima</string>
+    <string name="server_info_tls_issuer">TLS sertifikato išdavėjas</string>
+    <string name="server_info_tls_valid">Galioja</string>
+    <string name="server_info_valid_range">%1$s – %2$s</string>
+    <string name="server_info_sha256">SHA-256</string>
+    <string name="relay_mumbot">Mumbot</string>
+    <string name="relay_mumbot_version">Mumbot versija</string>
+    <string name="relay_relay">Mumpeer perdavimo mazgas</string>
+    <string name="relay_mumpeer_version">Mumpeer versija</string>
+    <string name="relay_no">Ne</string>
+    <string name="relay_yes_named">Taip (%1$s)</string>
+    <string name="relay_available">Pasiekiamas</string>
+    <string name="relay_available_at">Pasiekiamas · %1$s</string>
+    <string name="relay_unavailable">Nepasiekiamas: %1$s</string>
+    <string name="relay_unavailable_plain">Nepasiekiama</string>
+    <string name="relay_untrusted">Pasikeitė, juo nepasitikima</string>
+    <string name="relay_reason_bot_left">Perdavimo mazgo botas išėjo iš serverio.</string>
+    <string name="relay_reason_relay_down">Perdavimo mazgas šiuo metu nepasiekiamas (pranešė perdavimo mazgo botas).</string>
+    <string name="relay_reason_conflict">Šiame serveryje paskelbti du perdavimo mazgai; nė vienas nenaudojamas.</string>
+    <string name="relay_allows">Perdavimo mazgas leidžia</string>
+    <string name="relay_allows_images">Paveikslėliai</string>
+    <string name="relay_allows_files">Failai</string>
+    <string name="relay_allows_screen">Ekrano bendrinimas</string>
+    <string name="relay_allows_cameras">Kameros</string>
+    <string name="connection_info_title">Ryšio informacija</string>
+    <string name="connection_info_loading">Įkeliama…</string>
+    <string name="connection_info_none">Ryšio informacija šiuo metu nepasiekiama.</string>
+    <string name="connection_info_ping">Ping</string>
+    <string name="connection_info_ms">%1$d ms</string>
+    <string name="connection_info_loss">Paketų praradimas</string>
+    <string name="connection_info_late">Pavėlavę paketai</string>
+    <string name="connection_info_loss_recent_minutes">Paketų praradimas (paskutinės %1$d min.)</string>
+    <string name="connection_info_loss_recent_seconds">Paketų praradimas (paskutinės %1$d s)</string>
+    <string name="connection_info_late_recent_minutes">Pavėlavę paketai (paskutinės %1$d min.)</string>
+    <string name="connection_info_late_recent_seconds">Pavėlavę paketai (paskutinės %1$d s)</string>
+    <string name="connection_info_percent">%1$s %%</string>
+    <string name="connection_info_bandwidth">Pralaidumas</string>
+    <string name="connection_info_kbps">%1$d kbit/s</string>
+    <string name="connection_info_transport">Balso perdavimas</string>
+    <string name="connection_info_client">Klientas</string>
+    <string name="connection_info_os">Operacinė sistema</string>
+</resources>

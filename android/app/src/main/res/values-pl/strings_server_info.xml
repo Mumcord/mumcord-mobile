@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- Written by scripts/translations.py from Mumcord e7749000c062 (ui/src/locales/pl) and i18n/mobile/pl.json. Do not edit by hand. -->
+<resources>
+    <string name="server_menu">Server menu</string>
+    <string name="server_info_title">Informacje o serwerze</string>
+    <string name="server_info_section_server">Serwer</string>
+    <string name="server_info_section_certificate">Certyfikat</string>
+    <string name="server_info_name">Nazwa</string>
+    <string name="server_info_address">Adres</string>
+    <string name="server_info_version">Wersja</string>
+    <string name="server_info_os">System operacyjny</string>
+    <string name="server_info_none">—</string>
+    <string name="server_info_tls_status">Stan</string>
+    <string name="server_info_trusted_unchanged">Zaufany, bez zmian</string>
+    <string name="server_info_not_trusted">Niezaufany</string>
+    <string name="server_info_tls_issuer">Wystawca certyfikatu TLS</string>
+    <string name="server_info_tls_valid">Ważny</string>
+    <string name="server_info_valid_range">%1$s do %2$s</string>
+    <string name="server_info_sha256">SHA-256</string>
+    <string name="relay_mumbot">Mumbot</string>
+    <string name="relay_mumbot_version">Wersja Mumbot</string>
+    <string name="relay_relay">Przekaźnik Mumpeer</string>
+    <string name="relay_mumpeer_version">Wersja Mumpeer</string>
+    <string name="relay_no">Nie</string>
+    <string name="relay_yes_named">Tak (%1$s)</string>
+    <string name="relay_available">Dostępny</string>
+    <string name="relay_available_at">Dostępny · %1$s</string>
+    <string name="relay_unavailable">Niedostępny: %1$s</string>
+    <string name="relay_unavailable_plain">Niedostępne</string>
+    <string name="relay_untrusted">Zmieniony, niezaufany</string>
+    <string name="relay_reason_bot_left">Bot przekaźnika opuścił serwer.</string>
+    <string name="relay_reason_relay_down">Przekaźnik jest teraz nieosiągalny (zgłosił bot przekaźnika).</string>
+    <string name="relay_reason_conflict">Na tym serwerze ogłoszono dwa przekaźniki; żaden nie jest używany.</string>
+    <string name="relay_allows">Przekaźnik zezwala na</string>
+    <string name="relay_allows_images">Obrazy</string>
+    <string name="relay_allows_files">Pliki</string>
+    <string name="relay_allows_screen">Udostępnianie ekranu</string>
+    <string name="relay_allows_cameras">Kamery</string>
+    <string name="connection_info_title">Informacje o połączeniu</string>
+    <string name="connection_info_loading">Ładowanie…</string>
+    <string name="connection_info_none">Informacje o połączeniu są teraz niedostępne.</string>
+    <string name="connection_info_ping">Ping</string>
+    <string name="connection_info_ms">%1$d ms</string>
+    <string name="connection_info_loss">Utrata pakietów</string>
+    <string name="connection_info_late">Spóźnione pakiety</string>
+    <string name="connection_info_loss_recent_minutes">Utrata pakietów (ostatnie %1$d min)</string>
+    <string name="connection_info_loss_recent_seconds">Utrata pakietów (ostatnie %1$d s)</string>
+    <string name="connection_info_late_recent_minutes">Spóźnione pakiety (ostatnie %1$d min)</string>
+    <string name="connection_info_late_recent_seconds">Spóźnione pakiety (ostatnie %1$d s)</string>
+    <string name="connection_info_percent">%1$s %%</string>
+    <string name="connection_info_bandwidth">Przepustowość</string>
+    <string name="connection_info_kbps">%1$d kbit/s</string>
+    <string name="connection_info_transport">Transport głosu</string>
+    <string name="connection_info_client">Klient</string>
+    <string name="connection_info_os">System operacyjny</string>
+</resources>

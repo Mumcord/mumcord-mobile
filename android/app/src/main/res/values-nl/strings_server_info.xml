@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- Written by scripts/translations.py from Mumcord e7749000c062 (ui/src/locales/nl) and i18n/mobile/nl.json. Do not edit by hand. -->
+<resources>
+    <string name="server_menu">Server menu</string>
+    <string name="server_info_title">Serverinfo</string>
+    <string name="server_info_section_server">Server</string>
+    <string name="server_info_section_certificate">Certificaat</string>
+    <string name="server_info_name">Naam</string>
+    <string name="server_info_address">Adres</string>
+    <string name="server_info_version">Versie</string>
+    <string name="server_info_os">Besturingssysteem</string>
+    <string name="server_info_none">—</string>
+    <string name="server_info_tls_status">Status</string>
+    <string name="server_info_trusted_unchanged">Vertrouwd, ongewijzigd</string>
+    <string name="server_info_not_trusted">Niet vertrouwd</string>
+    <string name="server_info_tls_issuer">Uitgever van TLS-certificaat</string>
+    <string name="server_info_tls_valid">Geldig</string>
+    <string name="server_info_valid_range">%1$s tot %2$s</string>
+    <string name="server_info_sha256">SHA-256</string>
+    <string name="relay_mumbot">mumbot</string>
+    <string name="relay_mumbot_version">mumbot-versie</string>
+    <string name="relay_relay">mumpeer-relay</string>
+    <string name="relay_mumpeer_version">mumpeer-versie</string>
+    <string name="relay_no">Nee</string>
+    <string name="relay_yes_named">Ja (%1$s)</string>
+    <string name="relay_available">Beschikbaar</string>
+    <string name="relay_available_at">Beschikbaar · %1$s</string>
+    <string name="relay_unavailable">Niet beschikbaar: %1$s</string>
+    <string name="relay_unavailable_plain">Niet beschikbaar</string>
+    <string name="relay_untrusted">Gewijzigd, niet vertrouwd</string>
+    <string name="relay_reason_bot_left">De relaybot heeft de server verlaten.</string>
+    <string name="relay_reason_relay_down">De relay is nu niet bereikbaar (gemeld door de relaybot).</string>
+    <string name="relay_reason_conflict">Op deze server zijn twee relays aangekondigd; geen van beide wordt gebruikt.</string>
+    <string name="relay_allows">Relay staat toe</string>
+    <string name="relay_allows_images">Afbeeldingen</string>
+    <string name="relay_allows_files">Bestanden</string>
+    <string name="relay_allows_screen">Schermdeling</string>
+    <string name="relay_allows_cameras">Camera\'s</string>
+    <string name="connection_info_title">Verbindingsinfo</string>
+    <string name="connection_info_loading">Laden…</string>
+    <string name="connection_info_none">Verbindingsinfo is nu niet beschikbaar.</string>
+    <string name="connection_info_ping">Ping</string>
+    <string name="connection_info_ms">%1$d ms</string>
+    <string name="connection_info_loss">Pakketverlies</string>
+    <string name="connection_info_late">Late pakketten</string>
+    <string name="connection_info_loss_recent_minutes">Pakketverlies (laatste %1$d min)</string>
+    <string name="connection_info_loss_recent_seconds">Pakketverlies (laatste %1$d s)</string>
+    <string name="connection_info_late_recent_minutes">Late pakketten (laatste %1$d min)</string>
+    <string name="connection_info_late_recent_seconds">Late pakketten (laatste %1$d s)</string>
+    <string name="connection_info_percent">%1$s %%</string>
+    <string name="connection_info_bandwidth">Bandbreedte</string>
+    <string name="connection_info_kbps">%1$d kbit/s</string>
+    <string name="connection_info_transport">Spraaktransport</string>
+    <string name="connection_info_client">Client</string>
+    <string name="connection_info_os">Besturingssysteem</string>
+</resources>

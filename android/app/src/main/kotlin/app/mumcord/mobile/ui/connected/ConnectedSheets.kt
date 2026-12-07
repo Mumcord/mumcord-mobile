@@ -44,6 +44,7 @@ const val CHANNEL_MENU_SHOUT_TEST_TAG = "channel-menu-shout"
 const val PERSON_MESSAGE_TEST_TAG = "person-message"
 const val PERSON_CHAT_REQUEST_TEST_TAG = "person-chat-request"
 const val PERSON_BLOCK_TEST_TAG = "person-block"
+const val PERSON_CONNECTION_INFO_TEST_TAG = "person-connection-info"
 
 /** Draws the sheet that is open over the connected screens. */
 @Composable
@@ -73,6 +74,9 @@ fun ConnectedSheetHost(
             AudioOutputSheet(sheet.rows, actions::selectOutput, actions::dismissSheet, topInsets, bottomInsets)
         is ConnectedSheet.Moderation ->
             ModerationSheetHost(sheet.sheet, actions.moderation, actions::dismissSheet, topInsets, bottomInsets)
+        is ConnectedSheet.ServerMenu -> ServerMenuSheet(sheet.serverName, actions, topInsets, bottomInsets)
+        is ConnectedSheet.ServerInfoSheet -> ServerInfoSheet(sheet, actions, topInsets, bottomInsets)
+        is ConnectedSheet.ConnectionInfo -> ConnectionInfoSheet(sheet, actions, topInsets, bottomInsets)
     }
 }
 
@@ -112,7 +116,9 @@ private fun ChannelPasswordSheet(
 /**
  * Mockup `06-person-sheet`: the head, the two settings that apply to the user only, private
  * message and whisper, and the moderation entries the server allows. The card with the chat
- * request and blocking has no mockup; it sits between whisper and moderation.
+ * request and blocking has no mockup; it sits between whisper and moderation. "Connection info"
+ * (FR-5.134, no mockup) ends the card with private message and whisper, as the desktop lists it
+ * among the person's own entries.
  */
 @Composable
 private fun PersonSheet(
@@ -171,6 +177,14 @@ private fun PersonSheet(
                 trailing = { SheetChevron() },
                 onClick = { actions.openWhisper(WhisperTarget.Person(sheet.session)) },
                 modifier = Modifier.testTag(PERSON_WHISPER_TEST_TAG),
+            )
+            MumcordListRow(
+                title = stringResource(R.string.connection_info_title),
+                icon = MumcordIcons.Activity,
+                divider = true,
+                trailing = { SheetChevron() },
+                onClick = actions::openConnectionInfo,
+                modifier = Modifier.testTag(PERSON_CONNECTION_INFO_TEST_TAG),
             )
         }
         MumcordList(horizontalMargin = 0.dp, background = MumcordTheme.colors.bgHover) {

@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- Written by scripts/translations.py from Mumcord e7749000c062 (ui/src/locales/tlh) and i18n/mobile/tlh.json. Do not edit by hand. -->
+<resources>
+    <string name="server_menu">Server menu</string>
+    <string name="server_info_title">jabwI\' De\'</string>
+    <string name="server_info_section_server">jabwI\'</string>
+    <string name="server_info_section_certificate">ngu\'meH chaw\'</string>
+    <string name="server_info_name">pong</string>
+    <string name="server_info_address">Daq</string>
+    <string name="server_info_version">ghunmeH De\'</string>
+    <string name="server_info_os">De\'wI\' pat</string>
+    <string name="server_info_none">—</string>
+    <string name="server_info_tls_status">Dotlh</string>
+    <string name="server_info_trusted_unchanged">voqlu\', choHbe\'</string>
+    <string name="server_info_not_trusted">voqbe\'lu\'</string>
+    <string name="server_info_tls_issuer">TLS ngu\'meH chaw\' nobwI\'</string>
+    <string name="server_info_tls_valid">lo\'laH</string>
+    <string name="server_info_valid_range">%1$s – %2$s</string>
+    <string name="server_info_sha256">SHA-256</string>
+    <string name="relay_mumbot">Mumbot</string>
+    <string name="relay_mumbot_version">Mumbot mI\'</string>
+    <string name="relay_relay">Mumpeer lI\'wI\'</string>
+    <string name="relay_mumpeer_version">Mumpeer mI\'</string>
+    <string name="relay_no">ghobe\'</string>
+    <string name="relay_yes_named">HIja\' (%1$s)</string>
+    <string name="relay_available">tu\'lu\'</string>
+    <string name="relay_available_at">tu\'lu\' · %1$s</string>
+    <string name="relay_unavailable">tu\'lu\'be\': %1$s</string>
+    <string name="relay_unavailable_plain">lo\'laHbe\'lu\'</string>
+    <string name="relay_untrusted">choHlu\'pu\', voqlu\'be\'</string>
+    <string name="relay_reason_bot_left">jabwI\' mej lI\'wI\' bot.</string>
+    <string name="relay_reason_relay_down">DaH lI\'wI\' ghoSlaHbe\'lu\' (ja\' lI\'wI\' bot).</string>
+    <string name="relay_reason_conflict">jabwI\'vamDaq cha\' lI\'wI\' maqlu\'; pagh lo\'lu\'.</string>
+    <string name="relay_allows">chaw\' lI\'wI\'</string>
+    <string name="relay_allows_images">mIllogh</string>
+    <string name="relay_allows_files">tamey</string>
+    <string name="relay_allows_screen">jIH \'angghach</string>
+    <string name="relay_allows_cameras">mIllogh qonwI\'mey</string>
+    <string name="connection_info_title">rarghach De\'</string>
+    <string name="connection_info_loading">lI\'lu\'taH…</string>
+    <string name="connection_info_none">DaH rarghach De\' tu\'lu\'be\'.</string>
+    <string name="connection_info_ping">Ping</string>
+    <string name="connection_info_ms">%1$d ms</string>
+    <string name="connection_info_loss">De\' ngaSwI\' chIllu\'</string>
+    <string name="connection_info_late">De\' ngaSwI\' paw\'nISbe\'</string>
+    <string name="connection_info_loss_recent_minutes">De\' ngaSwI\' chIllu\' (%1$d tup Qav)</string>
+    <string name="connection_info_loss_recent_seconds">De\' ngaSwI\' chIllu\' (%1$d lup Qav)</string>
+    <string name="connection_info_late_recent_minutes">De\' ngaSwI\' paw\'nISbe\' (%1$d tup Qav)</string>
+    <string name="connection_info_late_recent_seconds">De\' ngaSwI\' paw\'nISbe\' (%1$d lup Qav)</string>
+    <string name="connection_info_percent">%1$s %%</string>
+    <string name="connection_info_bandwidth">De\' lI\'ghach HoS</string>
+    <string name="connection_info_kbps">%1$d kbit/s</string>
+    <string name="connection_info_transport">ghogh lI\'ghach</string>
+    <string name="connection_info_client">lo\'wI\' ghun</string>
+    <string name="connection_info_os">pat ghun</string>
+</resources>

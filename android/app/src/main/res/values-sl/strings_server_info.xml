@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- Written by scripts/translations.py from Mumcord e7749000c062 (ui/src/locales/sl) and i18n/mobile/sl.json. Do not edit by hand. -->
+<resources>
+    <string name="server_menu">Server menu</string>
+    <string name="server_info_title">Podatki o strežniku</string>
+    <string name="server_info_section_server">Strežnik</string>
+    <string name="server_info_section_certificate">Potrdilo</string>
+    <string name="server_info_name">Ime</string>
+    <string name="server_info_address">Naslov</string>
+    <string name="server_info_version">Različica</string>
+    <string name="server_info_os">Operacijski sistem</string>
+    <string name="server_info_none">—</string>
+    <string name="server_info_tls_status">Stanje</string>
+    <string name="server_info_trusted_unchanged">Zaupanja vredno, nespremenjeno</string>
+    <string name="server_info_not_trusted">Ni zaupanja vredno</string>
+    <string name="server_info_tls_issuer">Izdajatelj potrdila TLS</string>
+    <string name="server_info_tls_valid">Veljavno</string>
+    <string name="server_info_valid_range">%1$s do %2$s</string>
+    <string name="server_info_sha256">SHA-256</string>
+    <string name="relay_mumbot">Mumbot</string>
+    <string name="relay_mumbot_version">Različica Mumbot</string>
+    <string name="relay_relay">Relej Mumpeer</string>
+    <string name="relay_mumpeer_version">Različica Mumpeer</string>
+    <string name="relay_no">Ne</string>
+    <string name="relay_yes_named">Da (%1$s)</string>
+    <string name="relay_available">Na voljo</string>
+    <string name="relay_available_at">Na voljo · %1$s</string>
+    <string name="relay_unavailable">Ni na voljo: %1$s</string>
+    <string name="relay_unavailable_plain">Ni na voljo</string>
+    <string name="relay_untrusted">Spremenjeno, ni zaupanja vredno</string>
+    <string name="relay_reason_bot_left">Bot releja je zapustil strežnik.</string>
+    <string name="relay_reason_relay_down">Relej trenutno ni dosegljiv (sporoča bot releja).</string>
+    <string name="relay_reason_conflict">Na tem strežniku sta objavljena dva releja; nobeden se ne uporablja.</string>
+    <string name="relay_allows">Relej dovoljuje</string>
+    <string name="relay_allows_images">Slike</string>
+    <string name="relay_allows_files">Datoteke</string>
+    <string name="relay_allows_screen">Deljenje zaslona</string>
+    <string name="relay_allows_cameras">Kamere</string>
+    <string name="connection_info_title">Podatki o povezavi</string>
+    <string name="connection_info_loading">Nalaganje …</string>
+    <string name="connection_info_none">Podatki o povezavi trenutno niso na voljo.</string>
+    <string name="connection_info_ping">Ping</string>
+    <string name="connection_info_ms">%1$d ms</string>
+    <string name="connection_info_loss">Izguba paketov</string>
+    <string name="connection_info_late">Zapozneli paketi</string>
+    <string name="connection_info_loss_recent_minutes">Izguba paketov (zadnjih %1$d min)</string>
+    <string name="connection_info_loss_recent_seconds">Izguba paketov (zadnjih %1$d s)</string>
+    <string name="connection_info_late_recent_minutes">Zapozneli paketi (zadnjih %1$d min)</string>
+    <string name="connection_info_late_recent_seconds">Zapozneli paketi (zadnjih %1$d s)</string>
+    <string name="connection_info_percent">%1$s %%</string>
+    <string name="connection_info_bandwidth">Pasovna širina</string>
+    <string name="connection_info_kbps">%1$d kbit/s</string>
+    <string name="connection_info_transport">Prenos glasu</string>
+    <string name="connection_info_client">Odjemalec</string>
+    <string name="connection_info_os">Operacijski sistem</string>
+</resources>

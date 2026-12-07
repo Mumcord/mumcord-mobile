@@ -4,6 +4,8 @@
 
 ### Added
 
+- Android and iOS: server info and connection info, as on the desktop – a menu button at the top of the Channels tab opens the server menu with "Server info": the server's name and address, version and operating system, its certificate (status, issuer, validity, SHA-256 fingerprint) and the relay rows: Mumbot, Mumbot version, Mumpeer relay, "Mumpeer version" (the relay's version, "—" when it reports none, and no row on a server without a relay) and what the relay allows. It updates while open when the relay changes. "Connection info" at the end of a person's sheet shows their ping, packet loss, late packets, bandwidth, voice transport, client and operating system; on a Mumble 1.6 server the loss and late packets of the last minutes appear next to the figures since connecting. Going back returns to the person's sheet
+
 - iOS: a screen share or camera you watch goes on in the system's picture-in-picture window when you leave the app while it is open (full screen, mini window or the iPad's right column), as on Android; closing that window stops watching, its button back to the app keeps the stream open
 
 - Android and iOS: while you share your camera, you see your own picture as a small tile directly above the "Camera on · n watching" bar in the full voice view (on tablets above that bar in the left column) – exactly what the others see, in the same 16:9 crop, with the camera you switched to and the front camera mirrored, marked LIVE, and "Paused" while the camera is paused until it runs again after you come back to the app

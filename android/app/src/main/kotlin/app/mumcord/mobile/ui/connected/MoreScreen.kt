@@ -57,8 +57,8 @@ const val MORE_ABOUT_TEST_TAG = "more-about"
 /**
  * The More tab (mockup `15-more`): the user's own profile with "Edit profile", the activity log,
  * the identities, the themes, the blocked people (not in the mockup; it has no other place),
- * the settings, "About Mumcord" with the app version, and leaving the server. Left out until
- * its feature exists: "Server information".
+ * the settings, "About Mumcord" with the app version, and leaving the server. The mockup's
+ * "Server information" lives in the server menu of the Channels tab instead (decision D-19).
  *
  * Without a connection (`state.connected` false) it is the screen behind the server list's
  * settings icon, with a back button ([onBack]) and only the identities, the themes, the settings

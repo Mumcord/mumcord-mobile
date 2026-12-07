@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- Written by scripts/translations.py from Mumcord e7749000c062 (ui/src/locales/es) and i18n/mobile/es.json. Do not edit by hand. -->
+<resources>
+    <string name="server_menu">Server menu</string>
+    <string name="server_info_title">Información del servidor</string>
+    <string name="server_info_section_server">Servidor</string>
+    <string name="server_info_section_certificate">Certificado</string>
+    <string name="server_info_name">Nombre</string>
+    <string name="server_info_address">Dirección</string>
+    <string name="server_info_version">Versión</string>
+    <string name="server_info_os">Sistema operativo</string>
+    <string name="server_info_none">—</string>
+    <string name="server_info_tls_status">Estado</string>
+    <string name="server_info_trusted_unchanged">De confianza, sin cambios</string>
+    <string name="server_info_not_trusted">Sin confianza</string>
+    <string name="server_info_tls_issuer">Emisor del certificado TLS</string>
+    <string name="server_info_tls_valid">Válido</string>
+    <string name="server_info_valid_range">%1$s a %2$s</string>
+    <string name="server_info_sha256">SHA-256</string>
+    <string name="relay_mumbot">Mumbot</string>
+    <string name="relay_mumbot_version">Versión de Mumbot</string>
+    <string name="relay_relay">Relé Mumpeer</string>
+    <string name="relay_mumpeer_version">Versión de Mumpeer</string>
+    <string name="relay_no">No</string>
+    <string name="relay_yes_named">Sí (%1$s)</string>
+    <string name="relay_available">Disponible</string>
+    <string name="relay_available_at">Disponible · %1$s</string>
+    <string name="relay_unavailable">No disponible: %1$s</string>
+    <string name="relay_unavailable_plain">No disponible</string>
+    <string name="relay_untrusted">Cambiado, sin confianza</string>
+    <string name="relay_reason_bot_left">El bot del relé salió del servidor.</string>
+    <string name="relay_reason_relay_down">El relé no está accesible ahora mismo (informado por el bot del relé).</string>
+    <string name="relay_reason_conflict">Hay dos relés anunciados en este servidor; no se usa ninguno.</string>
+    <string name="relay_allows">El relé permite</string>
+    <string name="relay_allows_images">Imágenes</string>
+    <string name="relay_allows_files">Archivos</string>
+    <string name="relay_allows_screen">Compartir pantalla</string>
+    <string name="relay_allows_cameras">Cámaras</string>
+    <string name="connection_info_title">Info de conexión</string>
+    <string name="connection_info_loading">Cargando…</string>
+    <string name="connection_info_none">La información de conexión no está disponible en este momento.</string>
+    <string name="connection_info_ping">Ping</string>
+    <string name="connection_info_ms">%1$d ms</string>
+    <string name="connection_info_loss">Pérdida de paquetes</string>
+    <string name="connection_info_late">Paquetes tardíos</string>
+    <string name="connection_info_loss_recent_minutes">Pérdida de paquetes (últimos %1$d min)</string>
+    <string name="connection_info_loss_recent_seconds">Pérdida de paquetes (últimos %1$d s)</string>
+    <string name="connection_info_late_recent_minutes">Paquetes tardíos (últimos %1$d min)</string>
+    <string name="connection_info_late_recent_seconds">Paquetes tardíos (últimos %1$d s)</string>
+    <string name="connection_info_percent">%1$s %%</string>
+    <string name="connection_info_bandwidth">Ancho de banda</string>
+    <string name="connection_info_kbps">%1$d kbit/s</string>
+    <string name="connection_info_transport">Transporte de voz</string>
+    <string name="connection_info_client">Cliente</string>
+    <string name="connection_info_os">Sistema operativo</string>
+</resources>

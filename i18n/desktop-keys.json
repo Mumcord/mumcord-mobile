@@ -116,5 +116,17 @@
   "chat_preview_open_label": "chat:preview.openLabel",
   "chat_preview_play": "chat:preview.play",
   "chat_preview_card": "chat:preview.card",
-  "chat_preview_dismiss": "chat:preview.dismiss"
+  "chat_preview_dismiss": "chat:preview.dismiss",
+  "server_info_name": "servers:serverInfo.name",
+  "server_info_address": "servers:serverInfo.address",
+  "server_info_version": "servers:serverInfo.version",
+  "server_info_os": "servers:serverInfo.os",
+  "relay_allows_images": "servers:relayAllows.images",
+  "relay_allows_screen": "servers:relayAllows.screen",
+  "connection_info_title": "members:menu.connectionInfo",
+  "connection_info_loading": "connection:loading",
+  "connection_info_ms": "members:quality.ms",
+  "connection_info_loss": "members:quality.loss",
+  "connection_info_kbps": "members:quality.kbps",
+  "connection_info_os": "members:quality.os"
 }

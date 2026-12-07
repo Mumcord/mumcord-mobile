@@ -14,6 +14,7 @@ import app.mumcord.mobile.bridge.OwnCamera
 import app.mumcord.mobile.bridge.OwnCameraState
 import app.mumcord.mobile.bridge.BanTarget
 import app.mumcord.mobile.bridge.Profile
+import app.mumcord.mobile.bridge.ServerInfo
 import app.mumcord.mobile.bridge.AudioWanted
 import app.mumcord.mobile.bridge.BridgeEvent
 import app.mumcord.mobile.bridge.BlockedPerson
@@ -1294,6 +1295,31 @@ class FakeEngine(
     }
 
     override fun activityLog(): List<ActivityEntry> = activity
+
+    // ----- server info and connection info -----
+
+    /** What `serverInfo` answers; null while the server is not synced. */
+    @Volatile var serverInfoAnswer: ServerInfo? = null
+
+    /** How often the server info was read. */
+    @Volatile var serverInfoReads = 0
+        private set
+
+    /** Every `watchPersonConnection` call, in order. */
+    val connectionWatches = CopyOnWriteArrayList<UInt?>()
+
+    /** When set, reading the server info fails with it. */
+    @Volatile var serverInfoFailure: BridgeException? = null
+
+    override suspend fun serverInfo(): ServerInfo? {
+        serverInfoReads++
+        serverInfoFailure?.let { throw it }
+        return serverInfoAnswer
+    }
+
+    override suspend fun watchPersonConnection(session: UInt?) {
+        connectionWatches += session
+    }
 
     // ----- public servers -----
 

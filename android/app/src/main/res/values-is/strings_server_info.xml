@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- Written by scripts/translations.py from Mumcord e7749000c062 (ui/src/locales/is) and i18n/mobile/is.json. Do not edit by hand. -->
+<resources>
+    <string name="server_menu">Server menu</string>
+    <string name="server_info_title">Upplýsingar um netþjón</string>
+    <string name="server_info_section_server">Netþjónn</string>
+    <string name="server_info_section_certificate">Skilríki</string>
+    <string name="server_info_name">Nafn</string>
+    <string name="server_info_address">Vistfang</string>
+    <string name="server_info_version">Útgáfa</string>
+    <string name="server_info_os">Stýrikerfi</string>
+    <string name="server_info_none">—</string>
+    <string name="server_info_tls_status">Staða</string>
+    <string name="server_info_trusted_unchanged">Treyst, óbreytt</string>
+    <string name="server_info_not_trusted">Ekki treyst</string>
+    <string name="server_info_tls_issuer">Útgefandi TLS-skilríkis</string>
+    <string name="server_info_tls_valid">Gilt</string>
+    <string name="server_info_valid_range">%1$s til %2$s</string>
+    <string name="server_info_sha256">SHA-256</string>
+    <string name="relay_mumbot">Mumbot</string>
+    <string name="relay_mumbot_version">Útgáfa Mumbot</string>
+    <string name="relay_relay">Mumpeer-endurvarpi</string>
+    <string name="relay_mumpeer_version">Útgáfa Mumpeer</string>
+    <string name="relay_no">Nei</string>
+    <string name="relay_yes_named">Já (%1$s)</string>
+    <string name="relay_available">Í boði</string>
+    <string name="relay_available_at">Í boði · %1$s</string>
+    <string name="relay_unavailable">Ekki í boði: %1$s</string>
+    <string name="relay_unavailable_plain">Ekki tiltækt</string>
+    <string name="relay_untrusted">Breytt, ekki treyst</string>
+    <string name="relay_reason_bot_left">Endurvarpsþjarkurinn fór af netþjóninum.</string>
+    <string name="relay_reason_relay_down">Ekki næst í endurvarpann núna (samkvæmt endurvarpsþjarkinum).</string>
+    <string name="relay_reason_conflict">Tveir endurvarpar eru auglýstir á þessum netþjóni; hvorugur er notaður.</string>
+    <string name="relay_allows">Endurvarpi leyfir</string>
+    <string name="relay_allows_images">Myndir</string>
+    <string name="relay_allows_files">Skrár</string>
+    <string name="relay_allows_screen">Skjádeiling</string>
+    <string name="relay_allows_cameras">Myndavélar</string>
+    <string name="connection_info_title">Tengingarupplýsingar</string>
+    <string name="connection_info_loading">Hleð…</string>
+    <string name="connection_info_none">Tengingarupplýsingar eru ekki tiltækar núna.</string>
+    <string name="connection_info_ping">Ping</string>
+    <string name="connection_info_ms">%1$d ms</string>
+    <string name="connection_info_loss">Pakkatap</string>
+    <string name="connection_info_late">Seinir pakkar</string>
+    <string name="connection_info_loss_recent_minutes">Pakkatap (síðustu %1$d mín.)</string>
+    <string name="connection_info_loss_recent_seconds">Pakkatap (síðustu %1$d s)</string>
+    <string name="connection_info_late_recent_minutes">Seinir pakkar (síðustu %1$d mín.)</string>
+    <string name="connection_info_late_recent_seconds">Seinir pakkar (síðustu %1$d s)</string>
+    <string name="connection_info_percent">%1$s %%</string>
+    <string name="connection_info_bandwidth">Bandvídd</string>
+    <string name="connection_info_kbps">%1$d kbit/s</string>
+    <string name="connection_info_transport">Raddflutningur</string>
+    <string name="connection_info_client">Biðlari</string>
+    <string name="connection_info_os">Stýrikerfi</string>
+</resources>

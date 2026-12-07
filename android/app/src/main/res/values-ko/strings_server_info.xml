@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- Written by scripts/translations.py from Mumcord e7749000c062 (ui/src/locales/ko) and i18n/mobile/ko.json. Do not edit by hand. -->
+<resources>
+    <string name="server_menu">Server menu</string>
+    <string name="server_info_title">서버 정보</string>
+    <string name="server_info_section_server">서버</string>
+    <string name="server_info_section_certificate">인증서</string>
+    <string name="server_info_name">이름</string>
+    <string name="server_info_address">주소</string>
+    <string name="server_info_version">버전</string>
+    <string name="server_info_os">운영 체제</string>
+    <string name="server_info_none">—</string>
+    <string name="server_info_tls_status">상태</string>
+    <string name="server_info_trusted_unchanged">신뢰함, 변경 없음</string>
+    <string name="server_info_not_trusted">신뢰하지 않음</string>
+    <string name="server_info_tls_issuer">TLS 인증서 발급자</string>
+    <string name="server_info_tls_valid">유효</string>
+    <string name="server_info_valid_range">%1$s ~ %2$s</string>
+    <string name="server_info_sha256">SHA-256</string>
+    <string name="relay_mumbot">Mumbot</string>
+    <string name="relay_mumbot_version">Mumbot 버전</string>
+    <string name="relay_relay">Mumpeer 릴레이</string>
+    <string name="relay_mumpeer_version">Mumpeer 버전</string>
+    <string name="relay_no">아니요</string>
+    <string name="relay_yes_named">예(%1$s)</string>
+    <string name="relay_available">사용 가능</string>
+    <string name="relay_available_at">사용 가능 · %1$s</string>
+    <string name="relay_unavailable">사용 불가: %1$s</string>
+    <string name="relay_unavailable_plain">사용할 수 없음</string>
+    <string name="relay_untrusted">변경됨, 신뢰하지 않음</string>
+    <string name="relay_reason_bot_left">릴레이 봇이 서버를 나갔습니다.</string>
+    <string name="relay_reason_relay_down">지금은 릴레이에 연결할 수 없습니다(릴레이 봇이 보고함).</string>
+    <string name="relay_reason_conflict">이 서버에 릴레이가 두 개 알려져 있어 아무것도 사용하지 않습니다.</string>
+    <string name="relay_allows">릴레이 허용 항목</string>
+    <string name="relay_allows_images">이미지</string>
+    <string name="relay_allows_files">파일</string>
+    <string name="relay_allows_screen">화면 공유</string>
+    <string name="relay_allows_cameras">카메라</string>
+    <string name="connection_info_title">연결 정보</string>
+    <string name="connection_info_loading">불러오는 중…</string>
+    <string name="connection_info_none">지금은 연결 정보를 사용할 수 없습니다.</string>
+    <string name="connection_info_ping">핑</string>
+    <string name="connection_info_ms">%1$dms</string>
+    <string name="connection_info_loss">패킷 손실</string>
+    <string name="connection_info_late">늦은 패킷</string>
+    <string name="connection_info_loss_recent_minutes">패킷 손실(최근 %1$d분)</string>
+    <string name="connection_info_loss_recent_seconds">패킷 손실(최근 %1$d초)</string>
+    <string name="connection_info_late_recent_minutes">늦은 패킷(최근 %1$d분)</string>
+    <string name="connection_info_late_recent_seconds">늦은 패킷(최근 %1$d초)</string>
+    <string name="connection_info_percent">%1$s %%</string>
+    <string name="connection_info_bandwidth">대역폭</string>
+    <string name="connection_info_kbps">%1$dkbit/s</string>
+    <string name="connection_info_transport">음성 전송 방식</string>
+    <string name="connection_info_client">클라이언트</string>
+    <string name="connection_info_os">운영 체제</string>
+</resources>

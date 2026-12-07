@@ -59,8 +59,8 @@ const val BOT_ROW_TEST_TAG = "bot-row"
 private val INDENT = 28.dp
 
 /**
- * The Channels tab: server header, optional search field, the channel tree with the tiles of
- * the streams in the user's channel, and the hints.
+ * The Channels tab: server header with the server menu (decision D-19), optional search field,
+ * the channel tree with the tiles of the streams in the user's channel, and the hints.
  */
 @Composable
 fun ChannelsScreen(
@@ -87,6 +87,12 @@ fun ChannelsScreen(
                 MumcordIconButton(MumcordIcons.X, stringResource(R.string.channels_search_close), actions::closeSearch)
             } else {
                 MumcordIconButton(MumcordIcons.Search, stringResource(R.string.channels_search), actions::openSearch)
+                MumcordIconButton(
+                    MumcordIcons.MoreVertical,
+                    stringResource(R.string.server_menu),
+                    actions::openServerMenu,
+                    Modifier.testTag(SERVER_MENU_TEST_TAG),
+                )
             }
         }
         if (state.searching) SearchField(state.query, actions::changeQuery)

@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- Written by scripts/translations.py from Mumcord e7749000c062 (ui/src/locales/ja) and i18n/mobile/ja.json. Do not edit by hand. -->
+<resources>
+    <string name="server_menu">Server menu</string>
+    <string name="server_info_title">サーバー情報</string>
+    <string name="server_info_section_server">サーバー</string>
+    <string name="server_info_section_certificate">証明書</string>
+    <string name="server_info_name">名前</string>
+    <string name="server_info_address">アドレス</string>
+    <string name="server_info_version">バージョン</string>
+    <string name="server_info_os">OS</string>
+    <string name="server_info_none">—</string>
+    <string name="server_info_tls_status">状態</string>
+    <string name="server_info_trusted_unchanged">信頼済み、変更なし</string>
+    <string name="server_info_not_trusted">未信頼</string>
+    <string name="server_info_tls_issuer">TLS証明書の発行者</string>
+    <string name="server_info_tls_valid">有効</string>
+    <string name="server_info_valid_range">%1$s～%2$s</string>
+    <string name="server_info_sha256">SHA-256</string>
+    <string name="relay_mumbot">Mumbot</string>
+    <string name="relay_mumbot_version">Mumbotのバージョン</string>
+    <string name="relay_relay">Mumpeerリレー</string>
+    <string name="relay_mumpeer_version">Mumpeerのバージョン</string>
+    <string name="relay_no">いいえ</string>
+    <string name="relay_yes_named">はい（%1$s）</string>
+    <string name="relay_available">利用可能</string>
+    <string name="relay_available_at">利用可能 · %1$s</string>
+    <string name="relay_unavailable">利用不可：%1$s</string>
+    <string name="relay_unavailable_plain">利用不可</string>
+    <string name="relay_untrusted">変更済み、未信頼</string>
+    <string name="relay_reason_bot_left">リレーボットがサーバーから退出しました。</string>
+    <string name="relay_reason_relay_down">現在リレーに接続できません（リレーボットからの報告）。</string>
+    <string name="relay_reason_conflict">このサーバーでは2つのリレーが告知されているため、どちらも使用しません。</string>
+    <string name="relay_allows">リレーが許可するもの</string>
+    <string name="relay_allows_images">画像</string>
+    <string name="relay_allows_files">ファイル</string>
+    <string name="relay_allows_screen">画面共有</string>
+    <string name="relay_allows_cameras">カメラ</string>
+    <string name="connection_info_title">接続情報</string>
+    <string name="connection_info_loading">読み込み中…</string>
+    <string name="connection_info_none">現在、接続情報を利用できません。</string>
+    <string name="connection_info_ping">Ping</string>
+    <string name="connection_info_ms">%1$d ms</string>
+    <string name="connection_info_loss">パケットロス</string>
+    <string name="connection_info_late">遅延パケット</string>
+    <string name="connection_info_loss_recent_minutes">パケットロス（過去%1$d分）</string>
+    <string name="connection_info_loss_recent_seconds">パケットロス（過去%1$d秒）</string>
+    <string name="connection_info_late_recent_minutes">遅延パケット（過去%1$d分）</string>
+    <string name="connection_info_late_recent_seconds">遅延パケット（過去%1$d秒）</string>
+    <string name="connection_info_percent">%1$s %%</string>
+    <string name="connection_info_bandwidth">帯域幅</string>
+    <string name="connection_info_kbps">%1$d kbit/s</string>
+    <string name="connection_info_transport">ボイスのトランスポート</string>
+    <string name="connection_info_client">クライアント</string>
+    <string name="connection_info_os">OS</string>
+</resources>
