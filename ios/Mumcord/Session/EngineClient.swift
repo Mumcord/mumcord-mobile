@@ -32,6 +32,11 @@ protocol EngineClient: AnyObject, Sendable {
     /// What the ban sheet needs about a person; asks the server (up to a few seconds).
     func banTarget(session: UInt32) async throws -> BanTarget
     func banPerson(session: UInt32, ban: BanInput) async throws -> BanResult
+    /// The server info of the connected server (FR-5.134); nil until the server is synced.
+    func serverInfo() async throws -> ServerInfo?
+    /// Names the person whose connection info is shown, nil when none is any more. Their
+    /// figures arrive as `personConnectionChanged`.
+    func watchPersonConnection(session: UInt32?) async throws
     func talkMode() async throws -> TalkMode
     func setTalkMode(mode: TalkMode) async throws
     func audioEndpoints() -> AudioEndpoints

@@ -139,6 +139,8 @@ final class FakeEngine: EngineClient, @unchecked Sendable {
     private var nextServerId: Int64
     /// The user's profile and the themes, kept apart (`FakeEngine+ProfileThemes.swift`).
     let profileThemes = FakeProfileThemes()
+    /// The server info and the connection figures (FR-5.134).
+    let serverInfoPart = FakeServerInfo()
 
     init(
         listener: EngineListener,

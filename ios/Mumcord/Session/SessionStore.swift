@@ -717,6 +717,19 @@ final class SessionStore: @unchecked Sendable {
         await moderate("ban person") { try await $0.banPerson(session: session, ban: ban) }
     }
 
+    // MARK: Server info and connection info (FR-5.134)
+
+    /// The server info of the connected server; nil until the server is synced.
+    func serverInfo() async -> Outcome<ServerInfo?> {
+        await call("read server info") { try await $0.serverInfo() }
+    }
+
+    /// Names the person whose connection info is shown, nil when none is any more. Their
+    /// figures arrive in `SessionState.personConnections`.
+    func watchPersonConnection(_ session: UInt32?) async {
+        _ = await call("watch person connection") { try await $0.watchPersonConnection(session: session) }
+    }
+
     /// Runs a moderation command. Its sheet shows a refusal in the server's own words, which
     /// are kept out of the log like every other detail.
     private func moderate<Value>(

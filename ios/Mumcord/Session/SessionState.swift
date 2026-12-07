@@ -48,6 +48,11 @@ struct SessionState: Equatable {
     /// How often the user's own comment or avatar may have changed on the shown server; the
     /// profile is read again each time it grows.
     var ownProfileChanges = 0
+    /// How often what the server info shows may have changed; an open server info is read again
+    /// each time it grows (FR-5.134).
+    var serverInfoChanges = 0
+    /// The connection figures the server last sent per person, by session (FR-5.134).
+    var personConnections: [UInt32: PersonConnection] = [:]
 
     /// True once the server's channels are known and the connection is still alive.
     var showsServer: Bool {

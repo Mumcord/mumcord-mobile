@@ -256,6 +256,14 @@ struct ConnectedLocal: Equatable {
     var outputOpen = false
     /// The moderation step that replaced the person sheet: move, kick or ban.
     var moderation: ModerationLocal?
+    /// The server menu at the top of the Channels tab is open (decision D-19).
+    var serverMenuOpen = false
+    /// The server info is open (FR-5.134).
+    var serverInfoOpen = false
+    /// The server info as last read; nil until it was read.
+    var serverInfo: ServerInfo?
+    /// The connection info replaced the person sheet it was opened from (FR-5.134).
+    var connectionInfoOpen = false
 }
 
 /// The sheet over the connected screens. At most one at a time.
@@ -274,6 +282,12 @@ enum ConnectedSheet: Equatable {
     case moderation(ModerationSheet)
     /// `expanded` as in `ChannelItem`; `canJoin` is false for the own channel.
     case channelMenu(id: UInt32, name: String, expanded: Bool?, canJoin: Bool)
+    /// The server menu at the top of the Channels tab (decision D-19).
+    case serverMenu(serverName: String)
+    /// The server info; `sections` is nil while it is being read.
+    case serverInfo(sections: ServerInfoSections?)
+    /// A person's connection info; `rows` is nil until the server answered. `name` is untrusted.
+    case connectionInfo(name: String, rows: [ConnectionRow]?)
 }
 
 extension ConnectedSheet {
@@ -364,6 +378,8 @@ func connectedUiState(
     } else if let person = local.personSession.flatMap({ server.people[$0] }) {
         if let moderation = local.moderation, moderation.session == person.session {
             sheet = .moderation(moderationSheet(server: server, person: person, local: moderation))
+        } else if local.connectionInfoOpen {
+            sheet = .connectionInfo(name: person.name, rows: session.personConnections[person.session].map(connectionRows))
         } else {
             sheet = .person(PersonSheetState(
                 session: person.session,
@@ -388,6 +404,10 @@ func connectedUiState(
             expanded: expanded,
             canJoin: menuChannel.id != server.selfChannelId
         )
+    } else if local.serverInfoOpen {
+        sheet = .serverInfo(sections: local.serverInfo.map { serverInfoSections(serverName: serverName, info: $0) })
+    } else if local.serverMenuOpen {
+        sheet = .serverMenu(serverName: serverName)
     } else {
         sheet = nil
     }

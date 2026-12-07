@@ -235,6 +235,9 @@ struct AppDebugLaunch {
             if options.contains("level") {
                 engine.levelOnConnect = 60
             }
+            if options.contains("no-relay") {
+                engine.serverInfoPart.answer = mockupServerInfo(relay: noRelay)
+            }
             if options.contains("chat") {
                 var messages = options.contains("chat-changes") ? ChatMockup.changes() : ChatMockup.messages()
                 if options.contains("chat-misleading") {

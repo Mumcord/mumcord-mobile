@@ -213,6 +213,7 @@ final class AppModel {
         let serversChanged = state.servers != session.servers
         let previousPhase = session.phase
         let whisperEnded = state.whispersEnded != session.whispersEnded
+        let serverInfoChanged = state.serverInfoChanges != session.serverInfoChanges
         session = state
         if serversChanged { ping(state.servers) }
         if !state.showsServer {
@@ -235,6 +236,7 @@ final class AppModel {
             connectedLocal.whisperHeld = false
             connectedLocal.whisperTarget = nil
         }
+        if serverInfoChanged && connectedLocal.serverInfoOpen { loadServerInfo() }
         if state.phase != previousPhase { askSystemAboutLocalNetwork(state) }
         syncChat()
     }
@@ -314,6 +316,8 @@ final class AppModel {
         connectedLocal.voiceOpen = false
         closePerson()
         connectedLocal.menuChannelId = nil
+        connectedLocal.serverMenuOpen = false
+        connectedLocal.serverInfoOpen = false
         more.closeSheet()
         connectedLocal.tab = tab
         syncChat()

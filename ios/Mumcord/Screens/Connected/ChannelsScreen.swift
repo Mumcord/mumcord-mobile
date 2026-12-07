@@ -5,9 +5,10 @@ import SwiftUI
 /// One step of nesting: the indent of a channel's people and sub-channels (`.channel-body`).
 private let indent: CGFloat = 28
 
-/// The Channels tab: server header, optional search field, the channel tree with the tiles of
-/// the streams in the user's channel, and the hints. `hiddenStream` is the stream shown in the
-/// right column of two columns, which has no tile as well.
+/// The Channels tab: server header with the server menu (decision D-19), optional search field,
+/// the channel tree with the tiles of the streams in the user's channel, and the hints.
+/// `hiddenStream` is the stream shown in the right column of two columns, which has no tile as
+/// well.
 struct ChannelsScreen: View {
     let state: ConnectedUiState
     let actions: ConnectedActions
@@ -29,6 +30,8 @@ struct ChannelsScreen: View {
                         MumcordIconButton(icon: MumcordIcons.x, label: Strings.channelsSearchClose, action: actions.closeSearch)
                     } else {
                         MumcordIconButton(icon: MumcordIcons.search, label: Strings.channelsSearch, action: actions.openSearch)
+                        MumcordIconButton(icon: MumcordIcons.moreVertical, label: Strings.serverMenu, action: actions.openServerMenu)
+                            .accessibilityIdentifier("server-menu")
                     }
                 }
             )

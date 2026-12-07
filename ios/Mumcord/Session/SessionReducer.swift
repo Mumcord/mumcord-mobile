@@ -22,6 +22,7 @@ extension SessionState {
                 next.streams = []
                 next.directConnectionsQuestion = false
                 next.ownCamera = cameraOff
+                next.personConnections = [:]
             case .connecting:
                 next.phase = .connecting
             case .connected:
@@ -40,6 +41,8 @@ extension SessionState {
         // A sync starts the activity log again, as the bridge does; its "connected" entry follows.
         case .serverSynced(let server):
             next.activity = []
+            // Session ids of a new sync can mean other people, so their figures go.
+            next.personConnections = [:]
             next.server = ServerModel(
                 selfSession: server.selfSession,
                 channels: Dictionary(server.channels.map { ($0.id, $0) }, uniquingKeysWith: { _, last in last }),
@@ -64,6 +67,7 @@ extension SessionState {
                 next.server = server.with(people: all)
             }
         case .personRemoved(let session):
+            next.personConnections[session] = nil
             if let server {
                 var all = server.people
                 all[session] = nil
@@ -111,6 +115,10 @@ extension SessionState {
             next.directConnectionsQuestion = true
         case .ownCameraChanged(let camera):
             next.ownCamera = camera
+        case .serverInfoChanged:
+            next.serverInfoChanges += 1
+        case .personConnectionChanged(let info):
+            next.personConnections[info.session] = info
         }
         return next
     }

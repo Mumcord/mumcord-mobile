@@ -9,6 +9,11 @@ struct ConnectedActions {
     let toggleBots: () -> Void
     let join: (UInt32) -> Void
     let openChannelMenu: (UInt32) -> Void
+    /// The server menu at the top of the Channels tab and its server info (FR-5.134).
+    let openServerMenu: () -> Void
+    let openServerInfo: () -> Void
+    /// The connection info of the person whose sheet is open (FR-5.134).
+    let openConnectionInfo: () -> Void
     let openSearch: () -> Void
     let closeSearch: () -> Void
     let changeQuery: (String) -> Void
@@ -70,6 +75,9 @@ extension ConnectedActions {
             toggleBots: model.toggleBots,
             join: model.join,
             openChannelMenu: model.openChannelMenu,
+            openServerMenu: model.openServerMenu,
+            openServerInfo: model.openServerInfo,
+            openConnectionInfo: model.openConnectionInfo,
             openSearch: model.openSearch,
             closeSearch: model.closeSearch,
             changeQuery: model.changeQuery,

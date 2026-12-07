@@ -856,6 +856,61 @@ enum Strings {
     static var settingsUpdateCheck: String { text("settings_update_check") }
     static var settingsUpdateCheckSub: String { text("settings_update_check_sub") }
 
+    // MARK: Server info and connection info (FR-5.134)
+
+    static var serverMenu: String { text("server_menu") }
+    static var serverInfoTitle: String { text("server_info_title") }
+    static var serverInfoSectionServer: String { text("server_info_section_server") }
+    static var serverInfoSectionCertificate: String { text("server_info_section_certificate") }
+    static var serverInfoName: String { text("server_info_name") }
+    static var serverInfoAddress: String { text("server_info_address") }
+    static var serverInfoVersion: String { text("server_info_version") }
+    static var serverInfoOs: String { text("server_info_os") }
+    static var serverInfoNone: String { text("server_info_none") }
+    static var serverInfoTlsStatus: String { text("server_info_tls_status") }
+    static var serverInfoTrustedUnchanged: String { text("server_info_trusted_unchanged") }
+    static var serverInfoNotTrusted: String { text("server_info_not_trusted") }
+    static var serverInfoTlsIssuer: String { text("server_info_tls_issuer") }
+    static var serverInfoTlsValid: String { text("server_info_tls_valid") }
+    static func serverInfoValidRange(_ p1: String, _ p2: String) -> String { format("server_info_valid_range", p1, p2) }
+    static var serverInfoSha256: String { text("server_info_sha256") }
+    static var relayMumbot: String { text("relay_mumbot") }
+    static var relayMumbotVersion: String { text("relay_mumbot_version") }
+    static var relayRelay: String { text("relay_relay") }
+    static var relayMumpeerVersion: String { text("relay_mumpeer_version") }
+    static var relayNo: String { text("relay_no") }
+    static func relayYesNamed(_ p1: String) -> String { format("relay_yes_named", p1) }
+    static var relayAvailable: String { text("relay_available") }
+    static func relayAvailableAt(_ p1: String) -> String { format("relay_available_at", p1) }
+    static func relayUnavailable(_ p1: String) -> String { format("relay_unavailable", p1) }
+    static var relayUnavailablePlain: String { text("relay_unavailable_plain") }
+    static var relayUntrusted: String { text("relay_untrusted") }
+    static var relayReasonBotLeft: String { text("relay_reason_bot_left") }
+    static var relayReasonRelayDown: String { text("relay_reason_relay_down") }
+    static var relayReasonConflict: String { text("relay_reason_conflict") }
+    static var relayAllows: String { text("relay_allows") }
+    static var relayAllowsImages: String { text("relay_allows_images") }
+    static var relayAllowsFiles: String { text("relay_allows_files") }
+    static var relayAllowsScreen: String { text("relay_allows_screen") }
+    static var relayAllowsCameras: String { text("relay_allows_cameras") }
+    static var connectionInfoTitle: String { text("connection_info_title") }
+    static var connectionInfoLoading: String { text("connection_info_loading") }
+    static var connectionInfoNone: String { text("connection_info_none") }
+    static var connectionInfoPing: String { text("connection_info_ping") }
+    static func connectionInfoMs(_ p1: Int) -> String { format("connection_info_ms", p1) }
+    static var connectionInfoLoss: String { text("connection_info_loss") }
+    static var connectionInfoLate: String { text("connection_info_late") }
+    static func connectionInfoLossRecentMinutes(_ p1: Int) -> String { format("connection_info_loss_recent_minutes", p1) }
+    static func connectionInfoLossRecentSeconds(_ p1: Int) -> String { format("connection_info_loss_recent_seconds", p1) }
+    static func connectionInfoLateRecentMinutes(_ p1: Int) -> String { format("connection_info_late_recent_minutes", p1) }
+    static func connectionInfoLateRecentSeconds(_ p1: Int) -> String { format("connection_info_late_recent_seconds", p1) }
+    static func connectionInfoPercent(_ p1: String) -> String { format("connection_info_percent", p1) }
+    static var connectionInfoBandwidth: String { text("connection_info_bandwidth") }
+    static func connectionInfoKbps(_ p1: Int) -> String { format("connection_info_kbps", p1) }
+    static var connectionInfoTransport: String { text("connection_info_transport") }
+    static var connectionInfoClient: String { text("connection_info_client") }
+    static var connectionInfoOs: String { text("connection_info_os") }
+
     private static func text(_ key: String) -> String {
         NSLocalizedString(key, comment: "")
     }
