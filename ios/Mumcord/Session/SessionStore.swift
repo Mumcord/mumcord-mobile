@@ -685,6 +685,12 @@ final class SessionStore: @unchecked Sendable {
         engineNow()?.cameraCaptureFailed(failure: failure)
     }
 
+    /// The camera was released because the app left the screen, or runs again: viewers see
+    /// "paused". Never waits.
+    func setCameraPaused(_ paused: Bool) {
+        engineNow()?.setCameraPaused(paused: paused)
+    }
+
     // MARK: Moderation (FR-5.90 … FR-5.93)
 
     // The commands that change a person give true when the server confirmed the change and

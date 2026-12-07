@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- iOS: while you share your camera and the app is in the background (or another sheet covers the camera), desktop viewers see that your camera is paused instead of a frozen picture, as on Android
+
 ## [0.1.0] - 2026-12-07
 
 ### Added

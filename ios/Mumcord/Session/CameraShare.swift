@@ -8,10 +8,10 @@ import Observation
 /// open (from the preview until sharing ends) and says so through `CameraCapture`; this runs the
 /// camera only while the engine wants it, the app's own state shows it on, the app is on screen
 /// and the user sees the camera (its preview or the "Camera on" bar). So it pauses in the
-/// background and behind another sheet and resumes on return while sharing goes on (voice is
-/// unaffected), and it closes by itself whenever the app's state says the camera is off, also
-/// when the engine never stops it. Nothing of the camera exists before the user opened the
-/// preview.
+/// background and behind another sheet (viewers are told) and resumes on return while sharing
+/// goes on (voice is unaffected), and it closes by itself whenever the app's state says the
+/// camera is off, also when the engine never stops it. Nothing of the camera exists before the
+/// user opened the preview.
 @MainActor
 @Observable
 final class CameraShare {
@@ -34,6 +34,8 @@ final class CameraShare {
     @ObservationIgnored private var closing = false
     /// The camera `source` was last started with; nil while it is stopped.
     @ObservationIgnored private var running: CameraFacing?
+    /// What viewers were last told (FR-5.75); nil while the camera is closed.
+    @ObservationIgnored private var toldPaused: Bool?
     @ObservationIgnored private lazy var capture = EngineCapture(owner: self)
 
     /// - Parameter newSource: makes the camera when the engine opens it, with the callback for a
@@ -121,6 +123,7 @@ final class CameraShare {
                 running = facing
                 camera.start(facing)
             }
+            tellPaused(false)
             return
         }
         // Paused while the user cannot see the camera (sharing stays on), or closed.
@@ -128,7 +131,19 @@ final class CameraShare {
             running = nil
             source?.stop()
         }
-        if !wanted { source = nil }
+        if wanted {
+            // Viewers see "paused" instead of the last picture.
+            tellPaused(true)
+        } else {
+            source = nil
+            toldPaused = nil
+        }
+    }
+
+    private func tellPaused(_ paused: Bool) {
+        guard toldPaused != paused else { return }
+        toldPaused = paused
+        store.setCameraPaused(paused)
     }
 
     private func trouble(_ trouble: CameraTrouble) {

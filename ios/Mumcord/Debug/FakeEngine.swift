@@ -1420,6 +1420,7 @@ final class FakeEngine: EngineClient, @unchecked Sendable {
     private var _cameraViewers: UInt32 = 0
     private var _captureFailures: [CaptureFailure] = []
     private var _ownCameraState = OwnCameraState.off
+    private var _cameraPaused = false
 
     /// The camera the app gave the engine; nil before it gave one.
     var appCamera: CameraCapture? { locked { _appCamera } }
@@ -1440,13 +1441,16 @@ final class FakeEngine: EngineClient, @unchecked Sendable {
     var captureFailures: [CaptureFailure] { locked { _captureFailures } }
     /// The own camera's state as last reported.
     var ownCameraState: OwnCameraState { locked { _ownCameraState } }
+    /// Whether viewers were last told that the camera is paused.
+    var cameraPaused: Bool { locked { _cameraPaused } }
 
     private func emitCamera(_ state: OwnCameraState, _ problem: CameraProblem? = nil) {
-        let viewers: UInt32 = locked {
+        let (viewers, paused): (UInt32, Bool) = locked {
             _ownCameraState = state
-            return state == .sharing ? _cameraViewers : 0
+            if state == .off { _cameraPaused = false }
+            return (state == .sharing ? _cameraViewers : 0, _cameraPaused)
         }
-        emit(.ownCameraChanged(camera: OwnCamera(state: state, problem: problem, viewers: viewers, paused: false)))
+        emit(.ownCameraChanged(camera: OwnCamera(state: state, problem: problem, viewers: viewers, paused: paused)))
     }
 
     func setCameraCapture(capture: CameraCapture?) {
@@ -1478,6 +1482,15 @@ final class FakeEngine: EngineClient, @unchecked Sendable {
     func stopCamera() async throws {
         appCamera?.stop()
         emitCamera(.off)
+    }
+
+    func setCameraPaused(paused: Bool) {
+        let state: OwnCameraState? = locked {
+            guard _ownCameraState != .off, _cameraPaused != paused else { return nil }
+            _cameraPaused = paused
+            return _ownCameraState
+        }
+        if let state { emitCamera(state) }
     }
 
     func cameraCaptureFailed(failure: CaptureFailure) {

@@ -138,6 +138,9 @@ protocol EngineClient: AnyObject, Sendable {
     func stopCamera() async throws
     /// The app's camera stopped by itself; sharing ends with the reason.
     func cameraCaptureFailed(failure: CaptureFailure)
+    /// The app released the camera because the user cannot see it, or runs it again (FR-5.75):
+    /// viewers see "paused" instead of a frozen picture.
+    func setCameraPaused(paused: Bool)
 
     /// Sends one saved crash report with the user's comment (FR-5.103), exactly as
     /// `crashUploadPreview` shows it. Only after the user confirmed it in the upload sheet.

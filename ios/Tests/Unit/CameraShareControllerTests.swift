@@ -72,13 +72,17 @@ final class CameraShareControllerTests: XCTestCase {
         controller.start()
         await assertEventually { controller.uiState.sharing != nil }
 
+        XCTAssertFalse(engine.cameraPaused)
+
         camera.setOnScreen(false)
         XCTAssertNil(source.running, "FR-5.75: the camera is released in the background")
         XCTAssertEqual(engine.ownCameraState, .sharing, "sharing goes on")
+        XCTAssertTrue(engine.cameraPaused, "viewers see the camera paused")
         XCTAssertNotNil(controller.uiState.sharing)
 
         camera.setOnScreen(true)
         XCTAssertEqual(source.running, .back, "the same camera again")
+        XCTAssertFalse(engine.cameraPaused, "viewers see pictures again")
         XCTAssertEqual(sources.count, 1)
     }
 
@@ -91,8 +95,10 @@ final class CameraShareControllerTests: XCTestCase {
 
         camera.setVisible(true)
         XCTAssertEqual(source.running, .front)
+        XCTAssertFalse(engine.cameraPaused)
         camera.setVisible(false)
         XCTAssertNil(source.running, "nothing runs behind another sheet")
+        XCTAssertTrue(engine.cameraPaused, "a released camera is paused for viewers")
         XCTAssertNotNil(controller.uiState.sheet, "the preview waits behind it")
         camera.setOnScreen(false)
         camera.setOnScreen(true)

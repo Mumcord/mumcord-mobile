@@ -505,8 +505,9 @@ end-to-end half against the local test server (plan step 11).
   camera indicator going off after Stop and in the background, a phone call, another app or
   Split View taking the camera and the picture coming back); an
   end-to-end scenario with `e2e/stream-peer --viewer` against the local test server. As on
-  Android, viewers see the last picture instead of "paused" while the phone is in the background:
-  the engine has no paused signal for cameras (see AC-5.24 in [acceptance.md](acceptance.md)).
+  Android, the app tells the engine when it releases the camera (`setCameraPaused`), so desktop
+  viewers see "paused" instead of the last picture (FR-5.75); that the desktop shows it is only
+  seen with a real iPhone.
 - Streams, still open on iOS: the system's picture-in-picture window when leaving the app while
   watching (FR-5.76; needs `AVPictureInPictureController` with sample buffers, so the pictures
   would be copied into pixel buffers, and the decoding would go on in the background); real
