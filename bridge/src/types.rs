@@ -486,6 +486,10 @@ pub struct Person {
     /// Set when the person's Mumcord hello says it is a bot (desktop issue #458).
     #[uniffi(default = None)]
     pub bot: Option<PersonBot>,
+    /// The person's client sent the Mumcord hello, the user's own included: they get the
+    /// Mumcord badge (FR-1.61, FR-5.138).
+    #[uniffi(default = false)]
+    pub uses_mumcord: bool,
 }
 
 /// What a bot says about itself in its hello. Shown like the desktop app shows it: a bot that

@@ -157,6 +157,7 @@
     <string name="bots_title">Botit tällä palvelimella (%1$d)</string>
     <string name="bots_in_channel">kanavalla %1$s</string>
     <string name="bot_badge">Botti</string>
+    <string name="mumcord_badge">Käyttää Mumcordia</string>
     <string name="bot_module_peer">Välityspalvelin</string>
     <string name="bot_module_music">Soittaa musiikkia</string>
     <string name="bot_module_history">Keskusteluhistoria</string>

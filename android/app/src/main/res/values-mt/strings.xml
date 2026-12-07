@@ -169,6 +169,7 @@
     <string name="bots_title">Bots fuq dan is-server (%1$d)</string>
     <string name="bots_in_channel">f\'%1$s</string>
     <string name="bot_badge">Bot</string>
+    <string name="mumcord_badge">Juża Mumcord</string>
     <string name="bot_module_peer">Relay</string>
     <string name="bot_module_music">Idoqq il-mużika</string>
     <string name="bot_module_history">Storja taċ-chat</string>

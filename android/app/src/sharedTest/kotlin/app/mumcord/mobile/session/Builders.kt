@@ -57,6 +57,7 @@ fun person(
     blocked: Boolean = false,
     supportsChatRequests: Boolean = false,
     bot: PersonBot? = null,
+    usesMumcord: Boolean = false,
 ) = Person(
     session = session,
     channelId = channelId,
@@ -75,6 +76,7 @@ fun person(
     blocked = blocked,
     supportsChatRequests = supportsChatRequests,
     bot = bot,
+    usesMumcord = usesMumcord,
 )
 
 fun serverState(

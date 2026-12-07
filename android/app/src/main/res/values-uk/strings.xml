@@ -165,6 +165,7 @@
     <string name="bots_title">Боти на цьому сервері (%1$d)</string>
     <string name="bots_in_channel">у %1$s</string>
     <string name="bot_badge">Бот</string>
+    <string name="mumcord_badge">Використовує Mumcord</string>
     <string name="bot_module_peer">Ретранслятор</string>
     <string name="bot_module_music">Відтворює музику</string>
     <string name="bot_module_history">Історія чату</string>

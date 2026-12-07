@@ -161,6 +161,7 @@
     <string name="bots_title">Boti šajā serverī (%1$d)</string>
     <string name="bots_in_channel">kanālā %1$s</string>
     <string name="bot_badge">Bots</string>
+    <string name="mumcord_badge">Izmanto Mumcord</string>
     <string name="bot_module_peer">Relejs</string>
     <string name="bot_module_music">Atskaņo mūziku</string>
     <string name="bot_module_history">Tērzēšanas vēsture</string>

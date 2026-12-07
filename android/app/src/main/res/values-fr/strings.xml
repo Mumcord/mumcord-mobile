@@ -161,6 +161,7 @@
     <string name="bots_title">Bots sur ce serveur (%1$d)</string>
     <string name="bots_in_channel">dans %1$s</string>
     <string name="bot_badge">Bot</string>
+    <string name="mumcord_badge">Utilise Mumcord</string>
     <string name="bot_module_peer">Relais</string>
     <string name="bot_module_music">Joue de la musique</string>
     <string name="bot_module_history">Historique du chat</string>

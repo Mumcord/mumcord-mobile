@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">
+  <!-- SPDX-License-Identifier: AGPL-3.0-only -->
+  <!-- The Mumcord badge (FR-1.61, FR-5.138): the app icon in miniature as the desktop draws it
+       (ui/src/features/channels/MumcordBadge.tsx). -->
+  <rect width="24" height="24" rx="6" fill="#2f027f"/>
+  <path d="M5.5 19.5 7.2 13.2 12 17 16.8 13.2 18.5 19.5" fill="none" stroke="#e1d0fd" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="7.6" cy="9.3" r="2.4" fill="#e1d0fd"/>
+  <circle cx="16.4" cy="9.3" r="2.4" fill="#e1d0fd"/>
+  <path d="M5 8.2C5 5.2 10.2 5.2 10.2 8.2ZM5.4 8.2 2.6 9.4" fill="#9a62fe" stroke="#9a62fe" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M13.8 8.2C13.8 5 19 5 19 8.2Z" fill="#fdb558"/>
+  <circle cx="16.4" cy="5.4" r="1.2" fill="#fb777c"/>
+</svg>

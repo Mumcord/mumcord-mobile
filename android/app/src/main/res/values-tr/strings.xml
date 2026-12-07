@@ -157,6 +157,7 @@
     <string name="bots_title">Bu sunucudaki botlar (%1$d)</string>
     <string name="bots_in_channel">Kanal: %1$s</string>
     <string name="bot_badge">Bot</string>
+    <string name="mumcord_badge">Mumcord kullanıyor</string>
     <string name="bot_module_peer">Aktarıcı</string>
     <string name="bot_module_music">Müzik çalar</string>
     <string name="bot_module_history">Sohbet geçmişi</string>

@@ -161,6 +161,7 @@
     <string name="bots_title">Botovi na ovom serveru (%1$d)</string>
     <string name="bots_in_channel">u kanalu %1$s</string>
     <string name="bot_badge">Bot</string>
+    <string name="mumcord_badge">Koristi Mumcord</string>
     <string name="bot_module_peer">Relej</string>
     <string name="bot_module_music">Pušta muziku</string>
     <string name="bot_module_history">Historija chata</string>

@@ -169,6 +169,7 @@
     <string name="bots_title">Botanna ar an bhfreastalaí seo (%1$d)</string>
     <string name="bots_in_channel">i %1$s</string>
     <string name="bot_badge">Bot</string>
+    <string name="mumcord_badge">Úsáideann Mumcord</string>
     <string name="bot_module_peer">Athsheachadán</string>
     <string name="bot_module_music">Seinneann sé ceol</string>
     <string name="bot_module_history">Stair an chomhrá</string>

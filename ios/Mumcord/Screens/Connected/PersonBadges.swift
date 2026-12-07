@@ -7,6 +7,7 @@ extension PersonBadge {
     var nameBadge: MumcordNameBadge? {
         switch self {
         case .none: nil
+        case .mumcord: .mumcord(label: Strings.mumcordBadge)
         case .bot: .bot(label: Strings.botBadge)
         }
     }

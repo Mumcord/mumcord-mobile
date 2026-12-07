@@ -2,20 +2,24 @@
 
 package app.mumcord.mobile.design.components
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import app.mumcord.mobile.design.R
 import app.mumcord.mobile.design.icons.MumcordIcons
 import app.mumcord.mobile.design.theme.MumcordTheme
 
@@ -49,4 +53,20 @@ fun MumcordBotBadge(label: String, modifier: Modifier = Modifier) {
             color = colors.text,
         )
     }
+}
+
+/**
+ * The Mumcord badge next to the name of someone who uses Mumcord (`.mumcord-badge`, FR-1.61,
+ * FR-5.138): the app icon in miniature on its violet tile, the same on dark and light. A phone
+ * has no tooltip, so TalkBack reads [label] ("Uses Mumcord") with the name.
+ */
+@Composable
+fun MumcordUsesMumcordBadge(label: String, modifier: Modifier = Modifier) {
+    Image(
+        painter = painterResource(R.drawable.mumcord_badge),
+        contentDescription = null,
+        modifier = modifier
+            .size(13.dp)
+            .clearAndSetSemantics { contentDescription = label },
+    )
 }

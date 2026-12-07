@@ -153,7 +153,8 @@ private struct VoiceTiles: View {
                                     colorSlot: avatarSlot(tile.name),
                                     talking: tile.talking,
                                     talkingLabel: Strings.personTalking,
-                                    mutedLabel: tile.muted ? Strings.personMuted : nil
+                                    mutedLabel: tile.muted ? Strings.personMuted : nil,
+                                    badge: tile.badge.nameBadge
                                 )
                                 .frame(width: tileWidth)
                                 .accessibilityIdentifier("voice-tile")

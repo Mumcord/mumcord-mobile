@@ -157,6 +157,7 @@
     <string name="bots_title">Þjarkar á þessum netþjóni (%1$d)</string>
     <string name="bots_in_channel">í %1$s</string>
     <string name="bot_badge">Þjarkur</string>
+    <string name="mumcord_badge">Notar Mumcord</string>
     <string name="bot_module_peer">Endurvarpi</string>
     <string name="bot_module_music">Spilar tónlist</string>
     <string name="bot_module_history">Spjallferill</string>

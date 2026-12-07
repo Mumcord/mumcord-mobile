@@ -96,6 +96,7 @@ pub(crate) fn person(user: &UserView, flags: PersonFlags) -> Person {
                 .any(|feature| feature == mumcord_engine::pm_rules::FEATURE)
         }),
         bot: user.mumcord_bot.as_ref().map(person_bot),
+        uses_mumcord: user.mumcord_features.is_some(),
     }
 }
 

@@ -153,6 +153,7 @@
     <string name="bots_title">このサーバーのボット（%1$d）</string>
     <string name="bots_in_channel">%1$s内</string>
     <string name="bot_badge">ボット</string>
+    <string name="mumcord_badge">Mumcordを使用中</string>
     <string name="bot_module_peer">リレー</string>
     <string name="bot_module_music">音楽を再生</string>
     <string name="bot_module_history">チャット履歴</string>

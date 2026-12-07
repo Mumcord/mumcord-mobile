@@ -165,6 +165,7 @@
     <string name="bots_title">Boty na tomto serveri (%1$d)</string>
     <string name="bots_in_channel">v kanáli %1$s</string>
     <string name="bot_badge">Bot</string>
+    <string name="mumcord_badge">Používa Mumcord</string>
     <string name="bot_module_peer">Relay</string>
     <string name="bot_module_music">Prehráva hudbu</string>
     <string name="bot_module_history">História chatu</string>

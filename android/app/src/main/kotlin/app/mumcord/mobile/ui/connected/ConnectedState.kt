@@ -73,12 +73,16 @@ sealed interface ChannelListRow {
 }
 
 /**
- * What stands after a person's name, as on the desktop: the BOT badge for bots (desktop issue
- * #458).
+ * What stands after a person's name, as on the desktop: the "Bot" badge for bots (desktop issue
+ * #458), otherwise the Mumcord badge for people who use Mumcord, the user included (FR-1.61).
  */
-enum class PersonBadge { None, Bot }
+enum class PersonBadge { None, Mumcord, Bot }
 
-fun Person.badge(): PersonBadge = if (bot != null) PersonBadge.Bot else PersonBadge.None
+fun Person.badge(): PersonBadge = when {
+    bot != null -> PersonBadge.Bot
+    usesMumcord -> PersonBadge.Mumcord
+    else -> PersonBadge.None
+}
 
 /** What the state icons of a person show. Being deafened by the server counts as deafened. */
 data class PersonFlags(

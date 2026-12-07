@@ -32,6 +32,7 @@ data class VoiceTile(
     val isSelf: Boolean,
     val talking: Boolean,
     val muted: Boolean,
+    val badge: PersonBadge = PersonBadge.None,
 )
 
 /** The whisper bar. [name] is the person or channel it goes to; untrusted text. */
@@ -84,6 +85,7 @@ fun voiceTileRows(people: Collection<Person>, channelId: UInt): List<List<VoiceT
                 isSelf = it.isSelf,
                 talking = it.talking,
                 muted = it.selfMuted || it.selfDeafened || it.serverMuted || it.suppressed,
+                badge = it.badge(),
             )
         }
         .chunked(VOICE_TILES_PER_ROW)

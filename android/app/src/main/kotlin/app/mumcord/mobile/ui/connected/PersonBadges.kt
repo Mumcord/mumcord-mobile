@@ -5,10 +5,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import app.mumcord.mobile.R
 import app.mumcord.mobile.design.components.MumcordBotBadge
+import app.mumcord.mobile.design.components.MumcordUsesMumcordBadge
 
 /** The badge after a person's name, or null for none. */
 fun PersonBadge.slot(): (@Composable () -> Unit)? = when (this) {
     PersonBadge.None -> null
+    PersonBadge.Mumcord -> { { MumcordUsesMumcordBadge(stringResource(R.string.mumcord_badge)) } }
     PersonBadge.Bot -> { { MumcordBotBadge(stringResource(R.string.bot_badge)) } }
 }
 
@@ -36,5 +38,13 @@ fun botModuleNames(modules: List<String>): List<String> = modules.map {
 fun botLine(channelName: String?, modules: List<String>): String =
     (listOfNotNull(channelName?.let { stringResource(R.string.bots_in_channel, it) }) + botModuleNames(modules))
         .joinToString(BOT_LINE_SEPARATOR)
+
+/** What TalkBack reads for the badge, next to the name; null for none. */
+@Composable
+fun PersonBadge.description(): String? = when (this) {
+    PersonBadge.None -> null
+    PersonBadge.Mumcord -> stringResource(R.string.mumcord_badge)
+    PersonBadge.Bot -> stringResource(R.string.bot_badge)
+}
 
 const val BOT_LINE_SEPARATOR = " · "

@@ -79,14 +79,18 @@ struct BotItem: Equatable {
 }
 
 /// What stands after a person's name, as on the desktop: the "Bot" badge for bots (desktop issue
-/// #458).
+/// #458), otherwise the Mumcord badge for people who use Mumcord, the user included (FR-1.61).
 enum PersonBadge: Equatable {
     case none
+    case mumcord
     case bot
 }
 
 extension Person {
-    var badge: PersonBadge { bot != nil ? .bot : .none }
+    var badge: PersonBadge {
+        if bot != nil { return .bot }
+        return usesMumcord ? .mumcord : .none
+    }
 }
 
 /// What the state icons of a person show. Being deafened by the server counts as deafened.

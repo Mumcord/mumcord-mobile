@@ -157,6 +157,7 @@
     <string name="bots_title">Ботове на този сървър (%1$d)</string>
     <string name="bots_in_channel">в канал %1$s</string>
     <string name="bot_badge">Бот</string>
+    <string name="mumcord_badge">Използва Mumcord</string>
     <string name="bot_module_peer">Реле</string>
     <string name="bot_module_music">Пуска музика</string>
     <string name="bot_module_history">История на чата</string>

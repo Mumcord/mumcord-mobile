@@ -153,6 +153,7 @@
     <string name="bots_title">此伺服器上的機器人（%1$d）</string>
     <string name="bots_in_channel">在 %1$s</string>
     <string name="bot_badge">機器人</string>
+    <string name="mumcord_badge">使用 Mumcord</string>
     <string name="bot_module_peer">中繼</string>
     <string name="bot_module_music">播放音樂</string>
     <string name="bot_module_history">聊天記錄</string>

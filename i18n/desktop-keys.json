@@ -105,5 +105,6 @@
   "bot_module_webhook": "channels:bots.modules.webhook",
   "bot_badge": "channels:botBadge",
   "bots_title": "channels:bots.title",
-  "bots_in_channel": "channels:bots.inChannel"
+  "bots_in_channel": "channels:bots.inChannel",
+  "mumcord_badge": "channels:mumcordBadge"
 }

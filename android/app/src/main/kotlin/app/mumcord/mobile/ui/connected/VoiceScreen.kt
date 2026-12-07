@@ -262,6 +262,8 @@ private fun VoiceTiles(rows: List<List<VoiceTile>>, modifier: Modifier = Modifie
                             talking = tile.talking,
                             talkingDescription = stringResource(R.string.person_talking),
                             mutedDescription = stringResource(R.string.person_muted).takeIf { tile.muted },
+                            badge = tile.badge.slot(),
+                            badgeDescription = tile.badge.description(),
                             modifier = Modifier.width(tileWidth).testTag(VOICE_TILE_TEST_TAG),
                         )
                     }

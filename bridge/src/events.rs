@@ -561,7 +561,9 @@ fn apply(connection: &mut Connection, event: EngineEvent) -> Vec<BridgeEvent> {
             if connection.synced() {
                 let channel = Some(user.channel_id);
                 match before {
-                    None => events.extend(connection.activity(ActivityKind::Joined, &user, channel)),
+                    None => {
+                        events.extend(connection.activity(ActivityKind::Joined, &user, channel))
+                    }
                     Some(before) if before.channel_id != user.channel_id => {
                         events.extend(connection.activity(ActivityKind::Moved, &user, channel));
                     }
@@ -1106,9 +1108,21 @@ mod tests {
     }
 
     #[test]
+    fn whoever_sent_the_mumcord_hello_uses_mumcord() {
+        let connection = connected_to(1);
+        assert!(!person_of(&connection, EngineEvent::UserUpserted(user(6))).uses_mumcord);
+        let mut mumcord = user(7);
+        mumcord.mumcord_features = Some(Vec::new());
+        assert!(person_of(&connection, EngineEvent::UserUpserted(mumcord)).uses_mumcord);
+    }
+
+    #[test]
     fn a_bot_passes_whether_it_talks_and_its_modules_in_the_desktop_order() {
         let connection = connected_to(1);
-        assert_eq!(person_of(&connection, EngineEvent::UserUpserted(user(6))).bot, None);
+        assert_eq!(
+            person_of(&connection, EngineEvent::UserUpserted(user(6))).bot,
+            None
+        );
         let mut bot = user(7);
         bot.mumcord_bot = Some(mumcord_engine::mumcord::Bot {
             name: "mumbot".into(),
@@ -1270,7 +1284,10 @@ mod tests {
             modules: vec!["peer".into()],
             voice: false,
         });
-        let joined = translate(&connection, (Some(1), EngineEvent::UserUpserted(bot.clone())));
+        let joined = translate(
+            &connection,
+            (Some(1), EngineEvent::UserUpserted(bot.clone())),
+        );
         assert_eq!(activity(&joined), []);
         bot.channel_id = 2;
         let moved = translate(&connection, (Some(1), EngineEvent::UserUpserted(bot)));
