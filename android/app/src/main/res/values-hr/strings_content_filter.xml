@@ -18,4 +18,17 @@
     <string name="content_filter_note">While \"Hide offensive words\" is on, your own words are hidden too, besides the built-in list of the app\'s language and English. Whole words count, upper and lower case alike. The list stays on this phone.</string>
     <string name="content_filter_empty">No own words yet.</string>
     <string name="content_filter_remove">Ukloni %1$s</string>
+    <string name="content_filter_import">Import standard list</string>
+    <string name="content_filter_import_title">Import standard list?</string>
+    <plurals name="content_filter_import_message">
+        <item quantity="one">Adds %1$d word of the built-in list (the app\'s language and English) to your own words, so you can see and change every word. Words you already have are skipped.</item>
+        <item quantity="few">Adds %1$d words of the built-in list (the app\'s language and English) to your own words, so you can see and change every word. Words you already have are skipped.</item>
+        <item quantity="other">Adds %1$d words of the built-in list (the app\'s language and English) to your own words, so you can see and change every word. Words you already have are skipped.</item>
+    </plurals>
+    <plurals name="content_filter_import_confirm">
+        <item quantity="one">Import %1$d word</item>
+        <item quantity="few">Import %1$d words</item>
+        <item quantity="other">Import %1$d words</item>
+    </plurals>
+    <string name="content_filter_import_none">Your own words already contain every word of the built-in list.</string>
 </resources>

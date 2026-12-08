@@ -17,4 +17,15 @@
     <string name="content_filter_note">Solange „Anstößige Wörter ausblenden“ an ist, werden auch deine eigenen Wörter verdeckt, zusätzlich zur eingebauten Liste der App-Sprache und Englisch. Es zählen ganze Wörter, egal ob groß oder klein geschrieben. Die Liste bleibt auf diesem Telefon.</string>
     <string name="content_filter_empty">Noch keine eigenen Wörter.</string>
     <string name="content_filter_remove">%1$s entfernen</string>
+    <string name="content_filter_import">Standardliste importieren</string>
+    <string name="content_filter_import_title">Standardliste importieren?</string>
+    <plurals name="content_filter_import_message">
+        <item quantity="one">Fügt %1$d Wort der eingebauten Liste (App-Sprache und Englisch) zu deinen eigenen Wörtern hinzu, damit du jedes Wort sehen und ändern kannst. Wörter, die du schon hast, werden übersprungen.</item>
+        <item quantity="other">Fügt %1$d Wörter der eingebauten Liste (App-Sprache und Englisch) zu deinen eigenen Wörtern hinzu, damit du jedes Wort sehen und ändern kannst. Wörter, die du schon hast, werden übersprungen.</item>
+    </plurals>
+    <plurals name="content_filter_import_confirm">
+        <item quantity="one">%1$d Wort importieren</item>
+        <item quantity="other">%1$d Wörter importieren</item>
+    </plurals>
+    <string name="content_filter_import_none">Deine eigenen Wörter enthalten schon jedes Wort der eingebauten Liste.</string>
 </resources>

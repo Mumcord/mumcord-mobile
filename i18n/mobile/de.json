@@ -486,5 +486,12 @@
   "content_filter_add_placeholder": "Wort oder Wortgruppe",
   "content_filter_refused": "Dieses Wort kann nicht hinzugefügt werden. Erlaubt sind bis zu 64 Zeichen mit mindestens einem Buchstaben oder einer Ziffer.",
   "content_filter_note": "Solange „Anstößige Wörter ausblenden“ an ist, werden auch deine eigenen Wörter verdeckt, zusätzlich zur eingebauten Liste der App-Sprache und Englisch. Es zählen ganze Wörter, egal ob groß oder klein geschrieben. Die Liste bleibt auf diesem Telefon.",
-  "content_filter_empty": "Noch keine eigenen Wörter."
+  "content_filter_empty": "Noch keine eigenen Wörter.",
+  "content_filter_import": "Standardliste importieren",
+  "content_filter_import_title": "Standardliste importieren?",
+  "content_filter_import_message_one": "Fügt {{arg1}} Wort der eingebauten Liste (App-Sprache und Englisch) zu deinen eigenen Wörtern hinzu, damit du jedes Wort sehen und ändern kannst. Wörter, die du schon hast, werden übersprungen.",
+  "content_filter_import_message_other": "Fügt {{arg1}} Wörter der eingebauten Liste (App-Sprache und Englisch) zu deinen eigenen Wörtern hinzu, damit du jedes Wort sehen und ändern kannst. Wörter, die du schon hast, werden übersprungen.",
+  "content_filter_import_confirm_one": "{{arg1}} Wort importieren",
+  "content_filter_import_confirm_other": "{{arg1}} Wörter importieren",
+  "content_filter_import_none": "Deine eigenen Wörter enthalten schon jedes Wort der eingebauten Liste."
 }

@@ -50,6 +50,15 @@ struct OwnWordsScreen: View {
                             }
                         }
                     }
+                    MumcordButton(
+                        text: Strings.contentFilterImport,
+                        style: .secondary,
+                        icon: MumcordIcons.plus,
+                        fullWidth: true,
+                        action: actions.requestImportStandardWords
+                    )
+                    .padding(.horizontal, MumcordSpace.s4)
+                    .accessibilityIdentifier("own-words-import")
                     MumcordNote(text: Strings.contentFilterNote)
                         .padding(.horizontal, MumcordSpace.s3)
                 }
@@ -57,5 +66,31 @@ struct OwnWordsScreen: View {
             }
         }
         .accessibilityIdentifier("own-words")
+    }
+}
+
+/// Asks before "Import standard list" adds the built-in words to the own words, with their
+/// number; says so when every one of them is an own word already.
+struct ImportStandardWordsSheet: View {
+    let count: Int
+    let actions: MoreController
+
+    var body: some View {
+        SheetOverlay(title: Strings.contentFilterImportTitle, onDismiss: actions.cancelImportStandardWords) {
+            if count == 0 {
+                Paragraph(Strings.contentFilterImportNone)
+                MumcordButton(text: Strings.actionClose, style: .secondary, fullWidth: true, action: actions.cancelImportStandardWords)
+            } else {
+                Paragraph(Strings.contentFilterImportMessage(count))
+                MumcordButton(
+                    text: Strings.contentFilterImportConfirm(count),
+                    icon: MumcordIcons.plus,
+                    fullWidth: true,
+                    action: actions.confirmImportStandardWords
+                )
+                .accessibilityIdentifier("own-words-import-confirm")
+                MumcordButton(text: Strings.actionCancel, style: .secondary, fullWidth: true, action: actions.cancelImportStandardWords)
+            }
+        }
     }
 }

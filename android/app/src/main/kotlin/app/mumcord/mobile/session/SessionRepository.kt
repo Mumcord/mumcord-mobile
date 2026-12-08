@@ -278,6 +278,10 @@ class SessionRepository(
     suspend fun setContentFilter(settings: ContentFilterSettings): Outcome<ContentFilterSettings> =
         call("save content filter") { it.setContentFilter(settings) }
 
+    /** The words of the content filter's built-in lists in use that are not own words yet. */
+    suspend fun contentFilterStandardWords(): Outcome<List<String>> =
+        call("content filter standard words") { it.contentFilterStandardWords() }
+
     /** Names the language the app shows, whose built-in word list the content filter adds to English. */
     suspend fun setContentFilterLanguage(language: String) {
         call("content filter language") { it.setContentFilterLanguage(language) }

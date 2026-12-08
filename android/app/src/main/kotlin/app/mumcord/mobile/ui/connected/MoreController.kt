@@ -201,7 +201,7 @@ class MoreController(
     fun setHideOffensiveWords(on: Boolean) = changeContentFilter { it.copy(enabled = on) }
 
     /** The own words of the content filter (FR-5.152), from the settings. */
-    fun openOwnWords() = mutableLocal.update { it.copy(page = MorePage.OwnWords, wordDraft = "", wordRefused = false) }
+    fun openOwnWords() = mutableLocal.update { it.copy(page = MorePage.OwnWords, wordDraft = "", wordRefused = false, importWords = null) }
 
     fun changeWordDraft(text: String) = mutableLocal.update { it.copy(wordDraft = text, wordRefused = false) }
 
@@ -224,6 +224,28 @@ class MoreController(
     }
 
     fun removeOwnWord(word: String) = changeContentFilter { filter -> filter.copy(ownWords = filter.ownWords - word) }
+
+    /**
+     * "Import standard list": asks the bridge which words of the built-in lists in use are not
+     * among the own words yet, then asks to confirm with their number. Needs no network.
+     */
+    fun requestImportStandardWords() {
+        scope.launch {
+            when (val words = repository.contentFilterStandardWords()) {
+                is Outcome.Ok -> mutableLocal.update { if (it.page == MorePage.OwnWords) it.copy(importWords = words.value) else it }
+                is Outcome.Failed -> repository.reportFailure()
+            }
+        }
+    }
+
+    /** Adds the confirmed words of the standard list to the own words. */
+    fun confirmImportStandardWords() {
+        val words = mutableLocal.value.importWords ?: return
+        mutableLocal.update { it.copy(importWords = null) }
+        if (words.isNotEmpty()) changeContentFilter { filter -> filter.copy(ownWords = filter.ownWords + words) }
+    }
+
+    fun cancelImportStandardWords() = mutableLocal.update { it.copy(importWords = null) }
 
     private fun changeContentFilter(change: (ContentFilterSettings) -> ContentFilterSettings) {
         scope.launch {

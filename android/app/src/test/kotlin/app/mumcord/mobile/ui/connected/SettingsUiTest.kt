@@ -403,6 +403,41 @@ class SettingsUiTest {
     }
 
     @Test
+    fun importingTheStandardListAsksWithTheCountAndSkipsOwnWords() = runTest(dispatcher) {
+        val viewModel = connected()
+        engine.standardWords = listOf("darn", "Heck", "blast")
+        engine.setContentFilter(ContentFilterSettings(enabled = true, ownWords = listOf("heck")))
+        viewModel.more.openSettings()
+        viewModel.more.openOwnWords()
+        runCurrent()
+        assertNull("Nothing asked yet", viewModel.moreState.value!!.ownWords!!.importCount)
+
+        viewModel.more.requestImportStandardWords()
+        runCurrent()
+        assertEquals("The own word is skipped", 2, viewModel.moreState.value!!.ownWords!!.importCount)
+        viewModel.more.cancelImportStandardWords()
+        runCurrent()
+        assertNull(viewModel.moreState.value!!.ownWords!!.importCount)
+        assertEquals(listOf("heck"), engine.contentFilter.ownWords)
+
+        viewModel.more.requestImportStandardWords()
+        runCurrent()
+        viewModel.more.confirmImportStandardWords()
+        runCurrent()
+        assertEquals(listOf("heck", "darn", "blast"), engine.contentFilter.ownWords)
+        assertEquals(listOf("heck", "darn", "blast"), viewModel.moreState.value!!.ownWords!!.words)
+        assertNull(viewModel.moreState.value!!.ownWords!!.importCount)
+
+        // Asked again, there is nothing left to add.
+        viewModel.more.requestImportStandardWords()
+        runCurrent()
+        assertEquals(0, viewModel.moreState.value!!.ownWords!!.importCount)
+        viewModel.more.confirmImportStandardWords()
+        runCurrent()
+        assertEquals(listOf("heck", "darn", "blast"), engine.contentFilter.ownWords)
+    }
+
+    @Test
     fun ownWordsAreAddedRemovedAndAWordTheBridgeRefusesIsSaid() = runTest(dispatcher) {
         val viewModel = connected()
         viewModel.more.openSettings()

@@ -1418,6 +1418,14 @@ final class FakeEngine: EngineClient, @unchecked Sendable {
         locked { _contentFilterLanguages.append(language) }
     }
 
+    /// Stands in for the bridge's built-in lists in use: "Import standard list" offers those that
+    /// are not own words yet.
+    func contentFilterStandardWords() -> [String] {
+        let (filter, builtIn) = locked { (_contentFilter, _builtInWords) }
+        let own = Set(filter.ownWords.map { $0.lowercased() })
+        return builtIn.filter { !own.contains($0.lowercased()) }
+    }
+
     /// `text` as the bridge shows it: like the real filter, listed words are masked as whole
     /// words (first letter, then asterisks) while the filter is on.
     func masked(_ text: String) -> String {

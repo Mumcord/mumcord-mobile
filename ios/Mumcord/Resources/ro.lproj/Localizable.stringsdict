@@ -598,5 +598,41 @@
             <string>%1$ld words</string>
         </dict>
     </dict>
+    <key>content_filter_import_message</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%2$#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>ld</string>
+            <key>one</key>
+            <string>Adds %1$ld word of the built-in list (the app's language and English) to your own words, so you can see and change every word. Words you already have are skipped.</string>
+            <key>few</key>
+            <string>Adds %1$ld words of the built-in list (the app's language and English) to your own words, so you can see and change every word. Words you already have are skipped.</string>
+            <key>other</key>
+            <string>Adds %1$ld words of the built-in list (the app's language and English) to your own words, so you can see and change every word. Words you already have are skipped.</string>
+        </dict>
+    </dict>
+    <key>content_filter_import_confirm</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%2$#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>ld</string>
+            <key>one</key>
+            <string>Import %1$ld word</string>
+            <key>few</key>
+            <string>Import %1$ld words</string>
+            <key>other</key>
+            <string>Import %1$ld words</string>
+        </dict>
+    </dict>
 </dict>
 </plist>

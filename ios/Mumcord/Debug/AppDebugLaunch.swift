@@ -255,6 +255,11 @@ struct AppDebugLaunch {
             if options.contains("content-filter") {
                 engine.storedContentFilter = ContentFilterSettings(enabled: true, ownWords: ["Brokkoli", "Montag", "spoiler alert"])
             }
+            if options.contains("standard-words") {
+                // Stands in for the built-in lists "Import standard list" offers, as many as
+                // English and German have together.
+                engine.builtInWords = (1...412).map { "word\($0)" }
+            }
             if options.contains("recent-emoji") {
                 engine.recentEmoji = ["🍕", "👍🏽", "🚀"]
             }

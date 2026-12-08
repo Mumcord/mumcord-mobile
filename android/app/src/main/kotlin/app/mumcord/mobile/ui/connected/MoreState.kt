@@ -53,10 +53,18 @@ data class MoreLocal(
     val wordDraft: String = "",
     /** The bridge refused the typed word (too long, or no letter in it). */
     val wordRefused: Boolean = false,
+    /** "Import standard list" asks to confirm: the words it would add; null while not asked. */
+    val importWords: List<String>? = null,
 )
 
 /** "Own words" of the content filter (FR-5.152): the list and the word being typed. */
-data class OwnWordsUiState(val words: List<String>, val draft: String, val refused: Boolean) {
+data class OwnWordsUiState(
+    val words: List<String>,
+    val draft: String,
+    val refused: Boolean,
+    /** How many words "Import standard list" would add, while it asks to confirm; else null. */
+    val importCount: Int? = null,
+) {
     /** Adding needs a word, and one that is not in the list yet. */
     val canAdd: Boolean get() = draft.isNotBlank() && words.none { it.equals(draft.trim(), ignoreCase = true) }
 }
@@ -188,7 +196,7 @@ fun moreUiState(
         filter = local.filter,
         settings = settings,
         ownWords = if (local.page == MorePage.OwnWords) {
-            OwnWordsUiState((session.contentFilter ?: CONTENT_FILTER_OFF).ownWords, local.wordDraft, local.wordRefused)
+            OwnWordsUiState((session.contentFilter ?: CONTENT_FILTER_OFF).ownWords, local.wordDraft, local.wordRefused, local.importWords?.size)
         } else {
             null
         },

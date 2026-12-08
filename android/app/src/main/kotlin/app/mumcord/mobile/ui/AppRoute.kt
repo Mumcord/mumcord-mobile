@@ -49,6 +49,7 @@ import app.mumcord.mobile.ui.connected.ChatEnvironment
 import app.mumcord.mobile.ui.connected.ConnectedSheetHost
 import app.mumcord.mobile.ui.connected.ConnectedShell
 import app.mumcord.mobile.ui.connected.ConnectedTab
+import app.mumcord.mobile.ui.connected.ImportStandardWordsSheet
 import app.mumcord.mobile.ui.connected.MicrophoneNotice
 import app.mumcord.mobile.ui.connected.MicrophoneSystem
 import app.mumcord.mobile.ui.connected.MorePage
@@ -276,6 +277,7 @@ fun AppContent(
     // The More tab of a connection, or the server list's More screen without one.
     val onMoreTab = (uiState.connected?.tab == ConnectedTab.More || uiState.screen == AppScreen.More) && !covered
     val settingsSheet = more?.settings?.takeIf { it.sheet != null && onMoreTab }
+    val importWordsCount = more?.ownWords?.importCount?.takeIf { onMoreTab }
     val serverThemeSheet = uiState.form?.takeIf { it.themeSheet && uiState.screen == AppScreen.ServerForm }
     val profileSheet = more?.profileEdit?.takeIf { it.edit.sheet != null && onMoreTab }
     val themesSheet = more?.themes?.takeIf { it.sheet != null && onMoreTab }
@@ -290,7 +292,7 @@ fun AppContent(
     // The crash sheets were opened by the user on the server list or under About.
     val crashSheet = crash.upload != null || crash.confirm != null
     val sheetOpen = prompt != null || crashSheet || overlay != null || scanExplain || identitySheet != null ||
-        connectedSheet != null || messagesSheet != null || settingsSheet != null ||
+        connectedSheet != null || messagesSheet != null || settingsSheet != null || importWordsCount != null ||
         profileSheet != null || themesSheet != null || serverThemeSheet != null ||
         chatOverlay?.sheet != null || chatOverlay?.viewer != null
     Box(Modifier.fillMaxSize()) {
@@ -538,6 +540,7 @@ fun AppContent(
                 VoiceQualitySheetHost(voiceQuality, viewModel.voiceQuality, topInsets, bottomInsets)
             messagesSheet != null -> MessagesSheetHost(messagesSheet, viewModel.messages, topInsets, bottomInsets)
             settingsSheet != null -> SettingsSheetHost(settingsSheet, viewModel.more, topInsets, bottomInsets)
+            importWordsCount != null -> ImportStandardWordsSheet(importWordsCount, viewModel.more, topInsets, bottomInsets)
             profileSheet != null -> AvatarSourceSheet(
                 hasAvatar = profileSheet.hasAvatar,
                 onLibrary = avatarImages.pickPhoto,

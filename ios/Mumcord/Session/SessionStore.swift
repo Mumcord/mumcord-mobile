@@ -833,6 +833,11 @@ final class SessionStore: @unchecked Sendable {
         }
     }
 
+    /// The words of the content filter's built-in lists in use that are not own words yet.
+    func contentFilterStandardWords() async -> Outcome<[String]> {
+        await call("content filter standard words") { $0.contentFilterStandardWords() }
+    }
+
     /// Saves "Hide offensive words" and the own words; the change arrives as an event.
     func setContentFilter(_ settings: ContentFilterSettings) async -> Outcome<ContentFilterSettings> {
         await call("save content filter") { try await $0.setContentFilter(settings: settings) }

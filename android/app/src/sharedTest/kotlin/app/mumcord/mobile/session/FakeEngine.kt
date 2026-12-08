@@ -1321,6 +1321,15 @@ class FakeEngine(
 
     override fun contentFilter(): ContentFilterSettings = contentFilter
 
+    /** Stands in for the bridge's built-in lists in use, offered by "Import standard list". */
+    @Volatile
+    var standardWords: List<String> = listOf("darn", "heck")
+
+    override fun contentFilterStandardWords(): List<String> {
+        val own = contentFilter.ownWords.map(String::lowercase).toSet()
+        return standardWords.filter { it.lowercase() !in own }
+    }
+
     override suspend fun setContentFilter(settings: ContentFilterSettings): ContentFilterSettings {
         if (settings.ownWords.any { it.isBlank() || it.none(Char::isLetterOrDigit) }) throw BridgeException.InvalidInput("not a word")
         val saved = settings.copy(ownWords = settings.ownWords.map(String::trim).distinctBy(String::lowercase))

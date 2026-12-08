@@ -51,7 +51,7 @@ pub(crate) fn builtin_list(language: &str) -> Option<&'static str> {
 }
 
 /// The entries of a list file: one per line, `#` starts a comment line.
-fn list_entries(list: &str) -> impl Iterator<Item = &str> {
+pub(crate) fn list_entries(list: &str) -> impl Iterator<Item = &str> {
     list.lines()
         .map(str::trim)
         .filter(|line| !line.is_empty() && !line.starts_with('#'))
@@ -191,7 +191,7 @@ fn mask_into(out: &mut String, matched: &str) {
     }
 }
 
-fn too_common(entry: &str) -> bool {
+pub(crate) fn too_common(entry: &str) -> bool {
     let words = words(entry);
     let numbers_only = words
         .iter()

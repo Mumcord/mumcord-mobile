@@ -13,16 +13,18 @@
 //!
 //! Everything runs on the phone and works with any Mumble server: no text and no list leaves
 //! the device. The settings are a small file of their own in the app's data folder, next to the
-//! engine's database, because the engine's settings model has no place for them yet. The desktop
-//! issue Mumcord/mumcord#1040 could move the lists, the matcher and the setting into the engine,
-//! so both clients share them.
+//! engine's database: the setting belongs to the phone apps, and the desktop does not use it.
+//! The desktop issue Mumcord/mumcord#1040 could later move the lists, the matcher and the
+//! setting into the engine, so both clients share them.
 //!
 //! The built-in lists are the LDNOOBW lists (CC-BY-4.0, `bridge/wordlists/`); a language
-//! without a list uses English and the own words.
+//! without a list uses English and the own words. "Import standard list" copies the built-in
+//! words the filter uses into the own words, so the user sees every word and can change them.
 
 mod mask;
 mod matcher;
 
+use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
@@ -33,12 +35,13 @@ use crate::error::BridgeError;
 use crate::events::{BridgeEvent, lock};
 
 pub(crate) use mask::Masked;
-use matcher::{Matcher, builtin_list};
+use matcher::{Matcher, builtin_list, list_entries, too_common};
 
 /// The file in the data folder that keeps the settings.
 const FILE: &str = "content_filter.json";
-/// At most this many own words.
-const MAX_OWN_WORDS: usize = 500;
+/// At most this many own words: room for an imported standard list (English and the largest
+/// other list together have about 730 entries) and words of the user's own.
+const MAX_OWN_WORDS: usize = 1000;
 /// An own word (or phrase) has at most this many characters.
 const MAX_WORD_CHARS: usize = 64;
 
@@ -61,16 +64,38 @@ struct FilterState {
 }
 
 impl FilterState {
+    /// The built-in lists the filter uses: English and the list of the shown language.
+    fn lists(&self) -> impl Iterator<Item = &'static str> {
+        let shown = self
+            .language
+            .as_deref()
+            .filter(|language| *language != "en")
+            .and_then(builtin_list);
+        [builtin_list("en"), shown].into_iter().flatten()
+    }
+
     fn compile(&mut self) {
-        self.matcher = self.settings.enabled.then(|| {
-            let shown = self
-                .language
-                .as_deref()
-                .filter(|language| *language != "en")
-                .and_then(builtin_list);
-            let lists = [builtin_list("en"), shown].into_iter().flatten();
-            Arc::new(Matcher::new(lists, &self.settings.own_words))
-        });
+        self.matcher = self
+            .settings
+            .enabled
+            .then(|| Arc::new(Matcher::new(self.lists(), &self.settings.own_words)));
+    }
+
+    /// The entries of [`Self::lists`] the matcher uses, as own words would be saved, without
+    /// those among the own words already (whatever their case) and without repeats.
+    fn standard_words(&self) -> Vec<String> {
+        let mut known: HashSet<String> = self
+            .settings
+            .own_words
+            .iter()
+            .map(|word| word.to_lowercase())
+            .collect();
+        self.lists()
+            .flat_map(list_entries)
+            .filter(|entry| !too_common(entry))
+            .filter_map(|entry| clean_word(entry).ok().flatten())
+            .filter(|word| known.insert(word.to_lowercase()))
+            .collect()
     }
 }
 
@@ -113,6 +138,10 @@ impl SharedFilter {
 
     pub(crate) fn settings(&self) -> ContentFilterSettings {
         lock(&self.state).settings.clone()
+    }
+
+    fn standard_words(&self) -> Vec<String> {
+        lock(&self.state).standard_words()
     }
 
     /// `value` as the app shows it: masked while the filter is on.
@@ -173,16 +202,9 @@ fn parse(bytes: &[u8]) -> Option<ContentFilterSettings> {
 fn clean(settings: ContentFilterSettings) -> Result<ContentFilterSettings, BridgeError> {
     let mut own_words: Vec<String> = Vec::new();
     for word in settings.own_words {
-        let word = word.split_whitespace().collect::<Vec<_>>().join(" ");
-        if word.is_empty() {
+        let Some(word) = clean_word(&word)? else {
             continue;
-        }
-        if word.chars().count() > MAX_WORD_CHARS {
-            return Err(BridgeError::invalid("the word is too long"));
-        }
-        if Matcher::new([], std::slice::from_ref(&word)).is_empty() {
-            return Err(BridgeError::invalid("not a word"));
-        }
+        };
         let lower = word.to_lowercase();
         if !own_words.iter().any(|known| known.to_lowercase() == lower) {
             own_words.push(word);
@@ -197,6 +219,22 @@ fn clean(settings: ContentFilterSettings) -> Result<ContentFilterSettings, Bridg
     })
 }
 
+/// One own word as it is saved: trimmed, inner spaces collapsed; `None` for a blank one. Fails
+/// for a word that is too long or has no letter, digit or symbol.
+fn clean_word(word: &str) -> Result<Option<String>, BridgeError> {
+    let word = word.split_whitespace().collect::<Vec<_>>().join(" ");
+    if word.is_empty() {
+        return Ok(None);
+    }
+    if word.chars().count() > MAX_WORD_CHARS {
+        return Err(BridgeError::invalid("the word is too long"));
+    }
+    if Matcher::new([], std::slice::from_ref(&word)).is_empty() {
+        return Err(BridgeError::invalid("not a word"));
+    }
+    Ok(Some(word))
+}
+
 #[uniffi::export]
 impl MumcordEngine {
     /// The content filter's settings ("Hide offensive words", the own words).
@@ -206,7 +244,7 @@ impl MumcordEngine {
 
     /// Saves the content filter's settings and returns them as saved (own words cleaned, see
     /// [`ContentFilterSettings::own_words`]). Fails with `InvalidInput` for an own word longer
-    /// than 64 characters or without a letter, and for more than 500 own words. A change
+    /// than 64 characters or without a letter, and for more than 1000 own words. A change
     /// arrives as [`BridgeEvent::ContentFilterChanged`]; then read again what is shown of chats,
     /// previews and profiles.
     pub async fn set_content_filter(
@@ -226,6 +264,15 @@ impl MumcordEngine {
             Ok(filter.settings())
         })
         .await
+    }
+
+    /// "Import standard list" on the own words page: the words of the built-in lists the filter
+    /// uses now (the shown language's and English), as own words would be saved, without those
+    /// among the own words already, in list order. Needs no network: the lists are part of the
+    /// app. The app asks to confirm with their number, then adds them to the own words with
+    /// [`Self::set_content_filter`].
+    pub fn content_filter_standard_words(&self) -> Vec<String> {
+        self.filter.standard_words()
     }
 
     /// The language the app shows, as the desktop's code (`de`, `zh-TW`): the content filter
@@ -307,6 +354,57 @@ mod tests {
     }
 
     #[test]
+    fn the_standard_words_are_the_lists_in_use_without_the_own_words() {
+        let dir = tempfile::tempdir().expect("dir");
+        let filter = SharedFilter::load(dir.path());
+        let english = filter.standard_words();
+        assert!(english.iter().any(|word| word == "fuck"));
+        assert!(!english.iter().any(|word| word == "arschloch"));
+        // Entries the matcher leaves out (single letters, numbers) are not offered.
+        assert!(english.iter().all(|word| !too_common(word)));
+
+        filter.set_language("de".to_owned());
+        let german = filter.standard_words();
+        assert!(german.iter().any(|word| word == "arschloch"));
+        assert!(german.len() > english.len());
+        let mut lower: Vec<String> = german.iter().map(|w| w.to_lowercase()).collect();
+        lower.sort();
+        lower.dedup();
+        assert_eq!(lower.len(), german.len(), "each word once");
+
+        // Importing them all is accepted, and afterwards nothing is left to import.
+        filter
+            .save(clean(settings(false, &["FUCK"])).expect("clean"))
+            .expect("save");
+        let rest = filter.standard_words();
+        assert!(!rest.iter().any(|word| word.eq_ignore_ascii_case("fuck")));
+        let mut all = filter.settings();
+        all.own_words.extend(rest);
+        let all = clean(all).expect("the lists fit into the own words");
+        filter.save(all).expect("save");
+        assert!(filter.standard_words().is_empty());
+    }
+
+    #[test]
+    fn every_language_with_english_fits_into_the_own_words() {
+        let dir = tempfile::tempdir().expect("dir");
+        let filter = SharedFilter::load(dir.path());
+        for language in [
+            "cs", "da", "de", "es", "fi", "fr", "hi", "hu", "it", "ja", "ko", "nb", "nl", "pl",
+            "pt", "sv", "tlh", "tr", "zh",
+        ] {
+            filter.set_language(language.to_owned());
+            let words = filter.standard_words();
+            assert!(words.len() <= MAX_OWN_WORDS, "{language}: {}", words.len());
+            clean(settings(
+                true,
+                &words.iter().map(String::as_str).collect::<Vec<_>>(),
+            ))
+            .unwrap_or_else(|_| panic!("{language}: a list word is refused"));
+        }
+    }
+
+    #[test]
     fn a_broken_file_is_the_default() {
         let dir = tempfile::tempdir().expect("dir");
         std::fs::write(dir.path().join(FILE), b"{not json").expect("write");
@@ -326,7 +424,7 @@ mod tests {
         assert_eq!(cleaned, settings(true, &["bad word", "zonk"]));
         assert!(clean(settings(true, &["!!!"])).is_err());
         assert!(clean(settings(true, &[&"a".repeat(65)])).is_err());
-        let many: Vec<String> = (0..501).map(|i| format!("word{i}")).collect();
+        let many: Vec<String> = (0..1001).map(|i| format!("word{i}")).collect();
         assert!(
             clean(ContentFilterSettings {
                 enabled: true,

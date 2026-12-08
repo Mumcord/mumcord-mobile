@@ -220,6 +220,7 @@ final class MoreController {
         local.page = .ownWords
         local.wordDraft = ""
         local.wordRefused = false
+        local.importWords = nil
     }
 
     func changeWordDraft(_ text: String) {
@@ -249,6 +250,31 @@ final class MoreController {
 
     func removeOwnWord(_ word: String) {
         changeContentFilter { $0.ownWords.removeAll { $0 == word } }
+    }
+
+    /// "Import standard list": asks the bridge which words of the built-in lists in use are not
+    /// among the own words yet, then asks to confirm with their number. Needs no network.
+    func requestImportStandardWords() {
+        Task { [weak self, store] in
+            switch await store.contentFilterStandardWords() {
+            case .ok(let words):
+                if self?.local.page == .ownWords { self?.local.importWords = words }
+            case .failed:
+                store.reportFailure()
+            }
+        }
+    }
+
+    /// Adds the confirmed words of the standard list to the own words.
+    func confirmImportStandardWords() {
+        guard let words = local.importWords else { return }
+        local.importWords = nil
+        guard !words.isEmpty else { return }
+        changeContentFilter { $0.ownWords.append(contentsOf: words) }
+    }
+
+    func cancelImportStandardWords() {
+        local.importWords = nil
     }
 
     private func changeContentFilter(_ change: @escaping @Sendable (inout ContentFilterSettings) -> Void) {

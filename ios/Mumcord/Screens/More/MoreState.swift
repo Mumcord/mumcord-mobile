@@ -51,6 +51,8 @@ struct MoreLocal: Equatable {
     var wordDraft = ""
     /// The bridge refused the typed word (too long, or no letter in it).
     var wordRefused = false
+    /// "Import standard list" asks to confirm: the words it would add; nil while not asked.
+    var importWords: [String]?
 }
 
 /// The content filter after a fresh install: off, no own words.
@@ -61,6 +63,8 @@ struct OwnWordsUiState: Equatable {
     let words: [String]
     let draft: String
     let refused: Bool
+    /// How many words "Import standard list" would add, while it asks to confirm; else nil.
+    var importCount: Int?
 
     /// Adding needs a word, and one that is not in the list yet.
     var canAdd: Bool {
@@ -163,7 +167,12 @@ func moreUiState(
         filter: local.filter,
         settings: settings,
         ownWords: local.page == .ownWords
-            ? OwnWordsUiState(words: (session.contentFilter ?? contentFilterOff).ownWords, draft: local.wordDraft, refused: local.wordRefused)
+            ? OwnWordsUiState(
+                words: (session.contentFilter ?? contentFilterOff).ownWords,
+                draft: local.wordDraft,
+                refused: local.wordRefused,
+                importCount: local.importWords?.count
+            )
             : nil,
         // The profile lives on the server.
         profile: connected ? extras.profile : nil,

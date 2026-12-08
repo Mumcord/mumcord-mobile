@@ -166,6 +166,16 @@ final class MoreScreenshotUITests: XCTestCase {
         capture(app, "own-words-empty", theme: theme)
     }
 
+    private func ownWordsImport(theme: String) {
+        let app = openOwnWords(",content-filter,standard-words", theme: theme)
+        let button = app.element("own-words-import")
+        revealAboveTheVoiceBar(button, in: app)
+        button.tapCenter()
+        expectAppears(app.element("own-words-import-confirm"))
+        awaitStillScreen()
+        capture(app, "own-words-import", theme: theme)
+    }
+
     private func ownWordsRefused(theme: String) {
         let app = openOwnWords(",content-filter", theme: theme)
         typeText("!!!", into: app.textFields.firstMatch)
@@ -205,6 +215,8 @@ final class MoreScreenshotUITests: XCTestCase {
     func testOwnWordsLight() { ownWords(theme: "light") }
     func testOwnWordsEmptyDark() { ownWordsEmpty(theme: "dark") }
     func testOwnWordsEmptyLight() { ownWordsEmpty(theme: "light") }
+    func testOwnWordsImportDark() { ownWordsImport(theme: "dark") }
+    func testOwnWordsImportLight() { ownWordsImport(theme: "light") }
     func testOwnWordsRefusedDark() { ownWordsRefused(theme: "dark") }
     func testOwnWordsRefusedLight() { ownWordsRefused(theme: "light") }
 }

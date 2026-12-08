@@ -300,6 +300,33 @@ final class MoreControllerTests: XCTestCase {
         XCTAssertTrue(engine.storedContentFilter.enabled)
     }
 
+    func testImportingTheStandardListAsksWithTheCountAndSkipsOwnWords() async throws {
+        let model = await makeConnected()
+        engine.builtInWords = ["darn", "Heck", "blast"]
+        _ = try await engine.setContentFilter(settings: ContentFilterSettings(enabled: true, ownWords: ["heck"]))
+        model.more.openSettings()
+        model.more.openOwnWords()
+        await assertEventually { model.moreUiState?.ownWords?.words == ["heck"] }
+        XCTAssertNil(model.moreUiState?.ownWords?.importCount, "nothing asked yet")
+
+        model.more.requestImportStandardWords()
+        await assertEventually { model.moreUiState?.ownWords?.importCount == 2 }
+        model.more.cancelImportStandardWords()
+        XCTAssertNil(model.moreUiState?.ownWords?.importCount)
+        XCTAssertEqual(engine.storedContentFilter.ownWords, ["heck"])
+
+        model.more.requestImportStandardWords()
+        await assertEventually { model.moreUiState?.ownWords?.importCount == 2 }
+        model.more.confirmImportStandardWords()
+        XCTAssertNil(model.moreUiState?.ownWords?.importCount)
+        await assertEventually { model.moreUiState?.ownWords?.words == ["heck", "darn", "blast"] }
+        XCTAssertEqual(engine.storedContentFilter.ownWords, ["heck", "darn", "blast"])
+
+        // Asked again, there is nothing left to add.
+        model.more.requestImportStandardWords()
+        await assertEventually { model.moreUiState?.ownWords?.importCount == 0 }
+    }
+
     func testOwnWordsAreAddedRemovedAndAWordTheBridgeRefusesIsSaid() async throws {
         let model = await makeConnected()
         model.more.openSettings()

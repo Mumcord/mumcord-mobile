@@ -105,6 +105,7 @@ protocol EngineClient: AnyObject, Sendable {
     func setContentFilter(settings: ContentFilterSettings) async throws -> ContentFilterSettings
     /// The language the app shows; its built-in word list joins the English one.
     func setContentFilterLanguage(language: String)
+    func contentFilterStandardWords() -> [String]
     /// Profiles (FR-5.80): the comment and avatar of a person on the connected server, and
     /// editing the own ones there. A change arrives as `ProfileChanged`.
     func personProfile(session: UInt32) async throws -> Profile

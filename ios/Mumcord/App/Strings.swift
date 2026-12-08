@@ -530,6 +530,15 @@ enum Strings {
     static var contentFilterNote: String { text("content_filter_note") }
     static var contentFilterEmpty: String { text("content_filter_empty") }
     static func contentFilterRemove(_ p1: String) -> String { format("content_filter_remove", p1) }
+    static var contentFilterImport: String { text("content_filter_import") }
+    static var contentFilterImportTitle: String { text("content_filter_import_title") }
+    static func contentFilterImportMessage(_ p1: Int) -> String {
+        plural("content_filter_import_message", count: p1, p1)
+    }
+    static func contentFilterImportConfirm(_ p1: Int) -> String {
+        plural("content_filter_import_confirm", count: p1, p1)
+    }
+    static var contentFilterImportNone: String { text("content_filter_import_none") }
     static var settingsHistory: String { text("settings_history") }
     static var settingsHistoryNever: String { text("settings_history_never") }
     static func settingsHistoryDays(_ p1: Int) -> String {

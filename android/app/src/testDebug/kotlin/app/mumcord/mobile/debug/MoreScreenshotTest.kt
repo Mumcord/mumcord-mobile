@@ -42,6 +42,7 @@ import app.mumcord.mobile.ui.connected.ConnectedController
 import app.mumcord.mobile.ui.connected.ConnectedLocal
 import app.mumcord.mobile.ui.connected.ConnectedShell
 import app.mumcord.mobile.ui.connected.ConnectedTab
+import app.mumcord.mobile.ui.connected.ImportStandardWordsSheet
 import app.mumcord.mobile.ui.connected.MoreExtras
 import app.mumcord.mobile.ui.connected.MoreLocal
 import app.mumcord.mobile.ui.connected.MorePage
@@ -228,6 +229,7 @@ class MoreScreenshotTest {
                     moreState.settings?.takeIf { it.sheet != null }?.let {
                         SettingsSheetHost(it, more.actions, top, bottom)
                     }
+                    moreState.ownWords?.importCount?.let { ImportStandardWordsSheet(it, more.actions, top, bottom) }
                     CrashSheetHost(crashes, more.actions.crashes, top, bottom, CrashClock(screenshotChatEnvironment().clock))
                 }
             }
@@ -534,6 +536,18 @@ class MoreScreenshotTest {
         MoreLocal(page = MorePage.OwnWords, wordDraft = "!!!", wordRefused = true),
         withFilter(enabled = true),
     )
+
+    // "Import standard list" asks to confirm with the number of words it adds.
+    private fun ownWordsImport(dark: Boolean) = capture(
+        "android-own-words-import",
+        dark,
+        MoreLocal(page = MorePage.OwnWords, importWords = List(412) { "word$it" }),
+        withFilter(enabled = true),
+    )
+
+    @Test fun ownWordsImportDark() = ownWordsImport(dark = true)
+
+    @Test fun ownWordsImportLight() = ownWordsImport(dark = false)
 
     @Test fun ownWordsRefusedDark() = ownWordsRefused(dark = true)
 

@@ -1120,3 +1120,10 @@
 "content_filter_note" = "While \"Hide offensive words\" is on, your own words are hidden too, besides the built-in list of the app's language and English. Whole words count, upper and lower case alike. The list stays on this phone.";
 "content_filter_empty" = "No own words yet.";
 "content_filter_remove" = "Remove %1$@";
+"content_filter_import" = "Import standard list";
+"content_filter_import_title" = "Import standard list?";
+"content_filter_import_message.one" = "Adds %1$ld word of the built-in list (the app's language and English) to your own words, so you can see and change every word. Words you already have are skipped.";
+"content_filter_import_message.other" = "Adds %1$ld words of the built-in list (the app's language and English) to your own words, so you can see and change every word. Words you already have are skipped.";
+"content_filter_import_confirm.one" = "Import %1$ld word";
+"content_filter_import_confirm.other" = "Import %1$ld words";
+"content_filter_import_none" = "Your own words already contain every word of the built-in list.";
