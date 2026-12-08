@@ -303,11 +303,11 @@ class MoreScreenshotTest {
     // The longest of the shipped languages on the whole settings screen (FR-5.82).
     private fun settingsGerman(dark: Boolean) = capture("android-lang-de-settings", dark, settings, languageChoice = true)
 
-    @Config(qualifiers = "w390dp-h1500dp-xhdpi")
+    @Config(qualifiers = "w390dp-h1850dp-xhdpi")
     @Test
     fun languageRowDark() = languageRow(dark = true)
 
-    @Config(qualifiers = "w390dp-h1500dp-xhdpi")
+    @Config(qualifiers = "w390dp-h1850dp-xhdpi")
     @Test
     fun languageRowLight() = languageRow(dark = false)
 
@@ -315,11 +315,11 @@ class MoreScreenshotTest {
 
     @Test fun languageSheetLight() = languageSheet(dark = false)
 
-    @Config(qualifiers = "de-w390dp-h1500dp-xhdpi")
+    @Config(qualifiers = "de-w390dp-h1850dp-xhdpi")
     @Test
     fun settingsGermanDark() = settingsGerman(dark = true)
 
-    @Config(qualifiers = "de-w390dp-h1500dp-xhdpi")
+    @Config(qualifiers = "de-w390dp-h1850dp-xhdpi")
     @Test
     fun settingsGermanLight() = settingsGerman(dark = false)
 
@@ -425,11 +425,11 @@ class MoreScreenshotTest {
     @Test fun settingsLight() = settings(dark = false)
 
     // Tall enough for every section at once.
-    @Config(qualifiers = "w390dp-h1500dp-xhdpi")
+    @Config(qualifiers = "w390dp-h1850dp-xhdpi")
     @Test
     fun settingsFullDark() = settingsFull(dark = true)
 
-    @Config(qualifiers = "w390dp-h1500dp-xhdpi")
+    @Config(qualifiers = "w390dp-h1850dp-xhdpi")
     @Test
     fun settingsFullLight() = settingsFull(dark = false)
 
