@@ -56,6 +56,38 @@ final class SettingsFlowUITests: XCTestCase {
         expectAppears(app.switches.matching(wanted).firstMatch, file: file, line: line)
     }
 
+    /// "Hide offensive words" is off after a fresh install and saved at once; own words are
+    /// added and removed, and a word the bridge refuses is said (FR-5.151, FR-5.152, AC-5.64).
+    func testHideOffensiveWordsAndOwnWords() {
+        let app = connect("voice-server")
+        openSettings(app)
+        let hide = toggle(app, "settings-hide-offensive-words")
+        revealByDragging(hide, in: app)
+        expect(app, "settings-hide-offensive-words", on: false)
+        hide.tapCenter()
+        expect(app, "settings-hide-offensive-words", on: true)
+
+        let ownWords = app.element("settings-own-words")
+        revealAboveTheVoiceBar(ownWords, in: app)
+        expectAppears(app.row("settings-own-words", containing: "0 words"))
+        ownWords.tapCenter()
+        expectAppears(app.element("own-words-empty"))
+        let field = app.textFields.firstMatch
+        typeText("Brokkoli\n", into: field)
+        expectAppears(app.element("Remove Brokkoli"))
+        expectGone(app.element("own-words-empty"))
+
+        tapWhenReady(app.element("Remove Brokkoli"))
+        expectAppears(app.element("own-words-empty"))
+
+        typeText("!!!", into: field)
+        tapWhenReady(app.element("own-words-add"))
+        expectAppears(app.element(containing: "This word cannot be added."))
+
+        tapWhenReady(app.element("Back to Settings"))
+        expect(app, "settings-hide-offensive-words", on: true)
+    }
+
     /// Every section is there, the switches show the defaults of the specification, are saved
     /// at once and are still set after the screen was closed and opened again.
     func testMoreLeadsToTheSettingsAndEverySwitchIsSaved() {

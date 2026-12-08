@@ -7,6 +7,8 @@ enum MorePage: Equatable {
     case main
     case activity
     case settings
+    /// The own words of the content filter (FR-5.152), opened from the settings.
+    case ownWords
     case editProfile
     case themes
     /// About Mumcord (FR-5.100); `AboutController` holds what it shows.
@@ -45,6 +47,26 @@ struct MoreLocal: Equatable {
     var toneNames: [String] = []
     /// The bytes "Clear now" freed, said under it until the settings close.
     var previewCacheCleared: UInt64?
+    /// The word typed on the own words page, not added yet.
+    var wordDraft = ""
+    /// The bridge refused the typed word (too long, or no letter in it).
+    var wordRefused = false
+}
+
+/// The content filter after a fresh install: off, no own words.
+let contentFilterOff = ContentFilterSettings(enabled: false, ownWords: [])
+
+/// "Own words" of the content filter (FR-5.152): the list and the word being typed.
+struct OwnWordsUiState: Equatable {
+    let words: [String]
+    let draft: String
+    let refused: Bool
+
+    /// Adding needs a word, and one that is not in the list yet.
+    var canAdd: Bool {
+        let word = draft.trimmingCharacters(in: .whitespaces)
+        return !word.isEmpty && !words.contains { $0.caseInsensitiveCompare(word) == .orderedSame }
+    }
 }
 
 /// The settings screen (mockup `16-settings`).
@@ -64,6 +86,8 @@ struct SettingsUiState: Equatable {
     let sheet: SettingsSheet?
     var previewCacheCleared: UInt64?
     var toneNames: [String] = []
+    /// "Hide offensive words" and the own words; off until read.
+    var contentFilter = contentFilterOff
 }
 
 struct MoreUiState: Equatable {
@@ -79,6 +103,8 @@ struct MoreUiState: Equatable {
     let filter: ActivityFilter
     /// Nil while the settings are closed or not read yet.
     let settings: SettingsUiState?
+    /// Nil while the own words of the content filter are closed.
+    var ownWords: OwnWordsUiState?
     /// The user's own profile for the card at the top; nil until it was read.
     var profile: OwnProfile?
     /// Nil while the editor is closed.
@@ -124,7 +150,8 @@ func moreUiState(
             senderOnly: senderOnly,
             sheet: local.sheet,
             previewCacheCleared: local.previewCacheCleared,
-            toneNames: local.toneNames
+            toneNames: local.toneNames,
+            contentFilter: session.contentFilter ?? contentFilterOff
         )
     }
     return MoreUiState(
@@ -135,6 +162,9 @@ func moreUiState(
         activity: session.activity,
         filter: local.filter,
         settings: settings,
+        ownWords: local.page == .ownWords
+            ? OwnWordsUiState(words: (session.contentFilter ?? contentFilterOff).ownWords, draft: local.wordDraft, refused: local.wordRefused)
+            : nil,
         // The profile lives on the server.
         profile: connected ? extras.profile : nil,
         profileEdit: connected && local.page == .editProfile

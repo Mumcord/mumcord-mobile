@@ -121,6 +121,16 @@ extension SessionState {
             next.voiceSettingsChanges += 1
         case .personConnectionChanged(let info):
             next.personConnections[info.session] = info
+        // The bridge masks names with the new filter: the people and the log as it shows them now.
+        case .contentFilterChanged(let settings, let people, let activity):
+            next.contentFilter = settings
+            next.contentFilterChanges += 1
+            if let server {
+                var all = server.people
+                for person in people { all[person.session] = person }
+                next.server = server.with(people: all)
+                next.activity = Array(activity.prefix(maxActivity))
+            }
         }
         return next
     }

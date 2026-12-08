@@ -131,6 +131,49 @@ final class MoreScreenshotUITests: XCTestCase {
         capture(app, "settings-noise-suppression-sheet", theme: theme)
     }
 
+    // "Hide offensive words" and its own words (FR-5.151, FR-5.152); no mockup, as on Android.
+
+    /// The "Chat" section with the filter on and three own words.
+    private func contentFilter(theme: String) {
+        let app = openMore(",content-filter", theme: theme)
+        tapWhenReady(app.element("more-settings"))
+        let row = app.element("settings-own-words")
+        revealAboveTheVoiceBar(row, in: app)
+        expectAppears(app.row("settings-own-words", containing: "3 words"))
+        awaitStillScreen()
+        capture(app, "settings-content-filter", theme: theme)
+    }
+
+    private func openOwnWords(_ options: String, theme: String) -> XCUIApplication {
+        let app = openMore(options, theme: theme)
+        tapWhenReady(app.element("more-settings"))
+        let row = app.element("settings-own-words")
+        revealAboveTheVoiceBar(row, in: app)
+        row.tapCenter()
+        expectAppears(app.element("own-words"))
+        return app
+    }
+
+    private func ownWords(theme: String) {
+        let app = openOwnWords(",content-filter", theme: theme)
+        expectAppears(app.element("Remove spoiler alert"))
+        capture(app, "own-words", theme: theme)
+    }
+
+    private func ownWordsEmpty(theme: String) {
+        let app = openOwnWords("", theme: theme)
+        expectAppears(app.element("own-words-empty"))
+        capture(app, "own-words-empty", theme: theme)
+    }
+
+    private func ownWordsRefused(theme: String) {
+        let app = openOwnWords(",content-filter", theme: theme)
+        typeText("!!!", into: app.textFields.firstMatch)
+        tapWhenReady(app.element("own-words-add"))
+        expectAppears(app.element(containing: "This word cannot be added."))
+        capture(app, "own-words-refused", theme: theme)
+    }
+
     // MARK: Tests
 
     func testVoiceQualityDark() { voiceQuality(theme: "dark") }
@@ -156,4 +199,12 @@ final class MoreScreenshotUITests: XCTestCase {
     func testHistorySheetLight() { historySheet(theme: "light") }
     func testSkinToneSheetDark() { skinToneSheet(theme: "dark") }
     func testSkinToneSheetLight() { skinToneSheet(theme: "light") }
+    func testContentFilterDark() { contentFilter(theme: "dark") }
+    func testContentFilterLight() { contentFilter(theme: "light") }
+    func testOwnWordsDark() { ownWords(theme: "dark") }
+    func testOwnWordsLight() { ownWords(theme: "light") }
+    func testOwnWordsEmptyDark() { ownWordsEmpty(theme: "dark") }
+    func testOwnWordsEmptyLight() { ownWordsEmpty(theme: "light") }
+    func testOwnWordsRefusedDark() { ownWordsRefused(theme: "dark") }
+    func testOwnWordsRefusedLight() { ownWordsRefused(theme: "light") }
 }

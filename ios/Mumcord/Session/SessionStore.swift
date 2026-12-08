@@ -226,6 +226,17 @@ final class SessionStore: @unchecked Sendable {
                     return next
                 }
             }
+            if case .ok(let filter) = await call("content filter", { $0.contentFilter() }) {
+                update { state in
+                    if state.contentFilter != nil { return state }
+                    var next = state
+                    next.contentFilter = filter
+                    return next
+                }
+            }
+            // iOS changes the app's language only with a new start, so naming it once is enough.
+            let language = currentEmojiLanguage()
+            _ = await call("content filter language") { $0.setContentFilterLanguage(language: language) }
         case .failed(let error):
             update { state in
                 var next = state
@@ -820,6 +831,11 @@ final class SessionStore: @unchecked Sendable {
             }
             return saved
         }
+    }
+
+    /// Saves "Hide offensive words" and the own words; the change arrives as an event.
+    func setContentFilter(_ settings: ContentFilterSettings) async -> Outcome<ContentFilterSettings> {
+        await call("save content filter") { try await $0.setContentFilter(settings: settings) }
     }
 
     /// Reads the settings shared with the desktop (notifications, chat history), changes them

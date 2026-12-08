@@ -98,6 +98,13 @@ protocol EngineClient: AnyObject, Sendable {
     /// The settings shared with the desktop's settings model (notifications, chat history).
     func appSettings() -> AppSettings
     func setAppSettings(settings: AppSettings) async throws
+    /// "Hide offensive words" and the own words (FR-5.151, FR-5.152). The bridge masks what it
+    /// hands out; a change arrives as `ContentFilterChanged`. Saving returns the cleaned settings
+    /// and throws `InvalidInput` for a word it refuses.
+    func contentFilter() -> ContentFilterSettings
+    func setContentFilter(settings: ContentFilterSettings) async throws -> ContentFilterSettings
+    /// The language the app shows; its built-in word list joins the English one.
+    func setContentFilterLanguage(language: String)
     /// Profiles (FR-5.80): the comment and avatar of a person on the connected server, and
     /// editing the own ones there. A change arrives as `ProfileChanged`.
     func personProfile(session: UInt32) async throws -> Profile

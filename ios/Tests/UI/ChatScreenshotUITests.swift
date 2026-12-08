@@ -35,6 +35,13 @@ final class ChatScreenshotUITests: XCTestCase {
         capture(app, "chat", theme: theme)
     }
 
+    /// "Hide offensive words" on (FR-5.151): words and a name masked as the bridge masks them.
+    private func contentFilter(theme: String) {
+        let app = openChat("chat,chat-content-filter", theme: theme)
+        expectAppears(app.row("chat-message", containing: "What the f***?"))
+        capture(app, "chat-content-filter", theme: theme)
+    }
+
     private func reply(theme: String) {
         let app = openChat("chat,chat-reply", theme: theme)
         expectAppears(app.element("Cancel reply"))
@@ -330,4 +337,6 @@ final class ChatScreenshotUITests: XCTestCase {
     func testChipsLight() {
         chips(theme: "light")
     }
+    func testContentFilterDark() { contentFilter(theme: "dark") }
+    func testContentFilterLight() { contentFilter(theme: "light") }
 }

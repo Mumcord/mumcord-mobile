@@ -29,6 +29,7 @@ final class ChatStore: @unchecked Sendable {
     private var notificationObservers: [UUID: AsyncStream<ChatNotification>.Continuation] = [:]
     private var fileObservers: [UUID: AsyncStream<FileChange>.Continuation] = [:]
     private var reactionObservers: [UUID: AsyncStream<ReactionsChange>.Continuation] = [:]
+    private var filterObservers: [UUID: AsyncStream<Void>.Continuation] = [:]
     private let conversationList = Observed<[Conversation]>([])
     private let requestList = Observed(noRequests)
     private let blockedList = Observed<[BlockedPerson]>([])
@@ -89,7 +90,14 @@ final class ChatStore: @unchecked Sendable {
         let states = session.states()
         Task.detached { [weak self] in
             var shown = false
+            var filterChanges: Int?
             for await state in states {
+                // The bridge masks what it hands out with the changed content filter: what is
+                // shown is read again.
+                if let seen = filterChanges, state.contentFilterChanges != seen, state.showsServer {
+                    await self?.readAfterFilterChange()
+                }
+                filterChanges = state.contentFilterChanges
                 guard state.showsServer != shown else { continue }
                 shown = state.showsServer
                 guard let self else { return }
@@ -115,6 +123,34 @@ final class ChatStore: @unchecked Sendable {
             blockedList.update { $0.isEmpty ? blocked : $0 }
         }
         await readUnread()
+    }
+
+    /// Names, last messages and notes as the changed content filter shows them; a shown chat
+    /// reads its messages again (`contentFilterChanges`).
+    private func readAfterFilterChange() async {
+        refreshConversations()
+        if case .ok(let held) = await session.call("message requests", { try await $0.messageRequests() }) {
+            requestList.set(held)
+        }
+        if case .ok(let blocked) = await session.call("blocked people", { try await $0.blockedPeople() }) {
+            blockedList.set(blocked)
+        }
+        lock.withLock {
+            for observer in filterObservers.values {
+                observer.yield()
+            }
+        }
+    }
+
+    /// Each change of the content filter: a shown chat reads its messages again.
+    func contentFilterChanges() -> AsyncStream<Void> {
+        let id = UUID()
+        return AsyncStream(bufferingPolicy: .bufferingNewest(1)) { continuation in
+            lock.lock()
+            filterObservers[id] = continuation
+            lock.unlock()
+            continuation.onTermination = { [weak self] _ in self?.removeObserver(id) }
+        }
     }
 
     private func readConversations() async {
@@ -211,6 +247,7 @@ final class ChatStore: @unchecked Sendable {
         changedObservers[id] = nil
         notificationObservers[id] = nil
         reactionObservers[id] = nil
+        filterObservers[id] = nil
         lock.unlock()
     }
 

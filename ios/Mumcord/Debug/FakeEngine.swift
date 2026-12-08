@@ -833,13 +833,14 @@ final class FakeEngine: EngineClient, @unchecked Sendable {
     }
 
     func chatPage(chat: ChatId, before: String?, limit: UInt32) async throws -> ChatPage {
-        try locked {
+        let (page, hasMore) = try locked {
             if let failure = _pageFailure { throw failure }
             let all = _messages[chat] ?? []
             let end = before.flatMap { id in all.firstIndex { $0.id == id } } ?? all.count
             let start = max(0, end - Int(limit))
-            return ChatPage(messages: Array(all[start..<end]), hasMore: start > 0)
+            return (Array(all[start..<end]), start > 0)
         }
+        return ChatPage(messages: page.map(masked), hasMore: hasMore)
     }
 
     func sendMessage(chat: ChatId, text: String, replyTo: ReplyQuote?) async throws -> ChatMessage {
@@ -1361,6 +1362,94 @@ final class FakeEngine: EngineClient, @unchecked Sendable {
             _mobileSettings = settings
             _mobileSettingsSaves += 1
         }
+    }
+
+    // MARK: Content filter
+
+    private var _contentFilter = ContentFilterSettings(enabled: false, ownWords: [])
+    private var _contentFilterLanguages: [String] = []
+
+    private var _builtInWords: [String] = []
+
+    /// The languages the app named for the filter's built-in list, in order.
+    var contentFilterLanguages: [String] { locked { _contentFilterLanguages } }
+
+    /// The saved settings, set before the app starts.
+    var storedContentFilter: ContentFilterSettings {
+        get { locked { _contentFilter } }
+        set { locked { _contentFilter = newValue } }
+    }
+
+    /// Stands in for the bridge's built-in lists: masked like the own words while the filter is on.
+    var builtInWords: [String] {
+        get { locked { _builtInWords } }
+        set { locked { _builtInWords = newValue } }
+    }
+
+    func contentFilter() -> ContentFilterSettings {
+        locked { _contentFilter }
+    }
+
+    /// As the bridge: own words without a letter or digit are refused, repeats dropped, and a
+    /// change arrives as an event with the people as the new filter shows them.
+    func setContentFilter(settings: ContentFilterSettings) async throws -> ContentFilterSettings {
+        if settings.ownWords.contains(where: { !$0.contains(where: { $0.isLetter || $0.isNumber }) }) {
+            throw BridgeError.InvalidInput(detail: "not a word")
+        }
+        var seen = Set<String>()
+        let words = settings.ownWords.map { $0.trimmingCharacters(in: .whitespaces) }.filter { seen.insert($0.lowercased()).inserted }
+        let saved = ContentFilterSettings(enabled: settings.enabled, ownWords: words)
+        let people: [Person]? = locked {
+            guard _contentFilter != saved else { return nil }
+            _contentFilter = saved
+            return self.people.values.sorted { $0.session < $1.session }
+        }
+        guard let people else { return saved }
+        let shown = people.map { person in
+            var person = person
+            person.name = masked(person.name)
+            return person
+        }
+        emit(.contentFilterChanged(settings: saved, people: shown, activity: []))
+        return saved
+    }
+
+    func setContentFilterLanguage(language: String) {
+        locked { _contentFilterLanguages.append(language) }
+    }
+
+    /// `text` as the bridge shows it: like the real filter, listed words are masked as whole
+    /// words (first letter, then asterisks) while the filter is on.
+    func masked(_ text: String) -> String {
+        let (filter, builtIn) = locked { (_contentFilter, _builtInWords) }
+        guard filter.enabled else { return text }
+        // Longer words first, so a phrase is masked before a word inside it.
+        let words = (builtIn + filter.ownWords).sorted { $0.count > $1.count }
+        return words.reduce(text) { text, word in
+            let pattern = "(?<![\\p{L}\\p{N}])\(NSRegularExpression.escapedPattern(for: word))(?![\\p{L}\\p{N}])"
+            guard let regex = try? NSRegularExpression(pattern: pattern, options: .caseInsensitive) else { return text }
+            var result = text
+            for match in regex.matches(in: text, range: NSRange(text.startIndex..., in: text)).reversed() {
+                guard let range = Range(match.range, in: result) else { continue }
+                let found = result[range]
+                result.replaceSubrange(range, with: String(found.prefix(1)) + String(repeating: "*", count: found.count - 1))
+            }
+            return result
+        }
+    }
+
+    private func masked(_ message: ChatMessage) -> ChatMessage {
+        var message = message
+        message.senderName = masked(message.senderName)
+        message.content.blocks = message.content.blocks.map { block in
+            guard case .paragraph(let spans) = block else { return block }
+            return .paragraph(spans: spans.map { span in
+                var span = span
+                span.text = masked(span.text)
+                return span
+            })
+        }
+        return message
     }
 
     func appSettings() -> AppSettings {

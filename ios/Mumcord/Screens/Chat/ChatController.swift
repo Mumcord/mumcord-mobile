@@ -115,6 +115,14 @@ final class ChatController {
                 self.nameChipEmoji()
             }
         }
+        // The bridge masks the messages with the changed content filter: read the chat again.
+        let filterChanges = chats.contentFilterChanges()
+        Task { [weak self] in
+            for await _ in filterChanges {
+                guard let self else { return }
+                if let chat = self.local.chat { self.load(chat) }
+            }
+        }
         let unreadStates = chats.unreadStates()
         Task { [weak self] in
             for await counts in unreadStates {

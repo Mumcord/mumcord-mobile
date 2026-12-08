@@ -61,6 +61,7 @@ struct SettingsScreen: View {
                                 id: "settings-skin-tone",
                                 divider: true
                             ) { actions.openSheet(.skinTone) }
+                            contentFilter
                             linkPreviews
                         }
                         MumcordSectionHeader(title: Strings.settingsSectionLanguage)
@@ -175,6 +176,26 @@ struct SettingsScreen: View {
                 divider: true
             ) { on in actions.changeMobile { $0.mobileDataReducedVoice = on } }
         }
+    }
+
+    /// "Hide offensive words" and the own words (FR-5.151, FR-5.152); no mockup, worded as
+    /// on Android.
+    @ViewBuilder private var contentFilter: some View {
+        SettingsSwitchRow(
+            title: Strings.contentFilterHide,
+            subtitle: Strings.contentFilterHideSub,
+            icon: MumcordIcons.shield,
+            checked: state.contentFilter.enabled,
+            id: "settings-hide-offensive-words",
+            divider: true
+        ) { on in actions.setHideOffensiveWords(on) }
+        SettingsValueRow(
+            title: Strings.contentFilterOwnWords,
+            value: Strings.contentFilterOwnWordsCount(state.contentFilter.ownWords.count),
+            icon: MumcordIcons.list,
+            id: "settings-own-words",
+            divider: true
+        ) { actions.openOwnWords() }
     }
 
     /// "Show link previews and embeds", which also covers images and GIFs from web addresses,

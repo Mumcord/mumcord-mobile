@@ -1008,3 +1008,14 @@
 "channel_audio_note" = "Applies when you join this channel, only on this device. Other people are not affected.";
 "channel_audio_remove" = "Αφαίρεση προφίλ";
 "channel_audio_save" = "Αποθήκευση";
+"content_filter_hide" = "Hide offensive words";
+"content_filter_hide_sub" = "Masks offensive words in chats, names and comments, like f***. Only on this phone.";
+"content_filter_own_words" = "Own words";
+"content_filter_own_words_back" = "Back to Settings";
+"content_filter_add_label" = "Add a word";
+"content_filter_add_placeholder" = "Word or phrase";
+"content_filter_add" = "Προσθήκη";
+"content_filter_refused" = "This word cannot be added. Use up to 64 characters with at least one letter or digit.";
+"content_filter_note" = "While \"Hide offensive words\" is on, your own words are hidden too, besides the built-in list of the app's language and English. Whole words count, upper and lower case alike. The list stays on this phone.";
+"content_filter_empty" = "No own words yet.";
+"content_filter_remove" = "Αφαίρεση του %1$@";

@@ -252,6 +252,9 @@ struct AppDebugLaunch {
             if options.contains("skin-tone-3") {
                 engine.storedAppSettings.emojiSkinTone = 3
             }
+            if options.contains("content-filter") {
+                engine.storedContentFilter = ContentFilterSettings(enabled: true, ownWords: ["Brokkoli", "Montag", "spoiler alert"])
+            }
             if options.contains("recent-emoji") {
                 engine.recentEmoji = ["🍕", "👍🏽", "🚀"]
             }
@@ -264,6 +267,12 @@ struct AppDebugLaunch {
                 if options.contains("chat-files") { messages = FilesMockup.cards() }
                 if options.contains("chat-file-risky") { messages.append(FilesMockup.risky()) }
                 if options.contains("chat-file-states") { messages = FilesMockup.states() }
+                if options.contains("chat-content-filter") {
+                    // As the bridge's built-in list would mask them (FR-5.151).
+                    messages = ChatMockup.offensive()
+                    engine.builtInWords = ["shit", "fuck", "Shithead"]
+                    engine.storedContentFilter = ContentFilterSettings(enabled: true, ownWords: [])
+                }
                 if options.contains("chat-misleading") {
                     var run = span("nordlicht.example")
                     run.link = ChatMockup.misleadingLink

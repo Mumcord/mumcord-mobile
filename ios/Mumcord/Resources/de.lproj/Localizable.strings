@@ -1008,3 +1008,14 @@
 "channel_audio_note" = "Applies when you join this channel, only on this device. Other people are not affected.";
 "channel_audio_remove" = "Profil entfernen";
 "channel_audio_save" = "Speichern";
+"content_filter_hide" = "Anstößige Wörter ausblenden";
+"content_filter_hide_sub" = "Verdeckt anstößige Wörter in Chats, Namen und Kommentaren, etwa f***. Nur auf diesem Telefon.";
+"content_filter_own_words" = "Eigene Wörter";
+"content_filter_own_words_back" = "Zurück zu den Einstellungen";
+"content_filter_add_label" = "Wort hinzufügen";
+"content_filter_add_placeholder" = "Wort oder Wortgruppe";
+"content_filter_add" = "Hinzufügen";
+"content_filter_refused" = "Dieses Wort kann nicht hinzugefügt werden. Erlaubt sind bis zu 64 Zeichen mit mindestens einem Buchstaben oder einer Ziffer.";
+"content_filter_note" = "Solange „Anstößige Wörter ausblenden“ an ist, werden auch deine eigenen Wörter verdeckt, zusätzlich zur eingebauten Liste der App-Sprache und Englisch. Es zählen ganze Wörter, egal ob groß oder klein geschrieben. Die Liste bleibt auf diesem Telefon.";
+"content_filter_empty" = "Noch keine eigenen Wörter.";
+"content_filter_remove" = "%1$@ entfernen";

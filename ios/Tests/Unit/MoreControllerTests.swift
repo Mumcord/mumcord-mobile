@@ -286,6 +286,51 @@ final class MoreControllerTests: XCTestCase {
         XCTAssertFalse(engine.storedAppSettings.notifyMentions, "the next change is saved again")
     }
 
+    // MARK: Content filter
+
+    func testHideOffensiveWordsIsOffAfterAFreshInstallAndSavedAtOnce() async throws {
+        let model = await makeConnected()
+        model.more.openSettings()
+        await assertEventually { self.settings(model) != nil }
+        XCTAssertEqual(settings(model)?.contentFilter, ContentFilterSettings(enabled: false, ownWords: []))
+        XCTAssertEqual(engine.contentFilterLanguages, [currentEmojiLanguage()], "the shown language picks the built-in list")
+
+        model.more.setHideOffensiveWords(true)
+        await assertEventually { self.settings(model)?.contentFilter.enabled == true }
+        XCTAssertTrue(engine.storedContentFilter.enabled)
+    }
+
+    func testOwnWordsAreAddedRemovedAndAWordTheBridgeRefusesIsSaid() async throws {
+        let model = await makeConnected()
+        model.more.openSettings()
+        model.more.openOwnWords()
+        await assertEventually { model.moreUiState?.ownWords != nil }
+        XCTAssertEqual(model.moreUiState?.ownWords?.words, [])
+        XCTAssertEqual(model.moreUiState?.ownWords?.canAdd, false, "nothing typed")
+
+        model.more.changeWordDraft("  Brokkoli ")
+        XCTAssertEqual(model.moreUiState?.ownWords?.canAdd, true)
+        model.more.addOwnWord()
+        await assertEventually { model.moreUiState?.ownWords?.words == ["Brokkoli"] }
+        XCTAssertEqual(model.moreUiState?.ownWords?.draft, "", "the field is emptied")
+        model.more.changeWordDraft("brokkoli")
+        XCTAssertEqual(model.moreUiState?.ownWords?.canAdd, false, "already in the list")
+
+        model.more.changeWordDraft("!!!")
+        model.more.addOwnWord()
+        await assertEventually { model.moreUiState?.ownWords?.refused == true }
+        XCTAssertEqual(engine.storedContentFilter.ownWords, ["Brokkoli"])
+        model.more.changeWordDraft("!!")
+        XCTAssertEqual(model.moreUiState?.ownWords?.refused, false, "typing again clears the refusal")
+
+        model.more.removeOwnWord("Brokkoli")
+        await assertEventually { model.moreUiState?.ownWords?.words == [] }
+        XCTAssertEqual(engine.storedContentFilter.ownWords, [])
+
+        model.more.back()
+        XCTAssertEqual(model.moreUiState?.page, .settings, "back leads to the settings")
+    }
+
     func testVoiceSettingsThatCannotBeReadAreReportedAndTheRowStaysAway() async {
         let model = await makeConnected(configure: { $0.voiceSettingsFailure = .Internal(detail: "disk full") })
         model.more.openSettings()

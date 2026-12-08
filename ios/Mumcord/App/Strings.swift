@@ -515,6 +515,21 @@ enum Strings {
     static var settingsSenderOnly: String { text("settings_sender_only") }
     static var settingsNotifyNote: String { text("settings_notify_note") }
     static var settingsSectionChat: String { text("settings_section_chat") }
+    // The content filter (FR-5.151, FR-5.152).
+    static var contentFilterHide: String { text("content_filter_hide") }
+    static var contentFilterHideSub: String { text("content_filter_hide_sub") }
+    static var contentFilterOwnWords: String { text("content_filter_own_words") }
+    static func contentFilterOwnWordsCount(_ p1: Int) -> String {
+        plural("content_filter_own_words_count", count: p1, p1)
+    }
+    static var contentFilterOwnWordsBack: String { text("content_filter_own_words_back") }
+    static var contentFilterAddLabel: String { text("content_filter_add_label") }
+    static var contentFilterAddPlaceholder: String { text("content_filter_add_placeholder") }
+    static var contentFilterAdd: String { text("content_filter_add") }
+    static var contentFilterRefused: String { text("content_filter_refused") }
+    static var contentFilterNote: String { text("content_filter_note") }
+    static var contentFilterEmpty: String { text("content_filter_empty") }
+    static func contentFilterRemove(_ p1: String) -> String { format("content_filter_remove", p1) }
     static var settingsHistory: String { text("settings_history") }
     static var settingsHistoryNever: String { text("settings_history_never") }
     static func settingsHistoryDays(_ p1: Int) -> String {

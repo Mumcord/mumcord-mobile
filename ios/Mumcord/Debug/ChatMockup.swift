@@ -281,6 +281,21 @@ enum ChatMockup {
         return run
     }
 
+    /// A chat with offensive words and an offensive name, for "Hide offensive words" (FR-5.151):
+    /// the fake engine masks them as the bridge does.
+    static func offensive(at day: Date = Date(), calendar: Calendar = .current) -> [ChatMessage] {
+        [
+            chatMessage(id: "m1", chat: lobby, senderName: "Anna", senderSession: anna, sentAtMs: time(18, 42, day, calendar),
+                        content: messageContent("Evening all! Ready for tonight's session?")),
+            chatMessage(id: "m2", chat: lobby, senderName: "Ben", senderSession: Mockup.ben, sentAtMs: time(18, 44, day, calendar),
+                        content: messageContent("Lost again, this map is shit. What the fuck?")),
+            chatMessage(id: "m3", chat: lobby, senderName: "Shithead", senderSession: mira, sentAtMs: time(18, 45, day, calendar),
+                        content: messageContent("Calm down, it is only a game.")),
+            chatMessage(id: "m4", chat: lobby, senderName: "Lea", senderSession: Mockup.lea, own: true, sentAtMs: time(18, 47, day, calendar),
+                        content: messageContent("Rematch in five minutes?")),
+        ]
+    }
+
     private static func time(_ hour: Int, _ minute: Int, _ day: Date, _ calendar: Calendar) -> Int64 {
         let date = calendar.date(bySettingHour: hour, minute: minute, second: 0, of: day) ?? day
         return Int64(date.timeIntervalSince1970 * 1000)

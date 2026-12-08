@@ -152,6 +152,11 @@ final class MoreController {
         case .licences, .crashReports:
             local.page = .about
             return
+        case .ownWords:
+            local.page = .settings
+            local.wordDraft = ""
+            local.wordRefused = false
+            return
         case .main, .activity, .settings, .about: break
         }
         if local.page == .activity { local.seenActivityId = newestActivity }
@@ -201,6 +206,60 @@ final class MoreController {
 
     func changeApp(_ change: @escaping @Sendable (inout AppSettings) -> Void) {
         saveNext { store in await store.updateAppSettings(change) }
+    }
+
+    // MARK: Content filter
+
+    /// "Hide offensive words" (FR-5.151): masks listed words in chats, names and comments.
+    func setHideOffensiveWords(_ on: Bool) {
+        changeContentFilter { $0.enabled = on }
+    }
+
+    /// The own words of the content filter (FR-5.152), from the settings.
+    func openOwnWords() {
+        local.page = .ownWords
+        local.wordDraft = ""
+        local.wordRefused = false
+    }
+
+    func changeWordDraft(_ text: String) {
+        local.wordDraft = text
+        local.wordRefused = false
+    }
+
+    /// Adds the typed word; the bridge refuses one that is too long or has no letter in it.
+    func addOwnWord() {
+        let word = local.wordDraft.trimmingCharacters(in: .whitespaces)
+        guard !word.isEmpty else { return }
+        let previous = save
+        save = Task { [weak self, store] in
+            await previous?.value
+            var filter = store.state.contentFilter ?? contentFilterOff
+            filter.ownWords.append(word)
+            switch await store.setContentFilter(filter) {
+            case .ok:
+                if self?.local.wordDraft.trimmingCharacters(in: .whitespaces) == word { self?.local.wordDraft = "" }
+            case .failed(.invalidInput):
+                self?.local.wordRefused = true
+            case .failed:
+                store.reportFailure()
+            }
+        }
+    }
+
+    func removeOwnWord(_ word: String) {
+        changeContentFilter { $0.ownWords.removeAll { $0 == word } }
+    }
+
+    private func changeContentFilter(_ change: @escaping @Sendable (inout ContentFilterSettings) -> Void) {
+        saveNext { store in
+            var filter = store.state.contentFilter ?? contentFilterOff
+            change(&filter)
+            switch await store.setContentFilter(filter) {
+            case .ok: return .ok(())
+            case .failed(let error): return .failed(error)
+            }
+        }
     }
 
     private func saveNext(_ command: @escaping @Sendable (SessionStore) async -> Outcome<Void>) {

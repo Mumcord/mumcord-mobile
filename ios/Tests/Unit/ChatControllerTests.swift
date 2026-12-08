@@ -87,6 +87,25 @@ final class ChatControllerTests: XCTestCase {
         XCTAssertEqual(conversation.local.cursor, 0)
     }
 
+    /// Turning "Hide offensive words" on or off reads the open chat again, masked as the bridge
+    /// now shows it; what was typed stays (FR-5.151).
+    func testTurningTheContentFilterOnOrOffReadsTheOpenChatAgainAndKeepsTheDraft() async throws {
+        let chat = await makeConnected {
+            $0.messages = [lobby: [chatMessage(id: "m1", chat: lobby, senderName: "Anna", content: messageContent("so much zonk"))]]
+        }
+        let controller = chat.controller
+        await openLobby(controller)
+        controller.changeDraft("half a sentence", cursor: 15)
+        XCTAssertEqual(paragraphText(controller.local.messages.first), "so much zonk")
+
+        _ = await chat.store.setContentFilter(ContentFilterSettings(enabled: true, ownWords: ["zonk"]))
+        await assertEventually { paragraphText(controller.local.messages.first) == "so much z***" }
+        XCTAssertEqual(controller.local.draft, "half a sentence")
+
+        _ = await chat.store.setContentFilter(ContentFilterSettings(enabled: false, ownWords: ["zonk"]))
+        await assertEventually { paragraphText(controller.local.messages.first) == "so much zonk" }
+    }
+
     // MARK: History
 
     func testOpeningAChatShowsItsNewestPage() async throws {
@@ -1083,4 +1102,10 @@ final class ChatControllerTests: XCTestCase {
         controller.toggleChips("m0")
         XCTAssertEqual(try row(chat, "m0").reactions?.chips.count, 13)
     }
+}
+
+/// The text of the first paragraph of `message`.
+private func paragraphText(_ message: ChatMessage?) -> String? {
+    guard case .paragraph(let spans)? = message?.content.blocks.first else { return nil }
+    return spans.map(\.text).joined()
 }

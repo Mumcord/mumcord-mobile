@@ -55,6 +55,11 @@ struct SessionState: Equatable {
     var voiceSettingsChanges = 0
     /// The connection figures the server last sent per person, by session (FR-5.134).
     var personConnections: [UInt32: PersonConnection] = [:]
+    /// "Hide offensive words" and the own words (FR-5.151, FR-5.152); nil until read.
+    var contentFilter: ContentFilterSettings?
+    /// How often the content filter changed. The bridge masks what it hands out, so shown
+    /// chats, conversations and previews are read again each time it grows.
+    var contentFilterChanges = 0
 
     /// True once the server's channels are known and the connection is still alive.
     var showsServer: Bool {
