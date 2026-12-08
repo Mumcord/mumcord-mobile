@@ -20,6 +20,7 @@ use tokio::sync::{mpsc, oneshot};
 use crate::audio_abi::Endpoint;
 use crate::camera_send::{CameraFeed, PhoneCamera};
 use crate::chat::SharedChat;
+use crate::content_filter::SharedFilter;
 use crate::convert;
 use crate::error::BridgeError;
 use crate::events::{self, BridgeEvent, Connection, EngineListener, SharedConnection, lock};
@@ -143,6 +144,8 @@ pub struct MumcordEngine {
     pub(crate) data_dir: PathBuf,
     /// The copies of files the user shares ([`crate::files`]).
     pub(crate) copies: SharedCopies,
+    /// The content filter, which masks what the app shows ([`crate::content_filter`]).
+    pub(crate) filter: SharedFilter,
     /// The engine does not tell its runtime bitrate limit; 0 is none.
     bitrate_limit_kbps: AtomicU32,
     handle: Handle,
@@ -224,6 +227,7 @@ impl MumcordEngine {
         let streams = SharedStreams::default();
         let data_dir = PathBuf::from(&config.data_dir);
         let copies: SharedCopies = Arc::new(Mutex::new(Copies::new(&data_dir)));
+        let filter = SharedFilter::load(&data_dir);
         files::sweep_in_background(&engine, &data_dir, &handle);
         let streams_changed = Arc::new(tokio::sync::Notify::new());
         let (stop_events, stop) = oneshot::channel();
@@ -245,6 +249,7 @@ impl MumcordEngine {
                     changed: streams_changed.clone(),
                 },
                 copies: copies.clone(),
+                filter: filter.clone(),
             },
             listener,
             stop,
@@ -274,6 +279,7 @@ impl MumcordEngine {
             camera,
             data_dir,
             copies,
+            filter,
             bitrate_limit_kbps: AtomicU32::new(0),
             handle,
             runtime: Some(runtime),
@@ -701,6 +707,12 @@ impl MumcordEngine {
 
     /// The full current state.
     pub fn snapshot(&self) -> BridgeSnapshot {
+        self.filter.mask(self.unmasked_snapshot())
+    }
+}
+
+impl MumcordEngine {
+    fn unmasked_snapshot(&self) -> BridgeSnapshot {
         let servers = self.saved.servers();
         let connected = lock(&self.connection).server;
         // Asked before the connection is locked: the engine must not be called under that lock.

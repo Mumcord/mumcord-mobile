@@ -19,6 +19,7 @@ use crate::chat::{
     self, BlockedPerson, ChatId, ChatMessage, ChatNotification, MessageRequests, NotificationKind,
     SharedChat,
 };
+use crate::content_filter::SharedFilter;
 use crate::convert::{self, PersonFlags};
 use crate::files::{self, FileCard, FileChip, SharedCopies};
 use crate::server_info::{self, PersonConnection};
@@ -190,6 +191,15 @@ pub enum BridgeEvent {
     /// [`MumcordEngine::voice_settings`](crate::MumcordEngine::voice_settings) where they are
     /// shown.
     VoiceSettingsChanged,
+    /// The content filter changed ([`MumcordEngine::set_content_filter`](crate::MumcordEngine::set_content_filter)),
+    /// or the shown language changed its lists while it is on. `people` and `activity` replace
+    /// the people of the connection and its activity log, shown with the new filter. Read again
+    /// what is shown of chats, conversations, message requests, link previews and profiles.
+    ContentFilterChanged {
+        settings: crate::ContentFilterSettings,
+        people: Vec<Person>,
+        activity: Vec<ActivityEntry>,
+    },
 }
 
 /// Receives the events; implemented by the app (Kotlin, Swift). Called on one bridge thread, in
@@ -352,8 +362,7 @@ impl Connection {
             .iter()
             .map(|channel| (channel.id, channel.name.clone()))
             .collect();
-        let mut people: Vec<Person> = self.people.values().map(|u| self.person(u)).collect();
-        people.sort_unstable_by_key(|person| person.session);
+        let people = self.people_now();
         ServerState {
             self_session: snapshot.self_session,
             channels: snapshot
@@ -363,6 +372,13 @@ impl Connection {
                 .collect(),
             people,
         }
+    }
+
+    /// The people of the server as last reported, by session.
+    pub(crate) fn people_now(&self) -> Vec<Person> {
+        let mut people: Vec<Person> = self.people.values().map(|u| self.person(u)).collect();
+        people.sort_unstable_by_key(|person| person.session);
+        people
     }
 
     /// The user's own session, once the server is synced.
@@ -722,6 +738,20 @@ pub(crate) struct PumpState {
     pub(crate) streams: StreamParts,
     /// The copies of shared files, deleted when their share ends.
     pub(crate) copies: SharedCopies,
+    /// Masks every event on its way to the app.
+    pub(crate) filter: SharedFilter,
+}
+
+/// Hands the events to the app as the content filter shows them.
+struct Masking {
+    listener: Arc<dyn EngineListener>,
+    filter: SharedFilter,
+}
+
+impl Masking {
+    fn on_event(&self, event: BridgeEvent) {
+        self.listener.on_event(self.filter.mask(event));
+    }
 }
 
 /// Starts the bridge thread that delivers events to `listener` until `stop` is dropped or the
@@ -744,7 +774,9 @@ pub(crate) fn spawn_pump(
                 app,
                 streams: stream_parts,
                 copies,
+                filter,
             } = state;
+            let listener = Masking { listener, filter };
             // Only waits on channels, so it keeps working while the runtime shuts down.
             runtime.block_on(async {
                 loop {

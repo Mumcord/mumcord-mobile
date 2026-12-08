@@ -1,0 +1,59 @@
+# SPDX-License-Identifier: CC-BY-4.0
+# From the "List of Dirty, Naughty, Obscene, and Otherwise Bad Words" (LDNOOBW), file pl,
+# commit 5faf2ba42d7b1c0977169ec3611df25a3c08eb13 of
+# https://github.com/LDNOOBW/List-of-Dirty-Naughty-Obscene-and-Otherwise-Bad-Words
+# Changed: these comment lines added. One word or phrase per line.
+burdel
+burdelmama
+chuj
+chujnia
+ciota
+cipa
+cyc
+debil
+dmuchać
+do kurwy nędzy
+dupa
+dupek
+duperele
+dziwka
+fiut
+gówno
+gówno prawda
+huj
+huj ci w dupę
+jajco
+jajko
+ja pierdolę
+jebać
+jebany
+kurwa
+kurwy
+kutafon
+kutas
+lizać pałę
+obciągać chuja
+obciągać fiuta
+obciągać loda
+pieprzyć
+pierdolec
+pierdolić
+pierdolnąć
+pierdolnięty
+pierdoła
+pierdzieć
+pizda
+pojeb
+pojebany
+popierdolony
+robic loda
+robić loda
+ruchać
+rzygać
+skurwysyn
+sraczka
+srać
+suka
+syf
+wkurwiać
+zajebisty

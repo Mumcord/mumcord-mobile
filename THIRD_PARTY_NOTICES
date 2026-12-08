@@ -22,6 +22,21 @@ Copyright 2022 The Bricolage Grotesque Project Authors (https://github.com/ateli
 The full licence text is in design/fonts/bricolage-grotesque/OFL.txt.
 
 --------------------------------------------------------------------------------
+Word lists of the content filter (bridge/wordlists)
+--------------------------------------------------------------------------------
+
+The built-in word lists of "Hide offensive words" are taken from the "List of Dirty, Naughty,
+Obscene, and Otherwise Bad Words" (LDNOOBW), commit 5faf2ba42d7b1c0977169ec3611df25a3c08eb13,
+with a comment header added to each file and the Norwegian list named nb.
+
+License: Creative Commons Attribution 4.0 International (CC-BY-4.0)
+Source: https://github.com/LDNOOBW/List-of-Dirty-Naughty-Obscene-and-Otherwise-Bad-Words
+Copyright: the LDNOOBW contributors (originally Shutterstock, Inc.)
+
+The full licence text is in bridge/wordlists/LICENSE and at
+https://creativecommons.org/licenses/by/4.0/legalcode.
+
+--------------------------------------------------------------------------------
 Icons (design/icons.json)
 --------------------------------------------------------------------------------
 

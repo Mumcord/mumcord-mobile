@@ -62,6 +62,16 @@
 //! with the desktop's settings model; changes arrive as [`BridgeEvent::AppSettingsChanged`]. A
 //! notification switched off there never arrives as [`BridgeEvent::ChatNotification`].
 //!
+//! # Content filter
+//!
+//! "Hide offensive words" ([`ContentFilterSettings`], [`MumcordEngine::set_content_filter`]) is
+//! off by default. While it is on, the bridge masks listed words (`f***`) in everything it hands
+//! out for reading: messages, previews, names, comments, the activity log and notifications,
+//! in events and in command results alike. Stored text stays unchanged, and what the user edits
+//! is never masked. The app tells the language it shows
+//! ([`MumcordEngine::set_content_filter_language`]); [`BridgeEvent::ContentFilterChanged`] says
+//! when shown text must be read again. Everything runs on the phone.
+//!
 //! # Profile, moderation and the activity log
 //!
 //! [`MumcordEngine::person_profile`] reads a person's comment (in the chat's safe content model)
@@ -191,6 +201,7 @@ mod android;
 mod audio_abi;
 mod camera_send;
 mod chat;
+mod content_filter;
 mod convert;
 mod crash;
 mod emoji;
@@ -231,6 +242,7 @@ pub use chat::{
     PrivateMessageSettings, Reaction, Reactor, ReplyQuote, SafeLink, SentChatRequest, Span,
     emoji_catalog, emoji_name, emoji_tone_names,
 };
+pub use content_filter::ContentFilterSettings;
 pub use crash::{
     CrashKind, CrashReport, crash_delete, crash_delete_all, crash_install, crash_list, crash_read,
     crash_record_foreign, crash_take_unseen, crash_upload_preview,

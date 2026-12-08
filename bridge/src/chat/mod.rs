@@ -36,6 +36,8 @@ pub use types::{
     PendingChange, PendingChangeKind, PendingChangeState, PrivateMessageRule,
     PrivateMessageSettings, Reaction, Reactor, ReplyQuote, SafeLink, SentChatRequest, Span,
 };
+// For the content filter, which masks the texts of a preview.
+pub(crate) use types::LinkPreview;
 
 use crate::events::{BridgeEvent, Connection, SharedConnection, lock};
 use changes::KnownMessages;

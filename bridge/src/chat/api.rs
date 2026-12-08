@@ -144,6 +144,7 @@ impl MumcordEngine {
             })
         })
         .await
+        .map(|value| self.filter.mask(value))
     }
 
     /// Sends text to `chat`: a channel the user may write in, or a person on the server. The
@@ -187,6 +188,7 @@ impl MumcordEngine {
             ))
         })
         .await
+        .map(|value| self.filter.mask(value))
     }
 
     /// Replaces the text of an own message of `chat` with `text`, typed like a new message
@@ -224,6 +226,7 @@ impl MumcordEngine {
             after_change(&engine, &change, &me, &state)
         })
         .await
+        .map(|value| self.filter.mask(value))
     }
 
     /// Deletes an own message of `chat`, at any time: its text and pictures are erased on the
@@ -244,6 +247,7 @@ impl MumcordEngine {
             after_change(&engine, &change, &me, &state)
         })
         .await
+        .map(|value| self.filter.mask(value))
     }
 
     /// "Retry": sends a change that is waiting or was refused (`ChatMessage::pending_change`)
@@ -263,6 +267,7 @@ impl MumcordEngine {
             after_change(&engine, &change, &me, &state)
         })
         .await
+        .map(|value| self.filter.mask(value))
     }
 
     /// "Discard edit": drops an edit that was not sent, so the message shows the text other
@@ -283,6 +288,7 @@ impl MumcordEngine {
             after_change(&engine, &change, &me, &state)
         })
         .await
+        .map(|value| self.filter.mask(value))
     }
 
     /// Sends an image (png, jpeg, gif or webp; at most 25 MiB) to `chat`. An image that fits the
@@ -321,6 +327,7 @@ impl MumcordEngine {
             ))
         })
         .await
+        .map(|value| self.filter.mask(value))
     }
 
     /// The bytes of an image that was sent inside a message (`ImageRef::Embedded`).
@@ -405,6 +412,7 @@ impl MumcordEngine {
                 .and_then(|preview| previews::card(preview, link.host)))
         })
         .await
+        .map(|value| self.filter.mask(value))
     }
 
     /// "×" on a preview card: the card of `url` under the message stays hidden, also after a
@@ -535,6 +543,7 @@ impl MumcordEngine {
             ))
         })
         .await
+        .map(|value| self.filter.mask(value))
     }
 
     /// The private chat with a person on the server, for opening it from the people list: the
@@ -586,6 +595,7 @@ impl MumcordEngine {
                 .collect())
         })
         .await
+        .map(|value| self.filter.mask(value))
     }
 
     /// The held message requests and the chat requests the user sent. They last for the
@@ -598,6 +608,7 @@ impl MumcordEngine {
             Ok(super::message_requests(&engine, view, &me, &state))
         })
         .await
+        .map(|value| self.filter.mask(value))
     }
 
     /// Accepts a message request: its held messages arrive as messages of the conversation, and
@@ -675,6 +686,7 @@ impl MumcordEngine {
             Ok(super::blocked_people(&blocked, &lock(&connection)))
         })
         .await
+        .map(|value| self.filter.mask(value))
     }
 
     /// Blocks a person on the server. Nobody is told. Their private messages and chat requests

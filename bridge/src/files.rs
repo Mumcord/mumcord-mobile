@@ -675,6 +675,7 @@ impl MumcordEngine {
             Ok(posted)
         })
         .await
+        .map(|value| self.filter.mask(value))
     }
 
     /// "Stop sharing" on an own card (FR-7.15): the card shows "Sharing ended" and the copy is

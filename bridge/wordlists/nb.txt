@@ -1,0 +1,45 @@
+# SPDX-License-Identifier: CC-BY-4.0
+# From the "List of Dirty, Naughty, Obscene, and Otherwise Bad Words" (LDNOOBW), file no,
+# commit 5faf2ba42d7b1c0977169ec3611df25a3c08eb13 of
+# https://github.com/LDNOOBW/List-of-Dirty-Naughty-Obscene-and-Otherwise-Bad-Words
+# Changed: these comment lines added. One word or phrase per line.
+asshole
+dritt
+drittsekk
+faen
+faen i helvete
+fan
+fanken
+fitte
+forbanna
+forbannet
+forjævlig
+fuck
+fy faen
+føkk
+føkka
+føkkings
+jævla
+jævlig
+helvete
+helvetet
+kuk
+kukene
+kuker
+morraknuller
+morrapuler
+nigger
+pakkis
+pikk
+pokker
+ræva
+ræven
+satan
+shit
+sinnsykt
+skitt
+sotrør
+ståpikk
+ståpikkene
+ståpikker
+svartheiteste
