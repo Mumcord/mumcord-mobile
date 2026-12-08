@@ -12,6 +12,8 @@ struct MumcordVoiceTile: View {
     let talking: Bool
     let talkingLabel: String
     var mutedLabel: String?
+    /// Mumcord or "Bot", after the name; read with it.
+    var badge: MumcordNameBadge?
     @Environment(\.mumcordTheme) private var theme
 
     var body: some View {
@@ -35,11 +37,16 @@ struct MumcordVoiceTile: View {
                             .offset(x: 4, y: 2)
                     }
                 }
-            LineText(name, style: talking ? .bodyStrong : .body, color: talking ? colors.text : colors.textSecondary)
+            HStack(spacing: MumcordSpace.s1) {
+                LineText(name, style: talking ? .bodyStrong : .body, color: talking ? colors.text : colors.textSecondary)
+                if let badge {
+                    MumcordNameBadgeView(badge: badge)
+                }
+            }
         }
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(name)
+        .accessibilityLabel([name, badge?.label].compactMap { $0 }.joined(separator: ", "))
         .accessibilityValue([talking ? talkingLabel : nil, mutedLabel].compactMap { $0 }.joined(separator: ", "))
     }
 }

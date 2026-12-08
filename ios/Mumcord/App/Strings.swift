@@ -159,6 +159,14 @@ enum Strings {
     static func channelsCollapse(_ p1: String) -> String { format("channels_collapse", p1) }
     static func channelsExpand(_ p1: String) -> String { format("channels_expand", p1) }
     static var channelsMenu: String { text("channels_menu") }
+    static func botsTitle(_ p1: Int) -> String { format("bots_title", p1) }
+    static func botsInChannel(_ p1: String) -> String { format("bots_in_channel", p1) }
+    static var botBadge: String { text("bot_badge") }
+    static var mumcordBadge: String { text("mumcord_badge") }
+    static var botModulePeer: String { text("bot_module_peer") }
+    static var botModuleMusic: String { text("bot_module_music") }
+    static var botModuleHistory: String { text("bot_module_history") }
+    static var botModuleWebhook: String { text("bot_module_webhook") }
     static func channelsOnline(_ p1: Int) -> String {
         plural("channels_online", count: p1, p1)
     }
@@ -181,7 +189,6 @@ enum Strings {
     static func deniedTitleChannel(_ p1: String) -> String { format("denied_title_channel", p1) }
     static var deniedText: String { text("denied_text") }
     static var deniedDismiss: String { text("denied_dismiss") }
-    static func hintFileTransfer(_ p1: String) -> String { format("hint_file_transfer", p1) }
     static func hintWatchTogether(_ p1: String) -> String { format("hint_watch_together", p1) }
     static func hintPluginContent(_ p1: String) -> String { format("hint_plugin_content", p1) }
     static var tabChannels: String { text("tab_channels") }
@@ -280,6 +287,11 @@ enum Strings {
     static var chatImageOpenAction: String { text("chat_image_open_action") }
     static var chatGifAddAction: String { text("chat_gif_add_action") }
     static var chatTruncated: String { text("chat_truncated") }
+    static var chatPreviewOpen: String { text("chat_preview_open") }
+    static func chatPreviewOpenLabel(_ p1: String) -> String { format("chat_preview_open_label", p1) }
+    static func chatPreviewPlay(_ p1: String) -> String { format("chat_preview_play", p1) }
+    static func chatPreviewCard(_ p1: String) -> String { format("chat_preview_card", p1) }
+    static var chatPreviewDismiss: String { text("chat_preview_dismiss") }
     static var chatSending: String { text("chat_sending") }
     static var chatNotSent: String { text("chat_not_sent") }
     static var chatRefused: String { text("chat_refused") }
@@ -509,6 +521,12 @@ enum Strings {
         plural("settings_history_days", count: p1, p1)
     }
     static var settingsHistoryNote: String { text("settings_history_note") }
+    static var settingsLinkPreviews: String { text("settings_link_previews") }
+    static var settingsLinkPreviewsSub: String { text("settings_link_previews_sub") }
+    static var settingsPreviewCache: String { text("settings_preview_cache") }
+    static var settingsPreviewCacheNote: String { text("settings_preview_cache_note") }
+    static var settingsPreviewClear: String { text("settings_preview_clear") }
+    static func settingsPreviewCleared(_ p1: String) -> String { format("settings_preview_cleared", p1) }
     static var settingsSectionMobileData: String { text("settings_section_mobile_data") }
     static var settingsAutoplayStreams: String { text("settings_autoplay_streams") }
     static var settingsLoadMedia: String { text("settings_load_media") }
@@ -700,6 +718,8 @@ enum Strings {
     }
     static var cameraStop: String { text("camera_stop") }
     static var cameraStopSharing: String { text("camera_stop_sharing") }
+    static var cameraOwnLive: String { text("camera_own_live") }
+    static var cameraOwnPaused: String { text("camera_own_paused") }
     static var cameraStopped: String { text("camera_stopped") }
     static var cameraNoticeDismiss: String { text("camera_notice_dismiss") }
     static var cameraProblemNotConnected: String { text("camera_problem_not_connected") }
@@ -834,6 +854,145 @@ enum Strings {
     static var settingsSectionUpdates: String { text("settings_section_updates") }
     static var settingsUpdateCheck: String { text("settings_update_check") }
     static var settingsUpdateCheckSub: String { text("settings_update_check_sub") }
+
+    // MARK: Server info and connection info (FR-5.134)
+
+    static var serverMenu: String { text("server_menu") }
+    static var serverInfoTitle: String { text("server_info_title") }
+    static var serverInfoSectionServer: String { text("server_info_section_server") }
+    static var serverInfoSectionCertificate: String { text("server_info_section_certificate") }
+    static var serverInfoName: String { text("server_info_name") }
+    static var serverInfoAddress: String { text("server_info_address") }
+    static var serverInfoVersion: String { text("server_info_version") }
+    static var serverInfoOs: String { text("server_info_os") }
+    static var serverInfoNone: String { text("server_info_none") }
+    static var serverInfoTlsStatus: String { text("server_info_tls_status") }
+    static var serverInfoTrustedUnchanged: String { text("server_info_trusted_unchanged") }
+    static var serverInfoNotTrusted: String { text("server_info_not_trusted") }
+    static var serverInfoTlsIssuer: String { text("server_info_tls_issuer") }
+    static var serverInfoTlsValid: String { text("server_info_tls_valid") }
+    static func serverInfoValidRange(_ p1: String, _ p2: String) -> String { format("server_info_valid_range", p1, p2) }
+    static var serverInfoSha256: String { text("server_info_sha256") }
+    static var relayMumbot: String { text("relay_mumbot") }
+    static var relayMumbotVersion: String { text("relay_mumbot_version") }
+    static var relayRelay: String { text("relay_relay") }
+    static var relayMumpeerVersion: String { text("relay_mumpeer_version") }
+    static var relayNo: String { text("relay_no") }
+    static func relayYesNamed(_ p1: String) -> String { format("relay_yes_named", p1) }
+    static var relayAvailable: String { text("relay_available") }
+    static func relayAvailableAt(_ p1: String) -> String { format("relay_available_at", p1) }
+    static func relayUnavailable(_ p1: String) -> String { format("relay_unavailable", p1) }
+    static var relayUnavailablePlain: String { text("relay_unavailable_plain") }
+    static var relayUntrusted: String { text("relay_untrusted") }
+    static var relayReasonBotLeft: String { text("relay_reason_bot_left") }
+    static var relayReasonRelayDown: String { text("relay_reason_relay_down") }
+    static var relayReasonConflict: String { text("relay_reason_conflict") }
+    static var relayAllows: String { text("relay_allows") }
+    static var relayAllowsImages: String { text("relay_allows_images") }
+    static var relayAllowsFiles: String { text("relay_allows_files") }
+    static var relayAllowsScreen: String { text("relay_allows_screen") }
+    static var relayAllowsCameras: String { text("relay_allows_cameras") }
+    static var connectionInfoTitle: String { text("connection_info_title") }
+    static var connectionInfoLoading: String { text("connection_info_loading") }
+    static var connectionInfoNone: String { text("connection_info_none") }
+    static var connectionInfoPing: String { text("connection_info_ping") }
+    static func connectionInfoMs(_ p1: Int) -> String { format("connection_info_ms", p1) }
+    static var connectionInfoLoss: String { text("connection_info_loss") }
+    static var connectionInfoLate: String { text("connection_info_late") }
+    static func connectionInfoLossRecentMinutes(_ p1: Int) -> String { format("connection_info_loss_recent_minutes", p1) }
+    static func connectionInfoLossRecentSeconds(_ p1: Int) -> String { format("connection_info_loss_recent_seconds", p1) }
+    static func connectionInfoLateRecentMinutes(_ p1: Int) -> String { format("connection_info_late_recent_minutes", p1) }
+    static func connectionInfoLateRecentSeconds(_ p1: Int) -> String { format("connection_info_late_recent_seconds", p1) }
+    static func connectionInfoPercent(_ p1: String) -> String { format("connection_info_percent", p1) }
+    static var connectionInfoBandwidth: String { text("connection_info_bandwidth") }
+    static func connectionInfoKbps(_ p1: Int) -> String { format("connection_info_kbps", p1) }
+    static var connectionInfoTransport: String { text("connection_info_transport") }
+    static var connectionInfoClient: String { text("connection_info_client") }
+    static var connectionInfoOs: String { text("connection_info_os") }
+
+    // File sharing (FR-5.110 … FR-5.114)
+    static var attachTitle: String { text("attach_title") }
+    static var attachFile: String { text("attach_file") }
+    static var attachMediaFile: String { text("attach_media_file") }
+    static var filesMobileData: String { text("files_mobile_data") }
+    static var filesNoRelay: String { text("files_no_relay") }
+    static var filesRelayNoFiles: String { text("files_relay_no_files") }
+    static var filesNoCertificate: String { text("files_no_certificate") }
+    static var filesP2pOff: String { text("files_p2p_off") }
+    static var filesP2pDirectOnly: String { text("files_p2p_direct_only") }
+    static var filesTooMany: String { text("files_too_many") }
+    static var filesNotSent: String { text("files_not_sent") }
+    static var fileChipChecking: String { text("file_chip_checking") }
+    static func fileChipCheckingPercent(_ p1: Int) -> String { format("file_chip_checking_percent", p1) }
+    static func fileChipTooLarge(_ p1: String) -> String { format("file_chip_too_large", p1) }
+    static func fileChipUnreadable(_ p1: String) -> String { format("file_chip_unreadable", p1) }
+    static func fileChipRefused(_ p1: String) -> String { format("file_chip_refused", p1) }
+    static func fileChipFailed(_ p1: String) -> String { format("file_chip_failed", p1) }
+    static func fileChipRemove(_ p1: String) -> String { format("file_chip_remove", p1) }
+    static func fileCardLabel(_ p1: String, _ p2: String, _ p3: String, _ p4: String) -> String { format("file_card_label", p1, p2, p3, p4) }
+    static func fileChecksum(_ p1: String) -> String { format("file_checksum", p1) }
+    static func fileChecksumFull(_ p1: String) -> String { format("file_checksum_full", p1) }
+    static var fileCopy: String { text("file_copy") }
+    static func fileAvailableWhile(_ p1: String) -> String { format("file_available_while", p1) }
+    static var fileDownload: String { text("file_download") }
+    static var fileRetry: String { text("file_retry") }
+    static func fileRequested(_ p1: String) -> String { format("file_requested", p1) }
+    static func fileQueued(_ p1: Int) -> String { format("file_queued", p1) }
+    static func fileProgress(_ p1: Int, _ p2: String, _ p3: String) -> String { format("file_progress", p1, p2, p3) }
+    static func fileSpeed(_ p1: String, _ p2: String, _ p3: Int) -> String { format("file_speed", p1, p2, p3) }
+    static var fileChecking: String { text("file_checking") }
+    static var fileDone: String { text("file_done") }
+    static var fileMatches: String { text("file_matches") }
+    static var fileOpen: String { text("file_open") }
+    static var fileSave: String { text("file_save") }
+    static var fileMismatch: String { text("file_mismatch") }
+    static func fileFailed(_ p1: String) -> String { format("file_failed", p1) }
+    static func fileFailNoAnswer(_ p1: String) -> String { format("file_fail_no_answer", p1) }
+    static func fileFailBusy(_ p1: String) -> String { format("file_fail_busy", p1) }
+    static var fileFailRelayUnreachable: String { text("file_fail_relay_unreachable") }
+    static var fileFailRelayRegistered: String { text("file_fail_relay_registered") }
+    static var fileFailRelayBusy: String { text("file_fail_relay_busy") }
+    static var fileFailRelayPeer: String { text("file_fail_relay_peer") }
+    static var fileFailRelayRefused: String { text("file_fail_relay_refused") }
+    static var fileFailStalled: String { text("file_fail_stalled") }
+    static var fileFailConnection: String { text("file_fail_connection") }
+    static var fileFailSpace: String { text("file_fail_space") }
+    static var fileFailWrite: String { text("file_fail_write") }
+    static var fileCancelled: String { text("file_cancelled") }
+    static func fileSenderOffline(_ p1: String) -> String { format("file_sender_offline", p1) }
+    static var fileSharingEnded: String { text("file_sharing_ended") }
+    static var fileExpired: String { text("file_expired") }
+    static var fileReceiveOff: String { text("file_receive_off") }
+    static func fileOverLimit(_ p1: String) -> String { format("file_over_limit", p1) }
+    static var fileAnotherDownload: String { text("file_another_download") }
+    static func fileExpiresHours(_ p1: Int) -> String { format("file_expires_hours", p1) }
+    static func fileExpiresMinutes(_ p1: Int) -> String { format("file_expires_minutes", p1) }
+    static func fileDownloadedCount(_ p1: Int) -> String {
+        plural("file_downloaded_count", count: p1, p1)
+    }
+    static func fileSendingTo(_ p1: String, _ p2: Int) -> String { format("file_sending_to", p1, p2) }
+    static func fileWaiting(_ p1: Int) -> String {
+        plural("file_waiting", count: p1, p1)
+    }
+    static var fileStopSharing: String { text("file_stop_sharing") }
+    static var fileChangedOnDisk: String { text("file_changed_on_disk") }
+    static var fileConfirmTitle: String { text("file_confirm_title") }
+    static var fileConfirmName: String { text("file_confirm_name") }
+    static var fileConfirmSize: String { text("file_confirm_size") }
+    static var fileConfirmFrom: String { text("file_confirm_from") }
+    static var fileConfirmChecksum: String { text("file_confirm_checksum") }
+    static var fileConfirmStorage: String { text("file_confirm_storage") }
+    static var fileRiskyTitle: String { text("file_risky_title") }
+    static func fileRisky(_ p1: String, _ p2: String) -> String { format("file_risky", p1, p2) }
+    static var fileDontDownload: String { text("file_dont_download") }
+    static var fileDownloadAnyway: String { text("file_download_anyway") }
+    static var fileDontOpen: String { text("file_dont_open") }
+    static var fileOpenAnyway: String { text("file_open_anyway") }
+    static var fileDownloadNotStarted: String { text("file_download_not_started") }
+    static var fileGone: String { text("file_gone") }
+    static var fileNoViewer: String { text("file_no_viewer") }
+    static var fileSaved: String { text("file_saved") }
+    static var fileNotSaved: String { text("file_not_saved") }
 
     private static func text(_ key: String) -> String {
         NSLocalizedString(key, comment: "")

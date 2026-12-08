@@ -266,8 +266,9 @@ data class MumcordPersonStatus(
 )
 
 /**
- * Person row (`.person`): avatar, name, an optional [note] such as "(you)", and state icons at
- * the end. [talkingDescription] is read by TalkBack while the person talks.
+ * Person row (`.person`): avatar, name, an optional [badge] (Mumcord or "Bot"), an optional
+ * [note] such as "(you)", and state icons at the end. [talkingDescription] is read by TalkBack
+ * while the person talks.
  */
 @Composable
 fun MumcordPersonRow(
@@ -281,6 +282,7 @@ fun MumcordPersonRow(
     locallyMuted: Boolean = false,
     note: String? = null,
     status: List<MumcordPersonStatus> = emptyList(),
+    badge: (@Composable () -> Unit)? = null,
 ) {
     val colors = MumcordTheme.colors
     val nameColor = when {
@@ -315,6 +317,7 @@ fun MumcordPersonRow(
                 color = nameColor,
                 modifier = Modifier.weight(1f, fill = false),
             )
+            badge?.invoke()
             if (note != null) LineText(note, MumcordTheme.typography.small, colors.textMuted)
         }
         if (status.isNotEmpty()) {

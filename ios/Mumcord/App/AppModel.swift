@@ -69,11 +69,13 @@ final class AppModel {
     @ObservationIgnored let idle: IdleAccess?
     /// The last connect, so "Try again" and the password retry keep a link's channel.
     @ObservationIgnored private var lastTarget: ConnectTarget?
+    /// Whether "Bots on this server" is open, kept for the next connections.
+    @ObservationIgnored let botsSection: BotsSectionStore
 
     /// The app's own part of the state; `session` and `connected` in it are not used.
     private var local: AppUiState
     private var session = SessionState()
-    var connectedLocal = ConnectedLocal()
+    var connectedLocal: ConnectedLocal
     /// The window is laid out in two columns (an iPad, see `connectedLayout`), as the app's root
     /// last measured it. Kept apart from `connectedLocal`, which a connection starts afresh: the
     /// window stays what it is.
@@ -104,8 +106,11 @@ final class AppModel {
         crashSource: CrashSource = NoCrashes(),
         appInfo: AppInfo = AppInfo(appVersion: "0.0.0", engineVersion: "", debuggable: true),
         updates: UpdateChecker? = nil,
-        notices: NoticesSource = BundledNotices()
+        notices: NoticesSource = BundledNotices(),
+        botsSection: BotsSectionStore = InMemoryBotsSectionStore()
     ) {
+        self.botsSection = botsSection
+        connectedLocal = ConnectedLocal(botsOpen: botsSection.open)
         self.store = store
         self.setupStore = setupStore
         self.microphone = microphone
@@ -120,8 +125,8 @@ final class AppModel {
         outputNotice = outputs.notice
         let chatStore = ChatStore(session: store, mediaPolicy: mediaPolicy)
         self.chatStore = chatStore
-        chat = ChatController(chats: chatStore, editWindowMs: { TestSettings.editWindowMs })
-        conversation = ChatController(chats: chatStore, keepDraft: false, editWindowMs: { TestSettings.editWindowMs })
+        chat = ChatController(chats: chatStore, editWindowMs: { TestSettings.editWindowMs }, network: network)
+        conversation = ChatController(chats: chatStore, keepDraft: false, editWindowMs: { TestSettings.editWindowMs }, network: network)
         messages = MessagesController(store: store, chats: chatStore)
         more = MoreController(store: store, messageSettings: messageSettings, languages: languages)
         crashes = CrashController(source: crashSource, log: AppLog.write)
@@ -208,12 +213,14 @@ final class AppModel {
         let serversChanged = state.servers != session.servers
         let previousPhase = session.phase
         let whisperEnded = state.whispersEnded != session.whispersEnded
+        let serverInfoChanged = state.serverInfoChanges != session.serverInfoChanges
         session = state
         if serversChanged { ping(state.servers) }
         if !state.showsServer {
             // The end of a connection starts the connected screens afresh.
             releaseHolds()
-            if connectedLocal != ConnectedLocal() { connectedLocal = ConnectedLocal() }
+            let fresh = ConnectedLocal(botsOpen: botsSection.open)
+            if connectedLocal != fresh { connectedLocal = fresh }
         } else if let target = connectedLocal.whisperTarget, state.server?.whisperName(target) == nil {
             // The whisper bar goes away with the person or channel it is for.
             closeWhisper()
@@ -229,6 +236,7 @@ final class AppModel {
             connectedLocal.whisperHeld = false
             connectedLocal.whisperTarget = nil
         }
+        if serverInfoChanged && connectedLocal.serverInfoOpen { loadServerInfo() }
         if state.phase != previousPhase { askSystemAboutLocalNetwork(state) }
         syncChat()
     }
@@ -308,6 +316,8 @@ final class AppModel {
         connectedLocal.voiceOpen = false
         closePerson()
         connectedLocal.menuChannelId = nil
+        connectedLocal.serverMenuOpen = false
+        connectedLocal.serverInfoOpen = false
         more.closeSheet()
         connectedLocal.tab = tab
         syncChat()

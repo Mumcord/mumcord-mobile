@@ -4,13 +4,13 @@
 
 use std::collections::HashMap;
 use std::future::Future;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex};
 
 use mumcord_audio::io::{ExternalCapture, ExternalPlayback};
 use mumcord_engine::screen_share::wire::Codec;
-use mumcord_engine::store::CameraShow;
+use mumcord_engine::store::{CameraShow, FilesMaxSize, Settings};
 use mumcord_engine::{
     Engine, PasswordChange, QueryOutcome, SecretStore, ServerFields, ServerId, ServerQueries,
 };
@@ -23,6 +23,7 @@ use crate::chat::SharedChat;
 use crate::convert;
 use crate::error::BridgeError;
 use crate::events::{self, BridgeEvent, Connection, EngineListener, SharedConnection, lock};
+use crate::files::{self, Copies, SharedCopies};
 use crate::identities;
 use crate::public_servers::PublicList;
 use crate::storage::{SecureStorage, StorageBackend};
@@ -137,6 +138,10 @@ pub struct MumcordEngine {
     pub(crate) video: &'static VideoFrames,
     /// Where the app's camera pictures go, behind the handle of `camera_handle`.
     pub(crate) camera: &'static CameraFeed,
+    /// The engine's data folder, which also holds downloads and the copies of shared files.
+    pub(crate) data_dir: PathBuf,
+    /// The copies of files the user shares ([`crate::files`]).
+    pub(crate) copies: SharedCopies,
     /// The engine does not tell its runtime bitrate limit; 0 is none.
     bitrate_limit_kbps: AtomicU32,
     handle: Handle,
@@ -184,7 +189,7 @@ impl MumcordEngine {
             scope
                 .spawn(|| {
                     handle.block_on(async {
-                        fetch_cameras_on_request(&engine).await?;
+                        apply_phone_settings(&engine).await?;
                         Ok::<_, BridgeError>((
                             saved_servers(&engine).await?,
                             identities::list(&engine).await?,
@@ -216,6 +221,9 @@ impl MumcordEngine {
         let camera = CameraFeed::start();
         engine.camera_set_backend(Arc::new(PhoneCamera(camera)));
         let streams = SharedStreams::default();
+        let data_dir = PathBuf::from(&config.data_dir);
+        let copies: SharedCopies = Arc::new(Mutex::new(Copies::new(&data_dir)));
+        files::sweep_in_background(&engine, &data_dir, &handle);
         let streams_changed = Arc::new(tokio::sync::Notify::new());
         let (stop_events, stop) = oneshot::channel();
         let (own_events, own) = mpsc::unbounded_channel();
@@ -235,6 +243,7 @@ impl MumcordEngine {
                     video,
                     changed: streams_changed.clone(),
                 },
+                copies: copies.clone(),
             },
             listener,
             stop,
@@ -262,6 +271,8 @@ impl MumcordEngine {
             streams_changed,
             video,
             camera,
+            data_dir,
+            copies,
             bitrate_limit_kbps: AtomicU32::new(0),
             handle,
             runtime: Some(runtime),
@@ -511,10 +522,11 @@ impl MumcordEngine {
     /// older chat history soon after. Deciding direct connections here also answers a waiting
     /// [`BridgeEvent::DirectConnectionsQuestion`], as the engine stops waiting for it.
     pub async fn set_app_settings(&self, settings: AppSettings) -> Result<(), BridgeError> {
-        let (engine, saved, connection) = (
+        let (engine, saved, connection, data_dir) = (
             self.engine.clone(),
             self.saved.clone(),
             self.connection.clone(),
+            self.data_dir.clone(),
         );
         self.run(async move {
             let _gate = saved.gate.lock().await;
@@ -525,6 +537,8 @@ impl MumcordEngine {
                 lock(&connection).direct_question = false;
             }
             saved.set_app(app);
+            // A shorter history takes the downloads of the deleted messages with it.
+            files::sweep_in_background(&engine, &data_dir, &tokio::runtime::Handle::current());
             Ok(())
         })
         .await
@@ -754,6 +768,7 @@ impl Drop for MumcordEngine {
         self.capture.close();
         self.playback.close();
         self.video.shut_down();
+        files::release(&self.copies);
         if let Some(runtime) = self.runtime.take() {
             // The object can be released from any thread, also from inside the runtime, where a
             // blocking shutdown would panic.
@@ -768,15 +783,24 @@ fn unknown_server() -> BridgeError {
     }
 }
 
-/// The camera room opens when the user watches a camera (AC-5.23), not by itself when the first
-/// camera turns on, as the desktop's default does.
-async fn fetch_cameras_on_request(engine: &Engine) -> Result<(), BridgeError> {
+/// Saves the engine settings the phones fix in place of the desktop's defaults.
+async fn apply_phone_settings(engine: &Engine) -> Result<(), BridgeError> {
     let mut settings = engine.settings()?;
-    if settings.camera_show != CameraShow::OnOpen {
-        settings.camera_show = CameraShow::OnOpen;
+    if phone_settings(&mut settings) {
         engine.update_settings(settings).await?;
     }
     Ok(())
+}
+
+/// The camera room opens when the user watches a camera (AC-5.23), not by itself when the first
+/// camera turns on, as the desktop's default does. Received files may be as large as a file can
+/// be shared, 2 GiB (FR-7.12); the phones have no setting for a lower limit, and the desktop's
+/// default of 1 GiB would refuse files a phone can send. True when something changed.
+fn phone_settings(settings: &mut Settings) -> bool {
+    let before = (settings.camera_show, settings.files_max_size);
+    settings.camera_show = CameraShow::OnOpen;
+    settings.files_max_size = FilesMaxSize::G2;
+    before != (settings.camera_show, settings.files_max_size)
 }
 
 pub(crate) fn connected_server(connection: &SharedConnection) -> Result<ServerId, BridgeError> {
@@ -872,4 +896,25 @@ async fn saved_server(
         })
         .await?;
     Ok(added.id)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn phones_open_cameras_on_request_and_receive_files_up_to_2_gib() {
+        let mut settings = Settings::default();
+        assert!(
+            phone_settings(&mut settings),
+            "the desktop's defaults are changed"
+        );
+        assert_eq!(settings.camera_show, CameraShow::OnOpen);
+        assert_eq!(settings.files_max_size, FilesMaxSize::G2);
+        assert_eq!(settings.files_max_size.bytes(), crate::files::MAX_FILE_SIZE);
+        assert!(
+            !phone_settings(&mut settings),
+            "nothing to save the second time"
+        );
+    }
 }

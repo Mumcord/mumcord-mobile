@@ -11,6 +11,7 @@ import app.mumcord.mobile.bridge.MobileSettings
 import app.mumcord.mobile.bridge.OwnCamera
 import app.mumcord.mobile.bridge.OwnCameraState
 import app.mumcord.mobile.bridge.Person
+import app.mumcord.mobile.bridge.PersonConnection
 import app.mumcord.mobile.bridge.SavedServer
 import app.mumcord.mobile.bridge.Stream
 import app.mumcord.mobile.bridge.TalkMode
@@ -68,6 +69,13 @@ data class SessionState(
     val directConnectionsQuestion: Boolean = false,
     /** The user's own camera as the engine last reported it (FR-5.74). */
     val ownCamera: OwnCamera = CAMERA_OFF,
+    /**
+     * How often what the server info shows may have changed; an open server info is read again
+     * each time it grows (FR-5.134).
+     */
+    val serverInfoChanges: Int = 0,
+    /** The connection figures the server last sent per person, by session (FR-5.134). */
+    val personConnections: Map<UInt, PersonConnection> = emptyMap(),
 ) {
     /** True once the server's channels are known and the connection is still alive. */
     val showsServer: Boolean
@@ -112,7 +120,14 @@ data class ServerModel(
     val channels: Map<UInt, Channel>,
     val people: Map<UInt, Person>,
 ) {
-    val root: ChannelNode? = buildChannelTree(channels.values, people.values)
+    /** Bots that never talk are left out of the tree; they are listed in [bots] only. */
+    val root: ChannelNode? = buildChannelTree(channels.values, people.values.filterNot { it.isHiddenBot })
+
+    /** Everybody the channel list counts and shows: all people but the bots that never talk. */
+    val listedPeople: Int = people.values.count { !it.isHiddenBot }
+
+    /** "Bots on this server", see [serverBots]. */
+    val bots: List<Person> = serverBots(people.values)
 
     /** The channel the user is in, or null while the server has not said. */
     val selfChannelId: UInt?
@@ -125,7 +140,7 @@ data class ChannelPasswordPrompt(val channelId: UInt, val wrong: Boolean)
 /** A refusal by the server. [detail] is the server's own text and therefore untrusted. */
 data class DeniedAction(val channelId: UInt?, val detail: String)
 
-enum class UnsupportedKind { FileTransfer, WatchTogether, PluginContent }
+enum class UnsupportedKind { WatchTogether, PluginContent }
 
 /**
  * Something a person did that this app cannot show (FR-5.14). [personName] is untrusted text.

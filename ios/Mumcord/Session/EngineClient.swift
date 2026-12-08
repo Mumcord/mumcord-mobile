@@ -32,6 +32,11 @@ protocol EngineClient: AnyObject, Sendable {
     /// What the ban sheet needs about a person; asks the server (up to a few seconds).
     func banTarget(session: UInt32) async throws -> BanTarget
     func banPerson(session: UInt32, ban: BanInput) async throws -> BanResult
+    /// The server info of the connected server (FR-5.134); nil until the server is synced.
+    func serverInfo() async throws -> ServerInfo?
+    /// Names the person whose connection info is shown, nil when none is any more. Their
+    /// figures arrive as `personConnectionChanged`.
+    func watchPersonConnection(session: UInt32?) async throws
     func talkMode() async throws -> TalkMode
     func setTalkMode(mode: TalkMode) async throws
     func audioEndpoints() -> AudioEndpoints
@@ -49,12 +54,25 @@ protocol EngineClient: AnyObject, Sendable {
     func sendMessage(chat: ChatId, text: String, replyTo: ReplyQuote?) async throws -> ChatMessage
     func sendImage(chat: ChatId, bytes: Data, mime: String) async throws -> ChatMessage
     func sendGifFavourite(chat: ChatId, url: String) async throws -> ChatMessage
+    /// File sharing in channels (FR-5.110 … FR-5.114); see the bridge's `files` module.
+    func fileSharingUnavailable() throws -> FileSharingUnavailable?
+    func fileCopyTarget(name: String) throws -> String
+    func fileChipAdd(path: String) throws -> FileChip
+    func fileChipRemove(chipId: UInt64)
+    func sendFiles(chat: ChatId, chipIds: [UInt64]) async throws -> [ChatMessage]
+    func fileStopSharing(shareId: String)
+    func downloadFile(shareId: String) async throws
+    func cancelFileDownload(shareId: String) throws
+    func downloadedFilePath(shareId: String) throws -> String
     func editMessage(chat: ChatId, messageId: String, text: String) async throws -> ChatMessage
     func deleteMessage(chat: ChatId, messageId: String) async throws -> ChatMessage
     func retryMessageChange(chat: ChatId, messageId: String) async throws -> ChatMessage
     func discardMessageChange(chat: ChatId, messageId: String) async throws -> ChatMessage
     func chatImage(chat: ChatId, messageId: String, imageId: String) async throws -> ImageData
     func loadRemoteImage(url: String, loadMedia: Bool) async throws -> ImageData?
+    func linkPreview(url: String, loadMedia: Bool) async throws -> LinkPreview?
+    func dismissLinkPreview(messageId: String, url: String) async throws
+    func clearLinkPreviewCache() async throws -> UInt64
     func mentionCandidates(query: String, limit: UInt32) -> [MentionCandidate]
     func chatLimits() async throws -> ChatLimits
     func markChatRead(chat: ChatId) async throws
@@ -138,6 +156,9 @@ protocol EngineClient: AnyObject, Sendable {
     func stopCamera() async throws
     /// The app's camera stopped by itself; sharing ends with the reason.
     func cameraCaptureFailed(failure: CaptureFailure)
+    /// The app released the camera because the user cannot see it, or runs it again (FR-5.75):
+    /// viewers see "paused" instead of a frozen picture.
+    func setCameraPaused(paused: Bool)
 
     /// Sends one saved crash report with the user's comment (FR-5.103), exactly as
     /// `crashUploadPreview` shows it. Only after the user confirmed it in the upload sheet.

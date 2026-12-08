@@ -29,13 +29,18 @@ struct CameraSharingState: Equatable {
     let viewers: Int
     let facing: CameraFacing
     let canSwitch: Bool
+    /// The own picture shows "paused" (FR-5.77): viewers are told the camera is paused, or the
+    /// camera has not delivered a picture since it ran again.
+    var paused = false
 }
 
-/// The screens' state from the engine's report of the own camera and the chosen camera.
+/// The screens' state from the engine's report of the own camera, the chosen camera and whether
+/// the camera delivers `pictures`.
 func cameraShareUiState(
     camera: OwnCamera,
     facing: CameraFacing,
     facings: Set<CameraFacing>,
+    pictures: Bool,
     notice: CameraProblem?
 ) -> CameraShareUiState {
     let canSwitch = facings.count > 1
@@ -52,7 +57,12 @@ func cameraShareUiState(
         )
     case .sharing:
         return CameraShareUiState(
-            sharing: CameraSharingState(viewers: Int(camera.viewers), facing: facing, canSwitch: canSwitch),
+            sharing: CameraSharingState(
+                viewers: Int(camera.viewers),
+                facing: facing,
+                canSwitch: canSwitch,
+                paused: camera.paused || !pictures
+            ),
             notice: notice
         )
     case .off:

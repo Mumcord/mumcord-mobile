@@ -5,9 +5,10 @@ import SwiftUI
 /// One step of nesting: the indent of a channel's people and sub-channels (`.channel-body`).
 private let indent: CGFloat = 28
 
-/// The Channels tab: server header, optional search field, the channel tree with the tiles of
-/// the streams in the user's channel, and the hints. `hiddenStream` is the stream shown in the
-/// right column of two columns, which has no tile as well.
+/// The Channels tab: server header with the server menu (decision D-19), optional search field,
+/// the channel tree with the tiles of the streams in the user's channel, and the hints.
+/// `hiddenStream` is the stream shown in the right column of two columns, which has no tile as
+/// well.
 struct ChannelsScreen: View {
     let state: ConnectedUiState
     let actions: ConnectedActions
@@ -29,6 +30,8 @@ struct ChannelsScreen: View {
                         MumcordIconButton(icon: MumcordIcons.x, label: Strings.channelsSearchClose, action: actions.closeSearch)
                     } else {
                         MumcordIconButton(icon: MumcordIcons.search, label: Strings.channelsSearch, action: actions.openSearch)
+                        MumcordIconButton(icon: MumcordIcons.moreVertical, label: Strings.serverMenu, action: actions.openServerMenu)
+                            .accessibilityIdentifier("server-menu")
                     }
                 }
             )
@@ -83,6 +86,25 @@ private struct ChannelList: View {
                     case .person(let item):
                         PersonLine(item: item, onOpen: actions.openPerson)
                             .padding(.leading, indent * CGFloat(item.depth))
+                    case .botsHeader(let count, let expanded):
+                        MumcordBotsHeader(
+                            title: Strings.botsTitle(count),
+                            expanded: expanded,
+                            toggleLabel: expanded == true ? Strings.channelCollapse : Strings.channelExpand,
+                            onToggle: actions.toggleBots
+                        )
+                        .accessibilityIdentifier("bots-header")
+                    case .bot(let item):
+                        MumcordBotRow(
+                            name: item.name,
+                            initials: item.name.initials(1),
+                            colorSlot: avatarSlot(item.name),
+                            badgeLabel: Strings.botBadge,
+                            what: botLine(channelName: item.channelName, modules: item.modules),
+                            talking: item.talking,
+                            action: { actions.openPerson(item.session) }
+                        )
+                        .accessibilityIdentifier("bot-row")
                     case .stream(let key, let depth):
                         if let stream = streams.streams[key], key != hiddenStream {
                             StreamTileLine(stream: stream, actions: streamActions)
@@ -148,6 +170,7 @@ private struct PersonLine: View {
             locallyMuted: item.locallyMuted,
             note: item.isSelf ? Strings.channelsSelfMarker : nil,
             status: item.state.statusIcons,
+            badge: item.badge.nameBadge,
             action: { onOpen(item.session) }
         )
         .accessibilityIdentifier("person-row")
@@ -180,7 +203,6 @@ extension UnsupportedHint {
     /// The sentence of the hint; the name in it is untrusted text.
     var text: String {
         switch kind {
-        case .fileTransfer: Strings.hintFileTransfer(personName)
         case .watchTogether: Strings.hintWatchTogether(personName)
         case .pluginContent: Strings.hintPluginContent(personName)
         }

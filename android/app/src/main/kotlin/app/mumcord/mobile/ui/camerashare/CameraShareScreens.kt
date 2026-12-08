@@ -6,12 +6,15 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
@@ -23,6 +26,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -34,6 +38,7 @@ import app.mumcord.mobile.design.components.MumcordButton
 import app.mumcord.mobile.design.components.MumcordButtonStyle
 import app.mumcord.mobile.design.components.MumcordIcon
 import app.mumcord.mobile.design.components.MumcordIconButton
+import app.mumcord.mobile.design.components.MumcordLiveBadge
 import app.mumcord.mobile.design.components.MumcordStageButton
 import app.mumcord.mobile.design.icons.MumcordIcons
 import app.mumcord.mobile.design.theme.MumcordTheme
@@ -51,6 +56,7 @@ const val CAMERA_SHARE_SWITCH_TEST_TAG = "camera-share-switch"
 const val CAMERA_SHARE_START_TEST_TAG = "camera-share-start"
 const val CAMERA_SHARE_CANCEL_TEST_TAG = "camera-share-cancel"
 const val CAMERA_BAR_TEST_TAG = "camera-bar"
+const val OWN_CAMERA_TEST_TAG = "own-camera"
 const val CAMERA_BAR_SWITCH_TEST_TAG = "camera-bar-switch"
 const val CAMERA_BAR_STOP_TEST_TAG = "camera-bar-stop"
 const val CAMERA_NOTICE_TEST_TAG = "camera-notice"
@@ -61,6 +67,12 @@ private val PREVIEW_HEIGHT = 340.dp
 
 /** Inset of the camera chip and the switch button from the picture's edges. */
 private val PREVIEW_INSET = 12.dp
+
+/** Width of the own camera picture while sharing; 16:9 like the picture that is sent. */
+private val OWN_CAMERA_WIDTH = 176.dp
+
+/** Inset of the LIVE badge from the own picture's edges. */
+private val OWN_CAMERA_INSET = 6.dp
 
 /**
  * The preview sheet "Share your camera" (mockup `13-camera-share`): the camera's picture with
@@ -186,6 +198,56 @@ fun CameraBar(state: CameraShareUiState, actions: CameraShareActions) {
                 onClick = actions::dismissNotice,
                 modifier = Modifier.testTag(CAMERA_NOTICE_DISMISS_TEST_TAG),
             )
+        }
+    }
+}
+
+/**
+ * The own camera picture while sharing (FR-5.77, decision D-11), directly above the "Camera on"
+ * bar in the full voice view and in the tablet's left column. It is the camera's viewfinder in
+ * the 16:9 middle crop the engine sends, so it shows what the others see, the front camera
+ * mirrored as in the preview sheet. "LIVE" as on the desktop's self-view; while the camera is
+ * paused (FR-5.75) and until it delivers pictures again, "Paused" instead of the picture.
+ * No mockup.
+ */
+@Composable
+fun OwnCameraTile(sharing: CameraSharingState, preview: @Composable (Modifier) -> Unit, modifier: Modifier = Modifier) {
+    val colors = MumcordTheme.colors
+    val shape = RoundedCornerShape(MumcordRadius.lg)
+    val description = stringResource(if (sharing.paused) R.string.camera_own_paused else R.string.camera_own_live)
+    Box(
+        contentAlignment = Alignment.CenterEnd,
+        modifier = modifier.fillMaxWidth().padding(horizontal = MumcordSpace.s2),
+    ) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .width(OWN_CAMERA_WIDTH)
+                .aspectRatio(16f / 9f)
+                .clip(shape)
+                .background(colors.mediaBg)
+                .border(1.dp, colors.border, shape)
+                .testTag(OWN_CAMERA_TEST_TAG)
+                .clearAndSetSemantics { contentDescription = description },
+        ) {
+            if (sharing.paused) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(MumcordSpace.s1),
+                ) {
+                    MumcordIcon(MumcordIcons.Camera, contentDescription = null, tint = colors.mediaText, size = MumcordSize.iconMd)
+                    BasicText(
+                        text = stringResource(R.string.stream_paused),
+                        style = MumcordTheme.typography.captionStrong.copy(color = colors.mediaText),
+                    )
+                }
+            } else {
+                preview(Modifier.fillMaxSize())
+                MumcordLiveBadge(
+                    stringResource(R.string.stream_live),
+                    Modifier.align(Alignment.TopStart).padding(OWN_CAMERA_INSET),
+                )
+            }
         }
     }
 }

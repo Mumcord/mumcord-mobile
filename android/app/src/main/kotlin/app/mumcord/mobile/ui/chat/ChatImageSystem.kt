@@ -29,11 +29,16 @@ import java.io.IOException
 import java.io.InputStream
 
 /**
- * Where pictures to send come from: the system's photo picker and the system's camera app.
- * Both hand the app one picture. The picker needs no permission; the camera app does, see
- * [rememberChatImageSystem].
+ * Where pictures and files to send come from: the system's photo picker and camera app for a
+ * picture, and for files to share (FR-5.114) the system's file picker and the photo picker with
+ * videos. The pickers need no permission; the camera app does, see [rememberChatImageSystem].
  */
-class ChatImageSystem(val pickPhoto: () -> Unit, val takePhoto: () -> Unit)
+class ChatImageSystem(
+    val pickPhoto: () -> Unit,
+    val takePhoto: () -> Unit,
+    val pickFiles: () -> Unit = {},
+    val pickMediaFiles: () -> Unit = {},
+)
 
 /** A picture read from the phone, in an encoding the chat can send. */
 class PickedImage(val bytes: ByteArray, val mime: String)
@@ -54,12 +59,24 @@ fun rememberChatImageSystem(
     onUnreadable: () -> Unit,
     cameraGranted: () -> Boolean,
     onCameraNeeded: () -> Unit,
+    onFiles: (List<PickedFile>) -> Unit = {},
 ): ChatImageSystem {
     val context = LocalContext.current.applicationContext
     val scope = rememberCoroutineScope()
     val currentOnImage by rememberUpdatedState(onImage)
     val currentOnUnreadable by rememberUpdatedState(onUnreadable)
     val currentOnCameraNeeded by rememberUpdatedState(onCameraNeeded)
+    val currentOnFiles by rememberUpdatedState(onFiles)
+    val described: (List<Uri>) -> Unit = { uris ->
+        if (uris.isNotEmpty()) {
+            scope.launch { currentOnFiles(withContext(Dispatchers.IO) { uris.map { describeFile(context, it) } }) }
+        }
+    }
+    val files = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments(), described)
+    val mediaFiles = rememberLauncherForActivityResult(
+        ActivityResultContracts.PickMultipleVisualMedia(MAX_ATTACHED_FILES),
+        described,
+    )
     val read: (Uri) -> Unit = { uri ->
         scope.launch {
             val image = withContext(Dispatchers.IO) { readImage(context, uri) }
@@ -76,8 +93,12 @@ fun rememberChatImageSystem(
         captureUri = null
         if (saved && uri != null) read(uri)
     }
-    return remember(picker, camera) {
+    return remember(picker, camera, files, mediaFiles) {
         ChatImageSystem(
+            pickFiles = { files.launch(arrayOf("*/*")) },
+            pickMediaFiles = {
+                mediaFiles.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo))
+            },
             pickPhoto = {
                 picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
             },

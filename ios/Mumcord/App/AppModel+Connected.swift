@@ -22,6 +22,12 @@ extension AppModel {
         connectedLocal.menuChannelId = nil
     }
 
+    /// Folds or unfolds "Bots on this server" and remembers it.
+    func toggleBots() {
+        connectedLocal.botsOpen.toggle()
+        botsSection.open = connectedLocal.botsOpen
+    }
+
     /// Joins a channel; the own channel is left alone. A needed password is asked for by an event.
     func join(_ channelId: UInt32) {
         connectedLocal.menuChannelId = nil
@@ -31,6 +37,48 @@ extension AppModel {
 
     func openChannelMenu(_ channelId: UInt32) {
         connectedLocal.menuChannelId = channelId
+    }
+
+    /// The server menu at the top of the Channels tab (decision D-19).
+    func openServerMenu() {
+        connectedLocal.serverMenuOpen = true
+    }
+
+    /// Opens the server info in place of the server menu; it is read as it opens and again
+    /// whenever the engine says it may have changed.
+    func openServerInfo() {
+        connectedLocal.serverMenuOpen = false
+        connectedLocal.serverInfoOpen = true
+        connectedLocal.serverInfo = nil
+        loadServerInfo()
+    }
+
+    func loadServerInfo() {
+        Task {
+            switch await store.serverInfo() {
+            // Read while it was closed again: nothing to show any more.
+            case .ok(let info):
+                if connectedLocal.serverInfoOpen { connectedLocal.serverInfo = info }
+            case .failed:
+                connectedLocal.serverInfoOpen = false
+                store.reportFailure()
+            }
+        }
+    }
+
+    /// Opens the connection info of the person whose sheet is open, in place of the sheet, and
+    /// asks the server for their figures while it is open.
+    func openConnectionInfo() {
+        guard let session = connectedLocal.personSession, !connectedLocal.connectionInfoOpen else { return }
+        connectedLocal.connectionInfoOpen = true
+        Task { await store.watchPersonConnection(session) }
+    }
+
+    /// Closes the connection info, which stops asking the server for the person's figures.
+    private func closeConnectionInfo() {
+        guard connectedLocal.connectionInfoOpen else { return }
+        connectedLocal.connectionInfoOpen = false
+        Task { await store.watchPersonConnection(nil) }
     }
 
     func openSearch() {
@@ -49,6 +97,7 @@ extension AppModel {
     /// Opens the person sheet. The own entry has none: its controls only make sense for others.
     func openPerson(_ session: UInt32) {
         if store.state.server?.selfSession == session { return }
+        closeConnectionInfo()
         connectedLocal.personSession = session
         connectedLocal.volumeDraft = nil
         connectedLocal.moderation = nil
@@ -80,22 +129,28 @@ extension AppModel {
     }
 
     /// Closes whichever sheet is open; an open password question is given up. A moderation
-    /// step goes back to the person sheet it came from.
+    /// step and the connection info go back to the person sheet they came from.
     func dismissSheet() {
         if store.state.channelPassword != nil {
             store.dismissChannelPassword()
             connectedLocal.password = ""
         } else if connectedLocal.moderation != nil, uiState.connected?.sheet?.isModeration == true {
             connectedLocal.moderation = nil
+        } else if connectedLocal.connectionInfoOpen {
+            closeConnectionInfo()
         } else {
             closePerson()
             connectedLocal.menuChannelId = nil
             connectedLocal.outputOpen = false
+            connectedLocal.serverMenuOpen = false
+            connectedLocal.serverInfoOpen = false
+            connectedLocal.serverInfo = nil
         }
     }
 
     /// Closes the person sheet and the moderation step that replaced it.
     func closePerson() {
+        closeConnectionInfo()
         connectedLocal.personSession = nil
         connectedLocal.volumeDraft = nil
         connectedLocal.moderation = nil

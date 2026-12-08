@@ -41,24 +41,20 @@ import app.mumcord.mobile.design.components.MumcordTabBar
 import app.mumcord.mobile.design.icons.MumcordIcons
 import app.mumcord.mobile.design.theme.MumcordTheme
 import app.mumcord.mobile.design.tokens.MumcordSpace
-import app.mumcord.mobile.ui.about.AboutScreen
-import app.mumcord.mobile.ui.about.LicencesScreen
 import app.mumcord.mobile.ui.camerashare.CameraBar
 import app.mumcord.mobile.ui.camerashare.CameraShareSheet
 import app.mumcord.mobile.ui.camerashare.CameraShareUi
+import app.mumcord.mobile.ui.camerashare.OwnCameraTile
 import app.mumcord.mobile.ui.chat.ChatClock
 import app.mumcord.mobile.ui.chat.ChatController
 import app.mumcord.mobile.ui.chat.ChatImageLoader
 import app.mumcord.mobile.ui.chat.ChatImageSystem
 import app.mumcord.mobile.ui.chat.ChatScreen
 import app.mumcord.mobile.ui.chat.ChatUiState
-import app.mumcord.mobile.ui.crash.CrashClock
-import app.mumcord.mobile.ui.crash.CrashReportsScreen
 import app.mumcord.mobile.ui.messages.BlockedPeopleScreen
 import app.mumcord.mobile.ui.messages.MessagesController
 import app.mumcord.mobile.ui.messages.MessagesScreen
 import app.mumcord.mobile.ui.messages.MessagesUiState
-import app.mumcord.mobile.ui.profile.EditProfileScreen
 import app.mumcord.mobile.ui.streams.DirectConnectionsSheet
 import app.mumcord.mobile.ui.streams.MINI_WINDOW_MARGIN
 import app.mumcord.mobile.ui.streams.StreamColumn
@@ -68,7 +64,6 @@ import app.mumcord.mobile.ui.streams.StreamOrientation
 import app.mumcord.mobile.ui.streams.StreamView
 import app.mumcord.mobile.ui.streams.StreamsController
 import app.mumcord.mobile.ui.streams.StreamsUiState
-import app.mumcord.mobile.ui.themes.ThemesScreen
 
 const val DENIED_BANNER_TEST_TAG = "denied-banner"
 const val NAVIGATION_RAIL_TEST_TAG = "navigation-rail"
@@ -219,37 +214,12 @@ private fun ConnectedContent(
                     onBack = messagesActions::back,
                 )
             }
-            ConnectedTab.More -> when {
-                morePage == MorePage.Activity -> ActivityScreen(more, moreActions, chatEnvironment.clock, topInsets)
-                // Null for the moment the voice settings are being read.
-                morePage == MorePage.Settings -> more.settings?.let {
-                    SettingsScreen(it, moreActions, actions.inputLevel, topInsets)
+            ConnectedTab.More -> MorePages(more, moreActions, actions.inputLevel, chatEnvironment.clock, topInsets) {
+                if (messages.blockedOpen) {
+                    BlockedPeopleScreen(messages, messagesActions, topInsets)
+                } else {
+                    MoreScreen(more, moreActions, messagesActions::openBlocked, onIdentities, onDisconnect, topInsets)
                 }
-                // Null for the moment the profile or the themes are being read.
-                morePage == MorePage.EditProfile -> more.profileEdit?.let {
-                    EditProfileScreen(it, moreActions.profile, topInsets)
-                }
-                morePage == MorePage.Themes -> more.themes?.let {
-                    ThemesScreen(it, moreActions.themes, onBack = moreActions::back, topInsets = topInsets)
-                }
-                morePage == MorePage.About -> more.about?.let {
-                    AboutScreen(
-                        it,
-                        moreActions::back,
-                        moreActions::openLicences,
-                        moreActions::openCrashReports,
-                        moreActions.about::dismissUpdate,
-                        topInsets,
-                    )
-                }
-                morePage == MorePage.CrashReports -> more.crashReports?.let {
-                    CrashReportsScreen(it, moreActions.crashes, moreActions::back, topInsets, CrashClock(chatEnvironment.clock))
-                }
-                morePage == MorePage.Licences -> more.licences?.let {
-                    LicencesScreen(it, moreActions::back, moreActions.about::loadLicences, topInsets)
-                }
-                messages.blockedOpen -> BlockedPeopleScreen(messages, messagesActions, topInsets)
-                else -> MoreScreen(more, moreActions, messagesActions::openBlocked, onIdentities, onDisconnect, topInsets)
             }
         }
     }
@@ -257,7 +227,12 @@ private fun ConnectedContent(
         ConnectedBanners(state, actions::dismissDenied, onMicrophone)
         if (voice != null) {
             voice.whisper?.let { WhisperBar(it, actions::setWhisperHeld, actions::closeWhisper) }
-            camera?.let { CameraBar(it.state, it.actions) }
+            camera?.let { ui ->
+                // The own picture has its place in the voice view on phones (FR-5.77); the
+                // tablet's left column is always in view, so it stands there.
+                if (twoColumns) ui.state.sharing?.let { OwnCameraTile(it, ui.preview, Modifier.padding(bottom = MumcordSpace.s2)) }
+                CameraBar(ui.state, ui.actions)
+            }
             VoiceBar(voice, actions, onDisconnect, onMicrophone)
         }
     }

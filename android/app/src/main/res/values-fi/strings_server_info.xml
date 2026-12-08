@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- Written by scripts/translations.py from Mumcord e7749000c062 (ui/src/locales/fi) and i18n/mobile/fi.json. Do not edit by hand. -->
+<resources>
+    <string name="server_menu">Server menu</string>
+    <string name="server_info_title">Palvelimen tiedot</string>
+    <string name="server_info_section_server">Palvelin</string>
+    <string name="server_info_section_certificate">Varmenne</string>
+    <string name="server_info_name">Nimi</string>
+    <string name="server_info_address">Osoite</string>
+    <string name="server_info_version">Versio</string>
+    <string name="server_info_os">Käyttöjärjestelmä</string>
+    <string name="server_info_none">—</string>
+    <string name="server_info_tls_status">Tila</string>
+    <string name="server_info_trusted_unchanged">Luotettu, muuttumaton</string>
+    <string name="server_info_not_trusted">Ei luotettu</string>
+    <string name="server_info_tls_issuer">TLS-varmenteen myöntäjä</string>
+    <string name="server_info_tls_valid">Voimassa</string>
+    <string name="server_info_valid_range">%1$s – %2$s</string>
+    <string name="server_info_sha256">SHA-256</string>
+    <string name="relay_mumbot">Mumbot</string>
+    <string name="relay_mumbot_version">Mumbot-versio</string>
+    <string name="relay_relay">Mumpeer-välityspalvelin</string>
+    <string name="relay_mumpeer_version">Mumpeer-versio</string>
+    <string name="relay_no">Ei</string>
+    <string name="relay_yes_named">Kyllä (%1$s)</string>
+    <string name="relay_available">Saatavilla</string>
+    <string name="relay_available_at">Saatavilla · %1$s</string>
+    <string name="relay_unavailable">Ei saatavilla: %1$s</string>
+    <string name="relay_unavailable_plain">Ei käytettävissä</string>
+    <string name="relay_untrusted">Muuttunut, ei luotettu</string>
+    <string name="relay_reason_bot_left">Välitysbotti poistui palvelimelta.</string>
+    <string name="relay_reason_relay_down">Välityspalvelin ei ole juuri nyt tavoitettavissa (välitysbotin ilmoitus).</string>
+    <string name="relay_reason_conflict">Tällä palvelimella on ilmoitettu kaksi välityspalvelinta; kumpaakaan ei käytetä.</string>
+    <string name="relay_allows">Välityspalvelin sallii</string>
+    <string name="relay_allows_images">Kuvat</string>
+    <string name="relay_allows_files">Tiedostot</string>
+    <string name="relay_allows_screen">Näytön jako</string>
+    <string name="relay_allows_cameras">Kamerat</string>
+    <string name="connection_info_title">Yhteyden tiedot</string>
+    <string name="connection_info_loading">Ladataan…</string>
+    <string name="connection_info_none">Yhteystiedot eivät ole juuri nyt saatavilla.</string>
+    <string name="connection_info_ping">Ping</string>
+    <string name="connection_info_ms">%1$d ms</string>
+    <string name="connection_info_loss">Pakettihävikki</string>
+    <string name="connection_info_late">Myöhästyneet paketit</string>
+    <string name="connection_info_loss_recent_minutes">Pakettihävikki (viimeiset %1$d min)</string>
+    <string name="connection_info_loss_recent_seconds">Pakettihävikki (viimeiset %1$d s)</string>
+    <string name="connection_info_late_recent_minutes">Myöhästyneet paketit (viimeiset %1$d min)</string>
+    <string name="connection_info_late_recent_seconds">Myöhästyneet paketit (viimeiset %1$d s)</string>
+    <string name="connection_info_percent">%1$s %%</string>
+    <string name="connection_info_bandwidth">Kaistanleveys</string>
+    <string name="connection_info_kbps">%1$d kbit/s</string>
+    <string name="connection_info_transport">Puheen siirto</string>
+    <string name="connection_info_client">Asiakasohjelma</string>
+    <string name="connection_info_os">Käyttöjärjestelmä</string>
+</resources>

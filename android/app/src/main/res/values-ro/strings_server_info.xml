@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- Written by scripts/translations.py from Mumcord e7749000c062 (ui/src/locales/ro) and i18n/mobile/ro.json. Do not edit by hand. -->
+<resources>
+    <string name="server_menu">Server menu</string>
+    <string name="server_info_title">Informații server</string>
+    <string name="server_info_section_server">Server</string>
+    <string name="server_info_section_certificate">Certificat</string>
+    <string name="server_info_name">Nume</string>
+    <string name="server_info_address">Adresă</string>
+    <string name="server_info_version">Versiune</string>
+    <string name="server_info_os">Sistem de operare</string>
+    <string name="server_info_none">—</string>
+    <string name="server_info_tls_status">Stare</string>
+    <string name="server_info_trusted_unchanged">De încredere, neschimbat</string>
+    <string name="server_info_not_trusted">Fără încredere</string>
+    <string name="server_info_tls_issuer">Emitentul certificatului TLS</string>
+    <string name="server_info_tls_valid">Valid</string>
+    <string name="server_info_valid_range">%1$s până la %2$s</string>
+    <string name="server_info_sha256">SHA-256</string>
+    <string name="relay_mumbot">Mumbot</string>
+    <string name="relay_mumbot_version">Versiune Mumbot</string>
+    <string name="relay_relay">Releu Mumpeer</string>
+    <string name="relay_mumpeer_version">Versiune Mumpeer</string>
+    <string name="relay_no">Nu</string>
+    <string name="relay_yes_named">Da (%1$s)</string>
+    <string name="relay_available">Disponibil</string>
+    <string name="relay_available_at">Disponibil · %1$s</string>
+    <string name="relay_unavailable">Indisponibil: %1$s</string>
+    <string name="relay_unavailable_plain">Indisponibil</string>
+    <string name="relay_untrusted">Schimbat, nu e de încredere</string>
+    <string name="relay_reason_bot_left">Botul releului a părăsit serverul.</string>
+    <string name="relay_reason_relay_down">Releul nu este accesibil momentan (raportat de botul releului).</string>
+    <string name="relay_reason_conflict">Pe acest server sunt anunțate două relee; niciunul nu este folosit.</string>
+    <string name="relay_allows">Releul permite</string>
+    <string name="relay_allows_images">Imagini</string>
+    <string name="relay_allows_files">Fișiere</string>
+    <string name="relay_allows_screen">Partajarea ecranului</string>
+    <string name="relay_allows_cameras">Camere</string>
+    <string name="connection_info_title">Informații conexiune</string>
+    <string name="connection_info_loading">Se încarcă…</string>
+    <string name="connection_info_none">Informațiile despre conexiune nu sunt disponibile acum.</string>
+    <string name="connection_info_ping">Ping</string>
+    <string name="connection_info_ms">%1$d ms</string>
+    <string name="connection_info_loss">Pierdere de pachete</string>
+    <string name="connection_info_late">Pachete întârziate</string>
+    <string name="connection_info_loss_recent_minutes">Pierdere de pachete (ultimele %1$d min)</string>
+    <string name="connection_info_loss_recent_seconds">Pierdere de pachete (ultimele %1$d s)</string>
+    <string name="connection_info_late_recent_minutes">Pachete întârziate (ultimele %1$d min)</string>
+    <string name="connection_info_late_recent_seconds">Pachete întârziate (ultimele %1$d s)</string>
+    <string name="connection_info_percent">%1$s %%</string>
+    <string name="connection_info_bandwidth">Lățime de bandă</string>
+    <string name="connection_info_kbps">%1$d kbit/s</string>
+    <string name="connection_info_transport">Transport voce</string>
+    <string name="connection_info_client">Client</string>
+    <string name="connection_info_os">Sistem de operare</string>
+</resources>

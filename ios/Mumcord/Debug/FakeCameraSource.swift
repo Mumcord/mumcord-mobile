@@ -4,7 +4,9 @@
 import SwiftUI
 
 /// A camera without a camera: it records what it is asked to do, and its picture is a drawn
-/// person like the mockup's. `trouble` makes it fail as a camera would. It sends nothing to the
+/// person like the mockup's. `trouble` makes it fail as a camera would. Its pictures come at
+/// once after a start, or, with `holdPictures`, only at `deliverPictures`; `interrupt` stops them
+/// as the system does when it takes the camera. It sends nothing to the
 /// engine. Observable, so `FakeCameraProbe` can show UI tests what it was asked to do.
 @MainActor
 @Observable
@@ -15,6 +17,9 @@ final class FakeCameraSource: CameraSource {
     private(set) var running: CameraFacing?
     /// Every start (the camera) and stop (nil), in order.
     private(set) var calls: [CameraFacing?] = []
+    /// A started camera delivers no pictures until `deliverPictures`.
+    var holdPictures = false
+    @ObservationIgnored var onPictures: ((Bool) -> Void)?
 
     init(onTrouble: @escaping (CameraTrouble) -> Void = { _ in }, facings: Set<CameraFacing> = Set(CameraFacing.allCases)) {
         self.onTrouble = onTrouble
@@ -24,11 +29,24 @@ final class FakeCameraSource: CameraSource {
     func start(_ facing: CameraFacing) {
         running = facing
         calls.append(facing)
+        if !holdPictures { onPictures?(true) }
     }
 
     func stop() {
         running = nil
         calls.append(nil)
+        onPictures?(false)
+    }
+
+    /// The first picture of the running camera arrives.
+    func deliverPictures() {
+        if running != nil { onPictures?(true) }
+    }
+
+    /// The system takes the running camera (a call, another app): no pictures until
+    /// `deliverPictures`.
+    func interrupt() {
+        if running != nil { onPictures?(false) }
     }
 
     func trouble(_ trouble: CameraTrouble) {

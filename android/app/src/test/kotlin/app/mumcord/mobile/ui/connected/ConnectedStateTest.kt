@@ -42,6 +42,8 @@ class ConnectedStateTest {
             is ChannelListRow.ChannelItem -> "#${it.name}"
             is ChannelListRow.PersonItem -> it.name
             is ChannelListRow.StreamItem -> "stream of ${it.key.session}"
+            is ChannelListRow.BotsHeader -> "bots (${it.count})"
+            is ChannelListRow.BotItem -> "bot ${it.name}"
         }
     }
 
@@ -206,7 +208,7 @@ class ConnectedStateTest {
 
     @Test
     fun hintsOfTheSessionReachTheScreen() {
-        val hint = UnsupportedHint(1, "Jonas", UnsupportedKind.FileTransfer)
+        val hint = UnsupportedHint(1, "Jonas", UnsupportedKind.WatchTogether)
         assertEquals(listOf(hint), connectedUiState(session.withHint(hint), ConnectedLocal(), "Nordlicht")!!.hints)
     }
 

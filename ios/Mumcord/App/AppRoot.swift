@@ -23,6 +23,7 @@ struct AppRoot: View {
             .onConnectedLayoutChange(model.setTwoColumns)
             .environment(\.cameraGateway, model.camera)
             .environment(\.streamVideo, model.streams.video)
+            .environment(\.streamPictureInPicture, model.streams.pictureInPicture)
             // The colours switch at run time to the shown theme, on every screen (FR-5.81).
             .modifier(AppThemeHost(theme: model.appTheme.shown, phone: theme))
             .onOpenURL { model.openLink($0.absoluteString) }

@@ -27,6 +27,12 @@ struct ConnectedSheetHost: View {
             ModerationSheetHost(sheet: sheet, actions: actions.moderation, onBack: actions.dismissSheet)
         case .channelMenu(let id, let name, let expanded, let canJoin):
             ChannelMenuSheet(id: id, name: name, expanded: expanded, canJoin: canJoin, actions: actions)
+        case .serverMenu(let serverName):
+            ServerMenuSheet(serverName: serverName, actions: actions)
+        case .serverInfo(let sections):
+            ServerInfoSheet(sections: sections, actions: actions)
+        case .connectionInfo(let name, let rows):
+            ConnectionInfoSheet(name: name, rows: rows, actions: actions)
         }
     }
 }
@@ -59,7 +65,9 @@ private struct ChannelPasswordSheet: View {
 
 /// Mockup `06-person-sheet`: the head, the two settings that apply to the user only, private
 /// message and whisper, and the moderation entries the server allows. The card with the chat
-/// request and blocking has no mockup; it sits between whisper and moderation.
+/// request and blocking has no mockup; it sits between whisper and moderation. "Connection info"
+/// (FR-5.134, no mockup) ends the card with private message and whisper, as the desktop lists it
+/// among the person's own entries.
 private struct PersonSheet: View {
     let person: PersonSheetState
     let actions: ConnectedActions
@@ -74,7 +82,9 @@ private struct PersonSheet: View {
                 initials: person.name.initials(1),
                 colorSlot: avatarSlot(person.name),
                 channelName: person.channelName,
-                status: person.state.statusIcons
+                status: person.state.statusIcons,
+                badge: person.badge.nameBadge,
+                detail: person.bot.map { ([$0.software] + botModuleNames($0.modules)).joined(separator: botLineSeparator) }
             )
             .accessibilityIdentifier("person-sheet")
             MumcordList(horizontalMargin: 0, background: theme.colors.bgHover) {
@@ -131,6 +141,21 @@ private struct PersonSheet: View {
                     }
                 )
                 .accessibilityIdentifier("person-whisper")
+                MumcordListRow(
+                    title: Strings.connectionInfoTitle,
+                    icon: MumcordIcons.activity,
+                    divider: true,
+                    action: actions.openConnectionInfo,
+                    trailing: {
+                        MumcordIcon(
+                            icon: MumcordIcons.chevronRight,
+                            label: nil,
+                            tint: theme.colors.textMuted,
+                            size: MumcordSize.iconSm
+                        )
+                    }
+                )
+                .accessibilityIdentifier("person-connection-info")
             }
             PersonMessagingRows(session: person.session, model: model)
             ModerationSection(rows: person.moderation, actions: actions.moderation)

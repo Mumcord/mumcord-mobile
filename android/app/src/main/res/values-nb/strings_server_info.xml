@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- Written by scripts/translations.py from Mumcord e7749000c062 (ui/src/locales/nb) and i18n/mobile/nb.json. Do not edit by hand. -->
+<resources>
+    <string name="server_menu">Server menu</string>
+    <string name="server_info_title">Serverinfo</string>
+    <string name="server_info_section_server">Server</string>
+    <string name="server_info_section_certificate">Sertifikat</string>
+    <string name="server_info_name">Navn</string>
+    <string name="server_info_address">Adresse</string>
+    <string name="server_info_version">Versjon</string>
+    <string name="server_info_os">Operativsystem</string>
+    <string name="server_info_none">—</string>
+    <string name="server_info_tls_status">Status</string>
+    <string name="server_info_trusted_unchanged">Klarert, uendret</string>
+    <string name="server_info_not_trusted">Ikke klarert</string>
+    <string name="server_info_tls_issuer">Utsteder av TLS-sertifikat</string>
+    <string name="server_info_tls_valid">Gyldig</string>
+    <string name="server_info_valid_range">%1$s til %2$s</string>
+    <string name="server_info_sha256">SHA-256</string>
+    <string name="relay_mumbot">Mumbot</string>
+    <string name="relay_mumbot_version">Mumbot-versjon</string>
+    <string name="relay_relay">Mumpeer-relé</string>
+    <string name="relay_mumpeer_version">Mumpeer-versjon</string>
+    <string name="relay_no">Nei</string>
+    <string name="relay_yes_named">Ja (%1$s)</string>
+    <string name="relay_available">Tilgjengelig</string>
+    <string name="relay_available_at">Tilgjengelig · %1$s</string>
+    <string name="relay_unavailable">Ikke tilgjengelig: %1$s</string>
+    <string name="relay_unavailable_plain">Ikke tilgjengelig</string>
+    <string name="relay_untrusted">Endret, ikke klarert</string>
+    <string name="relay_reason_bot_left">Relébotten forlot serveren.</string>
+    <string name="relay_reason_relay_down">Reléet kan ikke nås akkurat nå (meldt av relébotten).</string>
+    <string name="relay_reason_conflict">To reléer er annonsert på denne serveren; ingen av dem brukes.</string>
+    <string name="relay_allows">Reléet tillater</string>
+    <string name="relay_allows_images">Bilder</string>
+    <string name="relay_allows_files">Filer</string>
+    <string name="relay_allows_screen">Skjermdeling</string>
+    <string name="relay_allows_cameras">Kameraer</string>
+    <string name="connection_info_title">Tilkoblingsinfo</string>
+    <string name="connection_info_loading">Laster inn …</string>
+    <string name="connection_info_none">Tilkoblingsinfo er ikke tilgjengelig akkurat nå.</string>
+    <string name="connection_info_ping">Ping</string>
+    <string name="connection_info_ms">%1$d ms</string>
+    <string name="connection_info_loss">Pakketap</string>
+    <string name="connection_info_late">Sene pakker</string>
+    <string name="connection_info_loss_recent_minutes">Pakketap (siste %1$d min)</string>
+    <string name="connection_info_loss_recent_seconds">Pakketap (siste %1$d s)</string>
+    <string name="connection_info_late_recent_minutes">Sene pakker (siste %1$d min)</string>
+    <string name="connection_info_late_recent_seconds">Sene pakker (siste %1$d s)</string>
+    <string name="connection_info_percent">%1$s %%</string>
+    <string name="connection_info_bandwidth">Båndbredde</string>
+    <string name="connection_info_kbps">%1$d kbit/s</string>
+    <string name="connection_info_transport">Taletransport</string>
+    <string name="connection_info_client">Klient</string>
+    <string name="connection_info_os">Operativsystem</string>
+</resources>

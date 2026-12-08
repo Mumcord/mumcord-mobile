@@ -184,6 +184,12 @@ struct ConnectedShell<Chat: View>: View {
                 WhisperBar(whisper: whisper, onHeldChange: actions.setWhisperHeld, onClose: actions.closeWhisper)
             }
             if let camera = model.cameraShare {
+                // The own picture has its place in the voice view on phones (FR-5.77); the
+                // iPad's left column is always in view, so it stands there.
+                if twoColumns, let sharing = camera.uiState.sharing {
+                    OwnCameraTile(sharing: sharing, controller: camera)
+                        .padding(.bottom, MumcordSpace.s2)
+                }
                 CameraBar(state: camera.uiState, controller: camera)
             }
             VoiceBar(voice: voice, actions: actions, onLeave: onDisconnect)

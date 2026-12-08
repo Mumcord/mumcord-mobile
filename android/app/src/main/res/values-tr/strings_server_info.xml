@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- Written by scripts/translations.py from Mumcord e7749000c062 (ui/src/locales/tr) and i18n/mobile/tr.json. Do not edit by hand. -->
+<resources>
+    <string name="server_menu">Server menu</string>
+    <string name="server_info_title">Sunucu bilgisi</string>
+    <string name="server_info_section_server">Sunucu</string>
+    <string name="server_info_section_certificate">Sertifika</string>
+    <string name="server_info_name">Ad</string>
+    <string name="server_info_address">Adres</string>
+    <string name="server_info_version">Sürüm</string>
+    <string name="server_info_os">İşletim sistemi</string>
+    <string name="server_info_none">—</string>
+    <string name="server_info_tls_status">Durum</string>
+    <string name="server_info_trusted_unchanged">Güveniliyor, değişmedi</string>
+    <string name="server_info_not_trusted">Güvenilmiyor</string>
+    <string name="server_info_tls_issuer">TLS sertifikasını veren</string>
+    <string name="server_info_tls_valid">Geçerli</string>
+    <string name="server_info_valid_range">%1$s – %2$s</string>
+    <string name="server_info_sha256">SHA-256</string>
+    <string name="relay_mumbot">Mumbot</string>
+    <string name="relay_mumbot_version">Mumbot sürümü</string>
+    <string name="relay_relay">Mumpeer aktarıcısı</string>
+    <string name="relay_mumpeer_version">Mumpeer sürümü</string>
+    <string name="relay_no">Hayır</string>
+    <string name="relay_yes_named">Evet (%1$s)</string>
+    <string name="relay_available">Kullanılabilir</string>
+    <string name="relay_available_at">Kullanılabilir · %1$s</string>
+    <string name="relay_unavailable">Kullanılamıyor: %1$s</string>
+    <string name="relay_unavailable_plain">Kullanılamıyor</string>
+    <string name="relay_untrusted">Değişti, güvenilmiyor</string>
+    <string name="relay_reason_bot_left">Aktarıcı botu sunucudan ayrıldı.</string>
+    <string name="relay_reason_relay_down">Aktarıcıya şu anda ulaşılamıyor (aktarıcı botu bildirdi).</string>
+    <string name="relay_reason_conflict">Bu sunucuda iki aktarıcı duyuruluyor; hiçbiri kullanılmıyor.</string>
+    <string name="relay_allows">Aktarıcının izin verdikleri</string>
+    <string name="relay_allows_images">Resimler</string>
+    <string name="relay_allows_files">Dosyalar</string>
+    <string name="relay_allows_screen">Ekran paylaşımı</string>
+    <string name="relay_allows_cameras">Kameralar</string>
+    <string name="connection_info_title">Bağlantı bilgisi</string>
+    <string name="connection_info_loading">Yükleniyor…</string>
+    <string name="connection_info_none">Bağlantı bilgisi şu anda kullanılamıyor.</string>
+    <string name="connection_info_ping">Ping</string>
+    <string name="connection_info_ms">%1$d ms</string>
+    <string name="connection_info_loss">Paket kaybı</string>
+    <string name="connection_info_late">Geç paketler</string>
+    <string name="connection_info_loss_recent_minutes">Paket kaybı (son %1$d dk)</string>
+    <string name="connection_info_loss_recent_seconds">Paket kaybı (son %1$d sn)</string>
+    <string name="connection_info_late_recent_minutes">Geç paketler (son %1$d dk)</string>
+    <string name="connection_info_late_recent_seconds">Geç paketler (son %1$d sn)</string>
+    <string name="connection_info_percent">%1$s %%</string>
+    <string name="connection_info_bandwidth">Bant genişliği</string>
+    <string name="connection_info_kbps">%1$d kbit/s</string>
+    <string name="connection_info_transport">Ses aktarımı</string>
+    <string name="connection_info_client">İstemci</string>
+    <string name="connection_info_os">İşletim sistemi</string>
+</resources>

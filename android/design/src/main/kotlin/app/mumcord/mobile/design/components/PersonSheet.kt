@@ -21,8 +21,9 @@ import app.mumcord.mobile.design.tokens.MumcordSize
 import app.mumcord.mobile.design.tokens.MumcordSpace
 
 /**
- * Head of the person sheet (`.phead`): large avatar, name, the channel the person is in and
- * the state icons at the end.
+ * Head of the person sheet (`.phead`): large avatar, name with an optional [badge] (Mumcord or
+ * "Bot"), the channel the person is in, an optional [detail] line (what a bot does) and the
+ * state icons at the end.
  */
 @Composable
 fun MumcordPersonHeader(
@@ -32,6 +33,8 @@ fun MumcordPersonHeader(
     channelName: String,
     modifier: Modifier = Modifier,
     status: List<MumcordPersonStatus> = emptyList(),
+    badge: (@Composable () -> Unit)? = null,
+    detail: String? = null,
 ) {
     val colors = MumcordTheme.colors
     Row(
@@ -41,11 +44,20 @@ fun MumcordPersonHeader(
     ) {
         MumcordAvatar(initials, colorSlot, size = MumcordAvatarSize.Sheet)
         Column(Modifier.weight(1f)) {
-            LineText(name, MumcordTheme.typography.title, colors.text, Modifier.semantics { heading() })
+            Row(horizontalArrangement = Arrangement.spacedBy(MumcordSpace.s2), verticalAlignment = Alignment.CenterVertically) {
+                LineText(
+                    name,
+                    MumcordTheme.typography.title,
+                    colors.text,
+                    Modifier.weight(1f, fill = false).semantics { heading() },
+                )
+                badge?.invoke()
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 MumcordIcon(MumcordIcons.Hash, contentDescription = null, tint = colors.textMuted, size = MumcordSize.iconSm)
                 LineText(channelName, MumcordTheme.typography.small, colors.textMuted)
             }
+            if (detail != null) LineText(detail, MumcordTheme.typography.small, colors.textMuted)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(MumcordSpace.s2)) {
             status.forEach { MumcordIcon(it.icon, it.contentDescription, colors.localMuted, size = MumcordSize.iconMd) }
@@ -84,7 +96,7 @@ fun MumcordSliderRow(
 }
 
 /**
- * A calm, informative line for something the app cannot show, such as "Jonas shared a file ·
+ * A calm, informative line for something the app cannot show, such as "Jonas started watch together ·
  * available in the desktop app". It is not a control.
  */
 @Composable

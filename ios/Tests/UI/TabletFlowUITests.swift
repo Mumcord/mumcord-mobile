@@ -99,7 +99,7 @@ final class TabletFlowUITests: XCTestCase {
         app.row("person-row", containing: "Anna").tapCenter()
         let block = app.element("person-block")
         expectAppears(block)
-        let window = app.windows.firstMatch.frame
+        let window = app.windowFrame
         XCTAssertLessThanOrEqual(block.frame.width, 480)
         XCTAssertEqual(block.frame.midX, window.midX, accuracy: 2)
     }
@@ -178,7 +178,7 @@ final class TabletFlowUITests: XCTestCase {
     private func expectPortrait(_ app: XCUIApplication, _ portrait: Bool, file: StaticString = #filePath, line: UInt = #line) {
         let deadline = Date().addingTimeInterval(10)
         while Date() < deadline {
-            let frame = app.windows.firstMatch.frame
+            let frame = app.windowFrame
             if (frame.height > frame.width) == portrait { return }
             Thread.sleep(forTimeInterval: 0.2)
         }

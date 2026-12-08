@@ -2,13 +2,16 @@
 
 import MumcordBridge
 import PhotosUI
+import QuickLook
 import SwiftUI
 import UIKit
+import UniformTypeIdentifiers
 
 private let maxZoom: CGFloat = 5
 
 /// The sheet over the chat and the full-screen picture, whichever is open, and the system's
-/// photo library and camera when the user adds a picture. The camera is explained before the
+/// photo library and camera when the user adds a picture, its file and photo pickers when the
+/// user shares files, and its viewer and share sheet for a downloaded file. The camera is explained before the
 /// system asks for it, as for the QR scanner; the photo library works without it.
 struct ChatOverlays: View {
     let state: ChatUiState
@@ -17,6 +20,11 @@ struct ChatOverlays: View {
     @State private var pickingPhoto = false
     @State private var pickedPhoto: PhotosPickerItem?
     @State private var takingPhoto = false
+    @State private var pickingFiles = false
+    @State private var pickingMedia = false
+    @State private var pickedMedia: [PhotosPickerItem] = []
+    @State private var preview: URL?
+    @State private var saving: FileRequest?
     /// The camera explanation before "Take photo", while the camera is not allowed.
     @State private var photoQuestion: CameraPermission?
     @Environment(\.cameraGateway) private var camera
@@ -28,8 +36,27 @@ struct ChatOverlays: View {
             switch state.sheet {
             case .gifs(let favourites):
                 GifFavouritesSheet(favourites: favourites, actions: actions, loader: loader)
-            case .imageSource:
-                ImageSourceSheet(onLibrary: pickPhoto, onCamera: takePhoto, onDismiss: actions.dismissSheet)
+            case .imageSource(let files, let unavailable, let onMobileData):
+                ImageSourceSheet(
+                    files: files,
+                    filesUnavailable: unavailable,
+                    onMobileData: onMobileData,
+                    onLibrary: pickPhoto,
+                    onCamera: takePhoto,
+                    onFiles: {
+                        actions.dismissSheet()
+                        pickingFiles = true
+                    },
+                    onMediaFiles: {
+                        actions.dismissSheet()
+                        pickingMedia = true
+                    },
+                    onDismiss: actions.dismissSheet
+                )
+            case .downloadFile(let card, let onMobileData):
+                DownloadFileSheet(card: card, onMobileData: onMobileData, actions: actions)
+            case .openRiskyFile(let card):
+                OpenRiskyFileSheet(card: card, actions: actions)
             case .linkWarning(let link):
                 LinkWarningSheet(link: link, actions: actions)
             case .messageActions(let message, let edit):
@@ -73,6 +100,53 @@ struct ChatOverlays: View {
                 let image = await Task.detached { bytes.flatMap(readPickedImage) }.value
                 deliver(image)
             }
+        }
+        // The system's file picker lends the chosen files; they are copied into the app at once.
+        .fileImporter(isPresented: $pickingFiles, allowedContentTypes: [.item], allowsMultipleSelection: true) { result in
+            switch result {
+            case .success(let urls): actions.filesPicked(urls.map(pickedFile))
+            case .failure(let error): AppLog.write("the file picker failed: \(type(of: error))")
+            }
+        }
+        .photosPicker(
+            isPresented: $pickingMedia,
+            selection: $pickedMedia,
+            maxSelectionCount: maxAttachedFiles,
+            matching: .any(of: [.images, .videos])
+        )
+        .onChange(of: pickedMedia) { _, items in
+            guard !items.isEmpty else { return }
+            pickedMedia = []
+            Task {
+                var files: [PickedFile] = []
+                for item in items {
+                    if let media = try? await item.loadTransferable(type: PickedMedia.self) {
+                        files.append(pickedFile(media.url))
+                    } else {
+                        actions.imageUnreadable()
+                    }
+                }
+                actions.filesPicked(files)
+            }
+        }
+        .onChange(of: state.fileRequest, initial: true) { _, request in
+            guard let request else { return }
+            switch request.kind {
+            // Quick Look shows the file inside the app; its share button opens it in another app.
+            case .open: preview = URL(fileURLWithPath: request.path)
+            case .save: saving = request
+            }
+        }
+        .quickLookPreview($preview)
+        .onChange(of: preview) { old, new in
+            if old != nil, new == nil { actions.fileRequestDone() }
+        }
+        .sheet(item: $saving, onDismiss: { if state.fileRequest != nil { actions.fileRequestDone() } }) { request in
+            FileShareSheet(url: URL(fileURLWithPath: request.path)) { completed in
+                saving = nil
+                actions.fileRequestDone(completed ? .fileSaved : nil)
+            }
+            .presentationDetents([.medium, .large])
         }
         .fullScreenCover(isPresented: $takingPhoto) {
             CameraPicker { photo in
@@ -171,23 +245,83 @@ private struct GifFavouritesSheet: View {
     }
 }
 
-/// Where a picture to send comes from: the photo library or the camera.
+/// What can be added to a message: a picture from the photo library or the camera, and in a
+/// channel a file (FR-5.114) from the phone's files or from the photos and videos. The file rows
+/// are disabled with the desktop's reason where the server offers no file sharing.
 private struct ImageSourceSheet: View {
+    let files: Bool
+    let filesUnavailable: FileSharingUnavailable?
+    let onMobileData: Bool
     let onLibrary: () -> Void
     let onCamera: () -> Void
+    let onFiles: () -> Void
+    let onMediaFiles: () -> Void
     let onDismiss: () -> Void
     @Environment(\.mumcordTheme) private var theme
 
     var body: some View {
-        SheetOverlay(title: Strings.imageSourceTitle, onDismiss: onDismiss) {
+        let note = filesUnavailable?.text ?? (onMobileData ? Strings.filesMobileData : nil)
+        let available = filesUnavailable == nil
+        SheetOverlay(title: files ? Strings.attachTitle : Strings.imageSourceTitle, onDismiss: onDismiss) {
             MumcordList(horizontalMargin: 0, background: theme.colors.bgHover) {
                 MumcordListRow(title: Strings.imageSourceLibrary, icon: MumcordIcons.image, action: onLibrary)
                     .accessibilityIdentifier("image-source-library")
                 MumcordListRow(title: Strings.imageSourceCamera, icon: MumcordIcons.camera, divider: true, action: onCamera)
                     .accessibilityIdentifier("image-source-camera")
+                // Files are shared in channels only (FR-7.10): a private chat has no rows for them.
+                if files {
+                    MumcordListRow(
+                        title: Strings.attachFile,
+                        icon: MumcordIcons.paperclip,
+                        divider: true,
+                        action: available ? onFiles : nil
+                    )
+                    .accessibilityIdentifier("attach-file")
+                    MumcordListRow(
+                        title: Strings.attachMediaFile,
+                        icon: MumcordIcons.image,
+                        divider: true,
+                        action: available ? onMediaFiles : nil
+                    )
+                    .accessibilityIdentifier("attach-media-file")
+                }
+            }
+            // Why the file rows do nothing, or that a shared file is uploaded over mobile data.
+            if files, let note {
+                ParagraphText(note, style: .small, color: available ? theme.colors.warning : theme.colors.textSecondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityIdentifier("attach-files-note")
             }
         }
     }
+}
+
+/// A photo or video the photo picker handed over, as a file in a folder of its own in the app's
+/// temporary folder; the copier moves it into the app's share folder.
+private struct PickedMedia: Transferable {
+    let url: URL
+
+    static var transferRepresentation: some TransferRepresentation {
+        FileRepresentation(importedContentType: .movie) { received in try PickedMedia(keeping: received.file) }
+        FileRepresentation(importedContentType: .image) { received in try PickedMedia(keeping: received.file) }
+    }
+
+    /// The picker deletes its file when the call returns, so it is copied first.
+    init(keeping file: URL) throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let url = folder.appendingPathComponent(file.lastPathComponent)
+        try FileManager.default.copyItem(at: file, to: url)
+        self.url = url
+    }
+}
+
+/// The name and size of a chosen file; the system's names are untrusted and only shown.
+private func pickedFile(_ url: URL) -> PickedFile {
+    let scoped = url.startAccessingSecurityScopedResource()
+    defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+    let size = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize).flatMap { $0 }.map(Int64.init)
+    return PickedFile(source: url, name: url.lastPathComponent, size: size)
 }
 
 /// Before a link is opened whose text names another address than the one it goes to: the real

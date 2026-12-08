@@ -44,8 +44,8 @@ import app.mumcord.mobile.design.tokens.MumcordSpace
 /**
  * A person in the full voice view (`.vtile`): a 72 dp avatar with the name below. [talking]
  * draws the green ring and makes the name strong; [mutedDescription] puts the muted badge on
- * the avatar. TalkBack reads the tile as one item: the name and, as its state, talking and
- * muted.
+ * the avatar. [badge] (Mumcord or "Bot") follows the name. TalkBack reads the tile as one item:
+ * the name with [badgeDescription] and, as its state, talking and muted.
  */
 @Composable
 fun MumcordVoiceTile(
@@ -56,14 +56,17 @@ fun MumcordVoiceTile(
     talkingDescription: String,
     modifier: Modifier = Modifier,
     mutedDescription: String? = null,
+    badge: (@Composable () -> Unit)? = null,
+    badgeDescription: String? = null,
 ) {
     val colors = MumcordTheme.colors
     val state = listOfNotNull(talkingDescription.takeIf { talking }, mutedDescription).joinToString()
+    val spokenName = listOfNotNull(name, badgeDescription).joinToString()
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(MumcordSpace.s2),
         modifier = modifier.clearAndSetSemantics {
-            contentDescription = name
+            contentDescription = spokenName
             if (state.isNotEmpty()) stateDescription = state
         },
     ) {
@@ -94,11 +97,15 @@ fun MumcordVoiceTile(
                 }
             }
         }
-        LineText(
-            text = name,
-            style = if (talking) MumcordTheme.typography.bodyStrong else MumcordTheme.typography.body,
-            color = if (talking) colors.text else colors.textSecondary,
-        )
+        Row(horizontalArrangement = Arrangement.spacedBy(MumcordSpace.s1), verticalAlignment = Alignment.CenterVertically) {
+            LineText(
+                text = name,
+                style = if (talking) MumcordTheme.typography.bodyStrong else MumcordTheme.typography.body,
+                color = if (talking) colors.text else colors.textSecondary,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+            badge?.invoke()
+        }
     }
 }
 

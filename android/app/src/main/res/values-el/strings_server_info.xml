@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- Written by scripts/translations.py from Mumcord e7749000c062 (ui/src/locales/el) and i18n/mobile/el.json. Do not edit by hand. -->
+<resources>
+    <string name="server_menu">Server menu</string>
+    <string name="server_info_title">Πληροφορίες διακομιστή</string>
+    <string name="server_info_section_server">Διακομιστής</string>
+    <string name="server_info_section_certificate">Πιστοποιητικό</string>
+    <string name="server_info_name">Όνομα</string>
+    <string name="server_info_address">Διεύθυνση</string>
+    <string name="server_info_version">Έκδοση</string>
+    <string name="server_info_os">Λειτουργικό σύστημα</string>
+    <string name="server_info_none">—</string>
+    <string name="server_info_tls_status">Κατάσταση</string>
+    <string name="server_info_trusted_unchanged">Αξιόπιστο, αμετάβλητο</string>
+    <string name="server_info_not_trusted">Μη αξιόπιστο</string>
+    <string name="server_info_tls_issuer">Εκδότης πιστοποιητικού TLS</string>
+    <string name="server_info_tls_valid">Έγκυρο</string>
+    <string name="server_info_valid_range">%1$s έως %2$s</string>
+    <string name="server_info_sha256">SHA-256</string>
+    <string name="relay_mumbot">Mumbot</string>
+    <string name="relay_mumbot_version">Έκδοση Mumbot</string>
+    <string name="relay_relay">Ρελέ Mumpeer</string>
+    <string name="relay_mumpeer_version">Έκδοση Mumpeer</string>
+    <string name="relay_no">Όχι</string>
+    <string name="relay_yes_named">Ναι (%1$s)</string>
+    <string name="relay_available">Διαθέσιμο</string>
+    <string name="relay_available_at">Διαθέσιμο · %1$s</string>
+    <string name="relay_unavailable">Μη διαθέσιμο: %1$s</string>
+    <string name="relay_unavailable_plain">Μη διαθέσιμο</string>
+    <string name="relay_untrusted">Άλλαξε, χωρίς εμπιστοσύνη</string>
+    <string name="relay_reason_bot_left">Το bot του ρελέ έφυγε από τον διακομιστή.</string>
+    <string name="relay_reason_relay_down">Το ρελέ δεν είναι προσβάσιμο αυτή τη στιγμή (αναφορά από το bot του ρελέ).</string>
+    <string name="relay_reason_conflict">Σε αυτόν τον διακομιστή ανακοινώνονται δύο ρελέ· κανένα δεν χρησιμοποιείται.</string>
+    <string name="relay_allows">Το ρελέ επιτρέπει</string>
+    <string name="relay_allows_images">Εικόνες</string>
+    <string name="relay_allows_files">Αρχεία</string>
+    <string name="relay_allows_screen">Κοινή χρήση οθόνης</string>
+    <string name="relay_allows_cameras">Κάμερες</string>
+    <string name="connection_info_title">Πληροφορίες σύνδεσης</string>
+    <string name="connection_info_loading">Φόρτωση…</string>
+    <string name="connection_info_none">Οι πληροφορίες σύνδεσης δεν είναι διαθέσιμες αυτή τη στιγμή.</string>
+    <string name="connection_info_ping">Ping</string>
+    <string name="connection_info_ms">%1$d ms</string>
+    <string name="connection_info_loss">Απώλεια πακέτων</string>
+    <string name="connection_info_late">Καθυστερημένα πακέτα</string>
+    <string name="connection_info_loss_recent_minutes">Απώλεια πακέτων (τελευταία %1$d λεπ.)</string>
+    <string name="connection_info_loss_recent_seconds">Απώλεια πακέτων (τελευταία %1$d δευτ.)</string>
+    <string name="connection_info_late_recent_minutes">Καθυστερημένα πακέτα (τελευταία %1$d λεπ.)</string>
+    <string name="connection_info_late_recent_seconds">Καθυστερημένα πακέτα (τελευταία %1$d δευτ.)</string>
+    <string name="connection_info_percent">%1$s %%</string>
+    <string name="connection_info_bandwidth">Εύρος ζώνης</string>
+    <string name="connection_info_kbps">%1$d kbit/s</string>
+    <string name="connection_info_transport">Μεταφορά φωνής</string>
+    <string name="connection_info_client">Πρόγραμμα-πελάτης</string>
+    <string name="connection_info_os">Λειτουργικό σύστημα</string>
+</resources>

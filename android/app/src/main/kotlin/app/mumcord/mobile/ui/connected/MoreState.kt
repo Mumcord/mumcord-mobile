@@ -27,10 +27,13 @@ import app.mumcord.mobile.ui.themes.themesUiState
 enum class MorePage { Main, Activity, Settings, EditProfile, Themes, About, Licences, CrashReports }
 
 /** The choices of the settings that open a sheet. */
-enum class SettingsSheet { TalkMode, DefaultOutput, HistoryAge, Language }
+enum class SettingsSheet { TalkMode, DefaultOutput, HistoryAge, PreviewCache, Language }
 
 /** The days after which chat history is deleted, as the desktop app offers them; null keeps it. */
 val HISTORY_AGE_DAYS: List<UInt?> = listOf(null, 7u, 30u, 90u, 365u)
+
+/** The days after which cached link previews are deleted, as the desktop app offers them; null keeps them. */
+val PREVIEW_CACHE_DAYS: List<UInt?> = listOf(1u, 7u, 30u, null)
 
 data class MoreLocal(
     val page: MorePage = MorePage.Main,
@@ -40,6 +43,8 @@ data class MoreLocal(
     val sheet: SettingsSheet? = null,
     /** Read from the engine each time the settings open; null until it answered. */
     val noiseSuppression: Boolean? = null,
+    /** The bytes "Clear now" freed, said under it until the settings close. */
+    val previewCacheCleared: ULong? = null,
 )
 
 /** The settings screen (mockup `16-settings`). */
@@ -51,8 +56,14 @@ data class SettingsUiState(
     val noiseSuppression: Boolean?,
     /** "Earpiece" is only offered on a phone that has one. */
     val hasEarpiece: Boolean,
+    /**
+     * False on the server list's More screen: the microphone level only moves while the voice
+     * runs, so its row is left out there.
+     */
+    val connected: Boolean,
     val senderOnly: Boolean,
     val sheet: SettingsSheet?,
+    val previewCacheCleared: ULong? = null,
     /** Whether the language row is shown; on Android 12 the app follows the phone's language. */
     val languageChoice: Boolean = false,
 ) {
@@ -65,6 +76,11 @@ data class SettingsUiState(
 
 data class MoreUiState(
     val page: MorePage,
+    /**
+     * False for the server list's More screen, which shows only what works without a server:
+     * no profile, activity, blocked people or Disconnect.
+     */
+    val connected: Boolean,
     val serverName: String,
     /** Entries by others since the log was last looked at. */
     val activityBadge: Int,
@@ -101,7 +117,10 @@ data class MoreExtras(
     val crashes: CrashLocal = CrashLocal(),
 )
 
-/** The More tab as a value, or null while no server is shown. */
+/**
+ * The More tab as a value; with [fromServerList] and no server shown, the server list's More
+ * screen. Null while neither is shown.
+ */
 fun moreUiState(
     session: SessionState,
     local: MoreLocal,
@@ -110,8 +129,10 @@ fun moreUiState(
     senderOnly: Boolean,
     extras: MoreExtras = MoreExtras(),
     languageChoice: Boolean = false,
+    fromServerList: Boolean = false,
 ): MoreUiState? {
-    if (!session.showsServer) return null
+    val connected = session.showsServer
+    if (!connected && !fromServerList) return null
     val mobile = session.mobileSettings
     val app = session.appSettings
     val settings = if (local.page == MorePage.Settings && mobile != null && app != null) {
@@ -120,9 +141,13 @@ fun moreUiState(
             app = app,
             talkMode = session.talkMode,
             noiseSuppression = local.noiseSuppression,
-            hasEarpiece = output.available.any { it.kind == OutputKind.Earpiece },
+            // Which outputs the phone has is only known while a voice session runs, so
+            // "Default audio output" waits for one.
+            hasEarpiece = connected && output.available.any { it.kind == OutputKind.Earpiece },
+            connected = connected,
             senderOnly = senderOnly,
             sheet = local.sheet,
+            previewCacheCleared = local.previewCacheCleared,
             languageChoice = languageChoice,
         )
     } else {
@@ -130,13 +155,15 @@ fun moreUiState(
     }
     return MoreUiState(
         page = local.page,
+        connected = connected,
         serverName = serverName,
         activityBadge = if (local.page == MorePage.Activity) 0 else unseenActivity(session.activity, local.seenActivityId),
         activity = session.activity,
         filter = local.filter,
         settings = settings,
-        profile = extras.profile,
-        profileEdit = if (local.page == MorePage.EditProfile) {
+        // The profile lives on the server.
+        profile = extras.profile.takeIf { connected },
+        profileEdit = if (connected && local.page == MorePage.EditProfile) {
             extras.profile?.let { own -> extras.profileEdit?.let { profileEditUiState(own, it) } }
         } else {
             null

@@ -39,6 +39,8 @@
     <string name="servers_empty_text">Add a Mumble server to start talking.</string>
     <string name="servers_find_more">Find more</string>
     <string name="servers_browse_public">Przeglądaj serwery publiczne</string>
+    <string name="servers_settings">Ustawienia</string>
+    <string name="servers_more_back">Back to the server list</string>
     <string name="public_title">Serwery publiczne</string>
     <string name="public_back">Back to the server list</string>
     <string name="public_loading">Wczytywanie listy…</string>
@@ -162,6 +164,14 @@
     <string name="channels_channel_here_suffix">, you are here</string>
     <string name="channels_channel_locked_suffix">, password protected</string>
     <string name="channels_locked">Password protected</string>
+    <string name="bots_title">Boty na tym serwerze (%1$d)</string>
+    <string name="bots_in_channel">na kanale %1$s</string>
+    <string name="bot_badge">Bot</string>
+    <string name="mumcord_badge">Używa Mumcorda</string>
+    <string name="bot_module_peer">Przekaźnik</string>
+    <string name="bot_module_music">Odtwarza muzykę</string>
+    <string name="bot_module_history">Historia czatu</string>
+    <string name="bot_module_webhook">Webhooki</string>
     <string name="channels_collapse">Collapse %1$s</string>
     <string name="channels_expand">Rozwiń %1$s</string>
     <string name="channels_menu">Channel options</string>
@@ -209,7 +219,6 @@
     <string name="denied_title_channel">You cannot join %1$s</string>
     <string name="denied_text">You do not have permission for this.</string>
     <string name="denied_dismiss">Zamknij</string>
-    <string name="hint_file_transfer">%1$s shared a file · available in the desktop app</string>
     <string name="hint_watch_together">%1$s started watch together · available in the desktop app</string>
     <string name="hint_plugin_content">%1$s shared plugin content · available in the desktop app</string>
     <string name="tab_channels">Kanały</string>
@@ -315,6 +324,11 @@
     <string name="chat_gif_word">GIF</string>
     <string name="chat_image_open_action">Open image</string>
     <string name="chat_gif_add_action">Add to GIF favourites</string>
+    <string name="chat_preview_open">Otwórz w przeglądarce</string>
+    <string name="chat_preview_open_label">Otwórz %1$s w przeglądarce</string>
+    <string name="chat_preview_play">Odtwórz %1$s</string>
+    <string name="chat_preview_card">Podgląd linku: %1$s</string>
+    <string name="chat_preview_dismiss">Ukryj podgląd</string>
     <string name="chat_truncated">This message was shortened.</string>
     <string name="chat_sending">Wysyłanie…</string>
     <string name="chat_not_sent">Nie wysłano.</string>
@@ -541,6 +555,12 @@
         <item quantity="other">%1$d dnia</item>
     </plurals>
     <string name="settings_history_note">Older messages are deleted from this phone automatically. The server is not affected.</string>
+    <string name="settings_link_previews">Pokazuj podglądy linków i osadzenia</string>
+    <string name="settings_link_previews_sub">Mumcord wczytuje linkowane strony, aby pokazać podglądy i odtwarzacze wideo; te strony widzą twój adres IP.</string>
+    <string name="settings_preview_cache">Usuwaj podręczne podglądy starsze niż</string>
+    <string name="settings_preview_cache_note">Link previews, thumbnails and images from the web are kept on this phone so they load faster. Old ones are removed automatically.</string>
+    <string name="settings_preview_clear">Wyczyść teraz</string>
+    <string name="settings_preview_cleared">Wyczyszczono pamięć podręczną, zwolniono %1$s.</string>
     <string name="settings_section_privacy">Prywatność i połączenia</string>
     <string name="settings_direct_connections">Zezwalaj na połączenia bezpośrednie z innymi użytkownikami Mumcorda</string>
     <string name="settings_direct_connections_hint">Połączenia bezpośrednie są szybsze, ale druga osoba może zobaczyć twój adres IP. Dopóki nie zdecydujesz, Mumcord zapyta przy pierwszym użyciu.</string>
@@ -731,6 +751,8 @@
     </plurals>
     <string name="camera_stop">Zatrzymaj</string>
     <string name="camera_stop_sharing">Stop camera</string>
+    <string name="camera_own_live">Your camera, live</string>
+    <string name="camera_own_paused">Your camera, paused</string>
     <string name="camera_stopped">Camera stopped.</string>
     <string name="camera_notice_dismiss">Zamknij</string>
     <string name="camera_problem_not_connected">Nie masz połączenia z serwerem.</string>

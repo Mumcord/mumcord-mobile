@@ -272,6 +272,8 @@ struct MumcordPersonRow: View {
     var locallyMuted = false
     var note: String?
     var status: [MumcordPersonStatus] = []
+    /// Mumcord or "Bot", after the name.
+    var badge: MumcordNameBadge?
     let action: () -> Void
     @Environment(\.mumcordTheme) private var theme
 
@@ -281,6 +283,9 @@ struct MumcordPersonRow: View {
             HStack(spacing: MumcordSpace.s3) {
                 MumcordAvatar(initials: initials, colorSlot: colorSlot, talking: talking)
                 LineText(name, style: talking ? .bodyStrong : .body, color: nameColor)
+                if let badge {
+                    MumcordNameBadgeView(badge: badge)
+                }
                 if let note {
                     LineText(note, style: .small, color: colors.textMuted)
                         .layoutPriority(1)

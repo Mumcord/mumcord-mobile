@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- Server info and a person's connection info (FR-5.134). -->
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="server_menu">Server menu</string>
+    <string name="server_info_title">Server info</string>
+    <string name="server_info_section_server">Server</string>
+    <string name="server_info_section_certificate">Certificate</string>
+    <string name="server_info_name">Name</string>
+    <string name="server_info_address">Address</string>
+    <string name="server_info_version">Version</string>
+    <string name="server_info_os">Operating system</string>
+    <string name="server_info_none">—</string>
+    <string name="server_info_tls_status">Status</string>
+    <string name="server_info_trusted_unchanged">Trusted, unchanged</string>
+    <string name="server_info_not_trusted">Not trusted</string>
+    <string name="server_info_tls_issuer">TLS certificate issuer</string>
+    <string name="server_info_tls_valid">Valid</string>
+    <string name="server_info_valid_range">%1$s to %2$s</string>
+    <string name="server_info_sha256">SHA-256</string>
+    <string name="relay_mumbot">Mumbot</string>
+    <string name="relay_mumbot_version">Mumbot version</string>
+    <string name="relay_relay">Mumpeer relay</string>
+    <string name="relay_mumpeer_version">Mumpeer version</string>
+    <string name="relay_no">No</string>
+    <string name="relay_yes_named">Yes (%1$s)</string>
+    <string name="relay_available">Available</string>
+    <string name="relay_available_at">Available · %1$s</string>
+    <string name="relay_unavailable">Unavailable: %1$s</string>
+    <string name="relay_unavailable_plain">Unavailable</string>
+    <string name="relay_untrusted">Changed, not trusted</string>
+    <string name="relay_reason_bot_left">The relay bot left the server.</string>
+    <string name="relay_reason_relay_down">The relay is not reachable right now (reported by the relay bot).</string>
+    <string name="relay_reason_conflict">Two relays are announced on this server; none is used.</string>
+    <string name="relay_allows">Relay allows</string>
+    <string name="relay_allows_images">Images</string>
+    <string name="relay_allows_files">Files</string>
+    <string name="relay_allows_screen">Screen sharing</string>
+    <string name="relay_allows_cameras">Cameras</string>
+    <string name="connection_info_title">Connection info</string>
+    <string name="connection_info_loading">Loading…</string>
+    <string name="connection_info_none">Connection info is not available right now.</string>
+    <string name="connection_info_ping">Ping</string>
+    <string name="connection_info_ms">%1$d ms</string>
+    <string name="connection_info_loss">Packet loss</string>
+    <string name="connection_info_late">Late packets</string>
+    <string name="connection_info_loss_recent_minutes">Packet loss (last %1$d min)</string>
+    <string name="connection_info_loss_recent_seconds">Packet loss (last %1$d s)</string>
+    <string name="connection_info_late_recent_minutes">Late packets (last %1$d min)</string>
+    <string name="connection_info_late_recent_seconds">Late packets (last %1$d s)</string>
+    <string name="connection_info_percent">%1$s %%</string>
+    <string name="connection_info_bandwidth">Bandwidth</string>
+    <!-- A unit symbol, the same for every number. -->
+    <string name="connection_info_kbps" tools:ignore="PluralsCandidate">%1$d kbit/s</string>
+    <string name="connection_info_transport">Voice transport</string>
+    <string name="connection_info_client">Client</string>
+    <string name="connection_info_os">Operating system</string>
+</resources>

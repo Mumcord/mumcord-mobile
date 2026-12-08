@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- Written by scripts/translations.py from Mumcord e7749000c062 (ui/src/locales/hu) and i18n/mobile/hu.json. Do not edit by hand. -->
+<resources>
+    <string name="server_menu">Server menu</string>
+    <string name="server_info_title">Szerver adatai</string>
+    <string name="server_info_section_server">Szerver</string>
+    <string name="server_info_section_certificate">Tanúsítvány</string>
+    <string name="server_info_name">Név</string>
+    <string name="server_info_address">Cím</string>
+    <string name="server_info_version">Verzió</string>
+    <string name="server_info_os">Operációs rendszer</string>
+    <string name="server_info_none">—</string>
+    <string name="server_info_tls_status">Állapot</string>
+    <string name="server_info_trusted_unchanged">Megbízható, változatlan</string>
+    <string name="server_info_not_trusted">Nem megbízható</string>
+    <string name="server_info_tls_issuer">TLS-tanúsítvány kiállítója</string>
+    <string name="server_info_tls_valid">Érvényes</string>
+    <string name="server_info_valid_range">%1$s – %2$s</string>
+    <string name="server_info_sha256">SHA-256</string>
+    <string name="relay_mumbot">Mumbot</string>
+    <string name="relay_mumbot_version">Mumbot verzió</string>
+    <string name="relay_relay">Mumpeer átjátszó</string>
+    <string name="relay_mumpeer_version">Mumpeer verzió</string>
+    <string name="relay_no">Nem</string>
+    <string name="relay_yes_named">Igen (%1$s)</string>
+    <string name="relay_available">Elérhető</string>
+    <string name="relay_available_at">Elérhető · %1$s</string>
+    <string name="relay_unavailable">Nem elérhető: %1$s</string>
+    <string name="relay_unavailable_plain">Nem elérhető</string>
+    <string name="relay_untrusted">Megváltozott, nem megbízható</string>
+    <string name="relay_reason_bot_left">Az átjátszó botja elhagyta a szervert.</string>
+    <string name="relay_reason_relay_down">Az átjátszó jelenleg nem érhető el (az átjátszó botja jelezte).</string>
+    <string name="relay_reason_conflict">Ezen a szerveren két átjátszót hirdettek meg; a Mumcord egyiket sem használja.</string>
+    <string name="relay_allows">Az átjátszó engedélyezi</string>
+    <string name="relay_allows_images">Képek</string>
+    <string name="relay_allows_files">Fájlok</string>
+    <string name="relay_allows_screen">Képernyőmegosztás</string>
+    <string name="relay_allows_cameras">Kamerák</string>
+    <string name="connection_info_title">Kapcsolati adatok</string>
+    <string name="connection_info_loading">Betöltés…</string>
+    <string name="connection_info_none">A kapcsolat adatai most nem érhetők el.</string>
+    <string name="connection_info_ping">Ping</string>
+    <string name="connection_info_ms">%1$d ms</string>
+    <string name="connection_info_loss">Csomagvesztés</string>
+    <string name="connection_info_late">Késve érkező csomagok</string>
+    <string name="connection_info_loss_recent_minutes">Csomagvesztés (utolsó %1$d perc)</string>
+    <string name="connection_info_loss_recent_seconds">Csomagvesztés (utolsó %1$d mp)</string>
+    <string name="connection_info_late_recent_minutes">Késve érkező csomagok (utolsó %1$d perc)</string>
+    <string name="connection_info_late_recent_seconds">Késve érkező csomagok (utolsó %1$d mp)</string>
+    <string name="connection_info_percent">%1$s %%</string>
+    <string name="connection_info_bandwidth">Sávszélesség</string>
+    <string name="connection_info_kbps">%1$d kbit/s</string>
+    <string name="connection_info_transport">Hangátvitel</string>
+    <string name="connection_info_client">Kliens</string>
+    <string name="connection_info_os">Operációs rendszer</string>
+</resources>

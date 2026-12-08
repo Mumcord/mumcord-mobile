@@ -128,7 +128,7 @@ final class ChatStateTests: XCTestCase {
         let rows = chatRows(
             messages: [message("a")],
             pending: [PendingSend(id: 7, content: .text("hi", reply: nil))],
-            hints: [UnsupportedHint(id: 3, personName: "Jonas", kind: .fileTransfer)],
+            hints: [UnsupportedHint(id: 3, personName: "Jonas", kind: .watchTogether)],
             calendar: utc
         )
         XCTAssertEqual(rows.map(\.id), ["day-2026-5-4", "message-a", "pending-7", "hint-3"])
@@ -399,7 +399,7 @@ final class ChatStateTests: XCTestCase {
     }
 
     func testHintsForThingsTheAppCannotShowAreRowsOfTheChat() throws {
-        let hinted = session.withHint(UnsupportedHint(id: 1, personName: "Jonas", kind: .fileTransfer))
+        let hinted = session.withHint(UnsupportedHint(id: 1, personName: "Jonas", kind: .watchTogether))
         let state = try uiState(ChatLocal(chat: lobby), session: hinted)
         XCTAssertEqual(state.rows.map(\.id), ["hint-1"])
         XCTAssertFalse(state.empty)
@@ -414,7 +414,10 @@ final class ChatStateTests: XCTestCase {
     func testTheOpenSheetIsShownWithItsContents() throws {
         let favourite = GifFavourite(url: "https://gifs.example/a.gif", addedAtMs: 0, lastUsedAtMs: 0)
         XCTAssertEqual(try uiState(ChatLocal(chat: lobby, sheet: .gifs, gifs: [favourite])).sheet, .gifs([favourite]))
-        XCTAssertEqual(try uiState(ChatLocal(chat: lobby, sheet: .imageSource)).sheet, .imageSource)
+        XCTAssertEqual(
+            try uiState(ChatLocal(chat: lobby, sheet: .imageSource)).sheet,
+            .imageSource(files: true, filesUnavailable: nil, onMobileData: false)
+        )
         XCTAssertNil(try uiState(ChatLocal(chat: lobby, gifs: [favourite])).sheet)
     }
 

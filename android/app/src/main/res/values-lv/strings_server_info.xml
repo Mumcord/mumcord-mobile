@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- Written by scripts/translations.py from Mumcord e7749000c062 (ui/src/locales/lv) and i18n/mobile/lv.json. Do not edit by hand. -->
+<resources>
+    <string name="server_menu">Server menu</string>
+    <string name="server_info_title">Servera informācija</string>
+    <string name="server_info_section_server">Serveris</string>
+    <string name="server_info_section_certificate">Sertifikāts</string>
+    <string name="server_info_name">Nosaukums</string>
+    <string name="server_info_address">Adrese</string>
+    <string name="server_info_version">Versija</string>
+    <string name="server_info_os">Operētājsistēma</string>
+    <string name="server_info_none">—</string>
+    <string name="server_info_tls_status">Statuss</string>
+    <string name="server_info_trusted_unchanged">Uzticams, nemainīts</string>
+    <string name="server_info_not_trusted">Neuzticams</string>
+    <string name="server_info_tls_issuer">TLS sertifikāta izdevējs</string>
+    <string name="server_info_tls_valid">Derīgs</string>
+    <string name="server_info_valid_range">%1$s līdz %2$s</string>
+    <string name="server_info_sha256">SHA-256</string>
+    <string name="relay_mumbot">Mumbot</string>
+    <string name="relay_mumbot_version">Mumbot versija</string>
+    <string name="relay_relay">Mumpeer relejs</string>
+    <string name="relay_mumpeer_version">Mumpeer versija</string>
+    <string name="relay_no">Nē</string>
+    <string name="relay_yes_named">Jā (%1$s)</string>
+    <string name="relay_available">Pieejams</string>
+    <string name="relay_available_at">Pieejams · %1$s</string>
+    <string name="relay_unavailable">Nav pieejams: %1$s</string>
+    <string name="relay_unavailable_plain">Nav pieejams</string>
+    <string name="relay_untrusted">Mainīts, neuzticams</string>
+    <string name="relay_reason_bot_left">Releja bots atstāja serveri.</string>
+    <string name="relay_reason_relay_down">Relejs pašlaik nav sasniedzams (ziņoja releja bots).</string>
+    <string name="relay_reason_conflict">Šajā serverī ir paziņoti divi releji; neviens netiek izmantots.</string>
+    <string name="relay_allows">Relejs atļauj</string>
+    <string name="relay_allows_images">Attēli</string>
+    <string name="relay_allows_files">Faili</string>
+    <string name="relay_allows_screen">Ekrāna kopīgošana</string>
+    <string name="relay_allows_cameras">Kameras</string>
+    <string name="connection_info_title">Savienojuma informācija</string>
+    <string name="connection_info_loading">Ielādē…</string>
+    <string name="connection_info_none">Savienojuma informācija šobrīd nav pieejama.</string>
+    <string name="connection_info_ping">Ping</string>
+    <string name="connection_info_ms">%1$d ms</string>
+    <string name="connection_info_loss">Pakešu zudums</string>
+    <string name="connection_info_late">Novēlotas paketes</string>
+    <string name="connection_info_loss_recent_minutes">Pakešu zudums (pēdējās %1$d min)</string>
+    <string name="connection_info_loss_recent_seconds">Pakešu zudums (pēdējās %1$d s)</string>
+    <string name="connection_info_late_recent_minutes">Novēlotas paketes (pēdējās %1$d min)</string>
+    <string name="connection_info_late_recent_seconds">Novēlotas paketes (pēdējās %1$d s)</string>
+    <string name="connection_info_percent">%1$s %%</string>
+    <string name="connection_info_bandwidth">Joslas platums</string>
+    <string name="connection_info_kbps">%1$d kbit/s</string>
+    <string name="connection_info_transport">Balss pārraide</string>
+    <string name="connection_info_client">Klients</string>
+    <string name="connection_info_os">Operētājsistēma</string>
+</resources>

@@ -6,6 +6,7 @@ use mumcord_engine::{
 
 use crate::types::{
     CertificatePrompt, Channel, ChannelPasswordState, ChannelPermissions, ConnectionState, Person,
+    PersonBot,
 };
 
 pub(crate) fn connection_state(state: ConnState) -> ConnectionState {
@@ -94,6 +95,32 @@ pub(crate) fn person(user: &UserView, flags: PersonFlags) -> Person {
                 .iter()
                 .any(|feature| feature == mumcord_engine::pm_rules::FEATURE)
         }),
+        bot: user.mumcord_bot.as_ref().map(person_bot),
+        uses_mumcord: user.mumcord_features.is_some(),
+    }
+}
+
+/// The modules a bot's line names first, in this order: its main job first (as the desktop's
+/// `BOT_MODULES`).
+const BOT_MODULES: [&str; 4] = ["peer", "music", "history", "webhook"];
+
+fn person_bot(bot: &mumcord_engine::mumcord::Bot) -> PersonBot {
+    let rank = |module: &str| {
+        BOT_MODULES
+            .iter()
+            .position(|known| *known == module)
+            .unwrap_or(BOT_MODULES.len())
+    };
+    let mut modules = bot.modules.clone();
+    modules.sort_by(|a, b| rank(a).cmp(&rank(b)).then_with(|| a.cmp(b)));
+    let software = match &bot.version {
+        Some(version) => format!("{} {version}", bot.product),
+        None => bot.product.clone(),
+    };
+    PersonBot {
+        voice: bot.voice,
+        modules,
+        software,
     }
 }
 

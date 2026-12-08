@@ -40,6 +40,10 @@ class TestPatternCamera(private val frames: CameraFrames) : CameraSource {
 
     override val facings: StateFlow<Set<CameraFacing>> = MutableStateFlow(CameraFacing.entries.toSet())
 
+    // The pattern is filmed from the start on.
+    private val filming = MutableStateFlow(false)
+    override val pictures: StateFlow<Boolean> = filming
+
     init {
         repeat(WIDTH * HEIGHT / 4) {
             u.put(NEUTRAL)
@@ -49,12 +53,14 @@ class TestPatternCamera(private val frames: CameraFrames) : CameraSource {
 
     override fun start(facing: CameraFacing) {
         running = facing
+        filming.value = true
         if (thread != null) return
         thread = Thread(::film, "test-pattern-camera").apply { start() }
     }
 
     override fun stop() {
         running = null
+        filming.value = false
         thread?.let {
             it.interrupt()
             it.join()

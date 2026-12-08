@@ -156,6 +156,7 @@ final class MoreController {
     func openSettings() {
         local.page = .settings
         local.noiseSuppression = nil
+        local.previewCacheCleared = nil
         Task {
             guard let voice = await store.voiceSettings() else {
                 store.reportFailure()
@@ -213,6 +214,21 @@ final class MoreController {
     func selectDefaultOutput(_ output: DefaultOutput) {
         closeSheet()
         changeMobile { $0.defaultOutput = output }
+    }
+
+    func selectPreviewCacheDays(_ days: UInt32?) {
+        closeSheet()
+        changeApp { $0.previewCacheDays = days }
+    }
+
+    /// "Clear now": deletes the cached link previews and says how much that freed.
+    func clearPreviewCache() {
+        Task {
+            switch await store.call("clear preview cache", { try await $0.clearLinkPreviewCache() }) {
+            case .ok(let bytes): local.previewCacheCleared = bytes
+            case .failed: store.reportFailure()
+            }
+        }
     }
 
     func selectHistoryAge(_ days: UInt32?) {

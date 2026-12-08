@@ -23,6 +23,8 @@ final class StreamsController {
 
     /// Where the pictures of watched streams come from and where the engine's news of them goes.
     @ObservationIgnored let video: StreamVideo
+    /// The system's picture-in-picture window of the opened stream (FR-5.76).
+    @ObservationIgnored let pictureInPicture: StreamPictureInPicture
     @ObservationIgnored private let store: SessionStore
     @ObservationIgnored private let network: NetworkMonitor?
     /// The last commands sent to the engine; the next ones wait for them, so a stop never
@@ -35,11 +37,21 @@ final class StreamsController {
 
     /// - Parameter network: decides with the mobile data settings whether streams start by
     ///   themselves (FR-5.41); nil counts as Wi-Fi.
-    init(store: SessionStore, network: NetworkMonitor?, video: StreamVideo) {
+    init(
+        store: SessionStore,
+        network: NetworkMonitor?,
+        video: StreamVideo,
+        pictureInPicture: StreamPictureInPicture? = nil
+    ) {
         self.store = store
         self.network = network
         self.video = video
+        let pictureInPicture = pictureInPicture ?? StreamPictureInPicture()
+        self.pictureInPicture = pictureInPicture
         autoplay = network.map { autoplayStreams($0.status, store.state.mobileSettings) } ?? true
+        pictureInPicture.onActiveChange = { [weak self] active in self?.setPictureInPicture(active) }
+        // Closing the system's window stops watching, as on Android.
+        pictureInPicture.onClosed = { [weak self] in self?.close() }
         let states = store.states()
         Task { [weak self] in
             for await state in states {
@@ -209,6 +221,14 @@ final class StreamsController {
         guard onScreen != local.onScreen else { return }
         var next = local
         next.onScreen = onScreen
+        update(next)
+    }
+
+    /// The opened stream plays in the system's picture-in-picture window, or no longer.
+    func setPictureInPicture(_ shown: Bool) {
+        guard shown != local.pictureInPicture else { return }
+        var next = local
+        next.pictureInPicture = shown
         update(next)
     }
 

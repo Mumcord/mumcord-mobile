@@ -4,6 +4,8 @@ package app.mumcord.mobile.ui
 
 import android.Manifest
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
@@ -31,6 +33,7 @@ import app.mumcord.mobile.ui.camerashare.CAMERA_SHARE_START_TEST_TAG
 import app.mumcord.mobile.ui.camerashare.CAMERA_SHARE_SWITCH_TEST_TAG
 import app.mumcord.mobile.ui.camerashare.FAKE_CAMERA_PICTURE_TEST_TAG
 import app.mumcord.mobile.ui.camerashare.FakeCameraSource
+import app.mumcord.mobile.ui.camerashare.OWN_CAMERA_TEST_TAG
 import app.mumcord.mobile.ui.connect.FakeLocalNetworkGateway
 import app.mumcord.mobile.ui.connect.LocalNetworkSystem
 import app.mumcord.mobile.ui.connected.FakeMicrophoneAccess
@@ -132,15 +135,25 @@ class CameraShareUiFlowTest {
         compose.onNodeWithTag(CAMERA_SHARE_START_TEST_TAG).performClick()
         await { shown(CAMERA_BAR_TEST_TAG) && exists("Camera on · 0 watching") }
         assertTrue("the preview closed", !shown(CAMERA_SHARE_PREVIEW_TEST_TAG))
+        // FR-5.77: the own picture stands above the bar, live. The tile replaces its children's
+        // semantics with one description, so the picture is only in the unmerged tree.
+        await { ownCamera("Your camera, live") && shown(FAKE_CAMERA_PICTURE_TEST_TAG, unmerged = true) }
         engine.watchCamera(1u)
         await { exists("Camera on · 1 watching") }
 
         // FR-5.75: off screen the camera is released, sharing goes on; back on screen it resumes.
         compose.runOnUiThread { camera.setOnScreen(false) }
-        await { source.running == null }
+        await { source.running == null && ownCamera("Your camera, paused") }
         assertEquals(OwnCameraState.SHARING, engine.ownCameraState)
-        compose.runOnUiThread { camera.setOnScreen(true) }
+        assertTrue("viewers see the camera paused", engine.cameraPaused)
+        compose.runOnUiThread {
+            source.holdPictures = true
+            camera.setOnScreen(true)
+        }
         await { source.running == CameraFacing.Back }
+        assertTrue("AC-5.43: paused until the camera runs again", ownCamera("Your camera, paused"))
+        compose.runOnUiThread { source.deliverPictures() }
+        await { ownCamera("Your camera, live") }
 
         compose.onNodeWithTag(CAMERA_BAR_STOP_TEST_TAG).performClick()
         await { !shown(CAMERA_BAR_TEST_TAG) && source.running == null }
@@ -168,7 +181,12 @@ class CameraShareUiFlowTest {
         await { !shown(CAMERA_NOTICE_TEST_TAG) }
     }
 
-    private fun shown(tag: String): Boolean = compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
+    private fun ownCamera(description: String): Boolean =
+        compose.onAllNodesWithTag(OWN_CAMERA_TEST_TAG).fetchSemanticsNodes()
+            .any { node -> node.config.getOrNull(SemanticsProperties.ContentDescription)?.contains(description) == true }
+
+    private fun shown(tag: String, unmerged: Boolean = false): Boolean =
+        compose.onAllNodesWithTag(tag, useUnmergedTree = unmerged).fetchSemanticsNodes().isNotEmpty()
 
     private fun exists(text: String, substring: Boolean = false): Boolean =
         compose.onAllNodesWithText(text, substring = substring).fetchSemanticsNodes().isNotEmpty()

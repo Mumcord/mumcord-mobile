@@ -37,6 +37,8 @@
     <string name="servers_empty_text">Add a Mumble server to start talking.</string>
     <string name="servers_find_more">Find more</string>
     <string name="servers_browse_public">सार्वजनिक सर्वर ब्राउज़ करें</string>
+    <string name="servers_settings">सेटिंग्स</string>
+    <string name="servers_more_back">Back to the server list</string>
     <string name="public_title">पब्लिक सर्वर</string>
     <string name="public_back">Back to the server list</string>
     <string name="public_loading">सूची लोड हो रही है…</string>
@@ -154,6 +156,14 @@
     <string name="channels_channel_here_suffix">, you are here</string>
     <string name="channels_channel_locked_suffix">, password protected</string>
     <string name="channels_locked">Password protected</string>
+    <string name="bots_title">इस सर्वर पर बॉट (%1$d)</string>
+    <string name="bots_in_channel">%1$s में</string>
+    <string name="bot_badge">बॉट</string>
+    <string name="mumcord_badge">Mumcord इस्तेमाल करते हैं</string>
+    <string name="bot_module_peer">रिले</string>
+    <string name="bot_module_music">म्यूज़िक चलाता है</string>
+    <string name="bot_module_history">चैट हिस्ट्री</string>
+    <string name="bot_module_webhook">वेबहुक</string>
     <string name="channels_collapse">Collapse %1$s</string>
     <string name="channels_expand">%1$s को बड़ा करें</string>
     <string name="channels_menu">Channel options</string>
@@ -199,7 +209,6 @@
     <string name="denied_title_channel">You cannot join %1$s</string>
     <string name="denied_text">You do not have permission for this.</string>
     <string name="denied_dismiss">खारिज करें</string>
-    <string name="hint_file_transfer">%1$s shared a file · available in the desktop app</string>
     <string name="hint_watch_together">%1$s started watch together · available in the desktop app</string>
     <string name="hint_plugin_content">%1$s shared plugin content · available in the desktop app</string>
     <string name="tab_channels">चैनल</string>
@@ -295,6 +304,11 @@
     <string name="chat_gif_word">GIF</string>
     <string name="chat_image_open_action">Open image</string>
     <string name="chat_gif_add_action">Add to GIF favourites</string>
+    <string name="chat_preview_open">ब्राउज़र में खोलें</string>
+    <string name="chat_preview_open_label">%1$s ब्राउज़र में खोलें</string>
+    <string name="chat_preview_play">%1$s चलाएं</string>
+    <string name="chat_preview_card">लिंक प्रीव्यू: %1$s</string>
+    <string name="chat_preview_dismiss">प्रीव्यू छिपाएं</string>
     <string name="chat_truncated">This message was shortened.</string>
     <string name="chat_sending">भेजी जा रही है…</string>
     <string name="chat_not_sent">नहीं भेजा गया।</string>
@@ -507,6 +521,12 @@
         <item quantity="other">%1$d दिन</item>
     </plurals>
     <string name="settings_history_note">Older messages are deleted from this phone automatically. The server is not affected.</string>
+    <string name="settings_link_previews">लिंक प्रीव्यू और एम्बेड दिखाएं</string>
+    <string name="settings_link_previews_sub">प्रीव्यू और वीडियो प्लेयर दिखाने के लिए Mumcord लिंक किए गए पेज लोड करता है; उन साइटों को आपका IP पता दिखता है।</string>
+    <string name="settings_preview_cache">कैश किए गए प्रीव्यू इतने समय बाद हटाएं</string>
+    <string name="settings_preview_cache_note">Link previews, thumbnails and images from the web are kept on this phone so they load faster. Old ones are removed automatically.</string>
+    <string name="settings_preview_clear">अभी साफ़ करें</string>
+    <string name="settings_preview_cleared">कैश साफ़ हो गया, %1$s खाली हुआ।</string>
     <string name="settings_section_privacy">प्राइवेसी और कनेक्शन</string>
     <string name="settings_direct_connections">दूसरे Mumcord यूज़र से सीधे कनेक्शन की अनुमति दें</string>
     <string name="settings_direct_connections_hint">सीधे कनेक्शन तेज़ होते हैं, लेकिन दूसरा व्यक्ति आपका IP पता देख सकता है। जब तक आप तय नहीं करते, Mumcord पहली बार इस्तेमाल से पहले पूछता है।</string>
@@ -681,6 +701,8 @@
     </plurals>
     <string name="camera_stop">बंद करें</string>
     <string name="camera_stop_sharing">Stop camera</string>
+    <string name="camera_own_live">Your camera, live</string>
+    <string name="camera_own_paused">Your camera, paused</string>
     <string name="camera_stopped">Camera stopped.</string>
     <string name="camera_notice_dismiss">खारिज करें</string>
     <string name="camera_problem_not_connected">आप सर्वर से कनेक्ट नहीं हैं।</string>

@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- Written by scripts/translations.py from Mumcord e7749000c062 (ui/src/locales/ga) and i18n/mobile/ga.json. Do not edit by hand. -->
+<resources>
+    <string name="server_menu">Server menu</string>
+    <string name="server_info_title">Eolas faoin bhfreastalaí</string>
+    <string name="server_info_section_server">Freastalaí</string>
+    <string name="server_info_section_certificate">Teastas</string>
+    <string name="server_info_name">Ainm</string>
+    <string name="server_info_address">Seoladh</string>
+    <string name="server_info_version">Leagan</string>
+    <string name="server_info_os">Córas oibriúcháin</string>
+    <string name="server_info_none">—</string>
+    <string name="server_info_tls_status">Stádas</string>
+    <string name="server_info_trusted_unchanged">Iontaofa, gan athrú</string>
+    <string name="server_info_not_trusted">Neamhiontaofa</string>
+    <string name="server_info_tls_issuer">Eisitheoir an teastais TLS</string>
+    <string name="server_info_tls_valid">Bailí</string>
+    <string name="server_info_valid_range">%1$s go %2$s</string>
+    <string name="server_info_sha256">SHA-256</string>
+    <string name="relay_mumbot">Mumbot</string>
+    <string name="relay_mumbot_version">Leagan Mumbot</string>
+    <string name="relay_relay">Athsheachadán Mumpeer</string>
+    <string name="relay_mumpeer_version">Leagan Mumpeer</string>
+    <string name="relay_no">Níl</string>
+    <string name="relay_yes_named">Tá (%1$s)</string>
+    <string name="relay_available">Ar fáil</string>
+    <string name="relay_available_at">Ar fáil · %1$s</string>
+    <string name="relay_unavailable">Níl ar fáil: %1$s</string>
+    <string name="relay_unavailable_plain">Níl ar fáil</string>
+    <string name="relay_untrusted">Athraithe, gan iontaoibh</string>
+    <string name="relay_reason_bot_left">D’fhág bot an athsheachadáin an freastalaí.</string>
+    <string name="relay_reason_relay_down">Níl an t-athsheachadán inrochtana faoi láthair (arna thuairisciú ag bot an athsheachadáin).</string>
+    <string name="relay_reason_conflict">Fógraítear dhá athsheachadán ar an bhfreastalaí seo; ní úsáidtear ceachtar acu.</string>
+    <string name="relay_allows">Ceadaíonn an t-athsheachadán</string>
+    <string name="relay_allows_images">Íomhánna</string>
+    <string name="relay_allows_files">Comhaid</string>
+    <string name="relay_allows_screen">Comhroinnt scáileáin</string>
+    <string name="relay_allows_cameras">Ceamaraí</string>
+    <string name="connection_info_title">Faisnéis cheangail</string>
+    <string name="connection_info_loading">Á luchtú…</string>
+    <string name="connection_info_none">Níl eolas ceangail ar fáil faoi láthair.</string>
+    <string name="connection_info_ping">Ping</string>
+    <string name="connection_info_ms">%1$d ms</string>
+    <string name="connection_info_loss">Caillteanas paicéad</string>
+    <string name="connection_info_late">Paicéid dhéanacha</string>
+    <string name="connection_info_loss_recent_minutes">Caillteanas paicéad (na %1$d nóim. is déanaí)</string>
+    <string name="connection_info_loss_recent_seconds">Caillteanas paicéad (na %1$d soic. is déanaí)</string>
+    <string name="connection_info_late_recent_minutes">Paicéid dhéanacha (na %1$d nóim. is déanaí)</string>
+    <string name="connection_info_late_recent_seconds">Paicéid dhéanacha (na %1$d soic. is déanaí)</string>
+    <string name="connection_info_percent">%1$s %%</string>
+    <string name="connection_info_bandwidth">Bandaleithead</string>
+    <string name="connection_info_kbps">%1$d kbit/s</string>
+    <string name="connection_info_transport">Iompar gutha</string>
+    <string name="connection_info_client">Cliant</string>
+    <string name="connection_info_os">Córas oibriúcháin</string>
+</resources>

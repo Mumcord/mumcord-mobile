@@ -60,6 +60,7 @@ class CameraXSource(
     }
     private val surfaceRequest = MutableStateFlow<SurfaceRequest?>(null)
     private val available = MutableStateFlow<Set<CameraFacing>>(emptySet())
+    private val delivering = MutableStateFlow(false)
     private var provider: ProcessCameraProvider? = null
     private var wanted: CameraFacing? = null
     private var bound: CameraFacing? = null
@@ -70,23 +71,20 @@ class CameraXSource(
     private var previews = 0
     private var previewBound = false
 
-    private val preview = Preview.Builder().build().apply {
+    // 16:9 like the frames, so the viewfinder shows the same field of view as the picture that
+    // is sent (the own picture, FR-5.77).
+    private val preview = Preview.Builder().setResolutionSelector(sixteenByNine()).build().apply {
         setSurfaceProvider { request -> surfaceRequest.value = request }
     }
     private val analysis = ImageAnalysis.Builder()
         .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
-        .setResolutionSelector(
-            ResolutionSelector.Builder()
-                .setAspectRatioStrategy(AspectRatioStrategy.RATIO_16_9_FALLBACK_AUTO_STRATEGY)
-                .setResolutionStrategy(
-                    ResolutionStrategy(FRAME_SIZE, ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER),
-                )
-                .build(),
-        )
+        .setResolutionSelector(sixteenByNine(FRAME_SIZE))
         .build()
         .apply { setAnalyzer(frameThread) { image -> image.use(::push) } }
 
     override val facings: StateFlow<Set<CameraFacing>> = available
+
+    override val pictures: StateFlow<Boolean> = delivering
 
     init {
         owner.registry.currentState = Lifecycle.State.RESUMED
@@ -116,6 +114,7 @@ class CameraXSource(
         bound = null
         release()
         surfaceRequest.value = null
+        delivering.value = false
     }
 
     @Composable
@@ -152,7 +151,13 @@ class CameraXSource(
             }
             previewBound = withPreview
             opened.cameraInfo.cameraState.observe(owner) { state ->
-                if (state.error?.type == CameraState.ErrorType.CRITICAL) onTrouble(CameraTrouble.Failed)
+                when (state.error?.type) {
+                    CameraState.ErrorType.CRITICAL -> onTrouble(CameraTrouble.Failed)
+                    // The system or another app took the camera (FR-5.75); CameraX opens it again
+                    // by itself when it is free, and the next picture says so.
+                    CameraState.ErrorType.RECOVERABLE -> delivering.value = false
+                    null -> Unit
+                }
             }
             camera = opened
             bound = facing
@@ -170,6 +175,8 @@ class CameraXSource(
     }
 
     private fun push(image: ImageProxy) {
+        // Written once per run or interruption, not for every picture.
+        if (!delivering.value) delivering.value = true
         val (y, u, v) = image.planes
         frames.push(
             image.width,
@@ -184,6 +191,16 @@ class CameraXSource(
         )
     }
 }
+
+/** 16:9 pictures, as close to [size] as the camera has; without a size the camera's choice. */
+private fun sixteenByNine(size: Size? = null): ResolutionSelector = ResolutionSelector.Builder()
+    .setAspectRatioStrategy(AspectRatioStrategy.RATIO_16_9_FALLBACK_AUTO_STRATEGY)
+    .apply {
+        if (size != null) {
+            setResolutionStrategy(ResolutionStrategy(size, ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER))
+        }
+    }
+    .build()
 
 private val CameraFacing.selector: CameraSelector
     get() = when (this) {

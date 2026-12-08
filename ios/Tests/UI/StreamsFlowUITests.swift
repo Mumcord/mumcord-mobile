@@ -101,7 +101,7 @@ final class StreamsFlowUITests: XCTestCase {
     private func expectLandscape(_ app: XCUIApplication, _ landscape: Bool, file: StaticString = #filePath, line: UInt = #line) {
         let deadline = Date().addingTimeInterval(10)
         while Date() < deadline {
-            let frame = app.windows.firstMatch.frame
+            let frame = app.windowFrame
             if (frame.width > frame.height) == landscape { return }
             Thread.sleep(forTimeInterval: 0.2)
         }

@@ -2,6 +2,7 @@
 
 package app.mumcord.mobile.ui.messages
 
+import app.mumcord.mobile.session.isHiddenBot
 import app.mumcord.mobile.bridge.BlockedPerson
 import app.mumcord.mobile.bridge.ChatId
 import app.mumcord.mobile.bridge.ChatMessage
@@ -269,7 +270,7 @@ private fun ChatMessage.preview(): ConversationPreview {
 fun pickerPeople(server: ServerModel, query: String): List<PickerPerson> {
     val needle = query.trim()
     return server.people.values
-        .filter { it.session != server.selfSession && it.name.contains(needle, ignoreCase = true) }
+        .filter { it.session != server.selfSession && !it.isHiddenBot && it.name.contains(needle, ignoreCase = true) }
         .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.name })
         .map { PickerPerson(it.session, it.name) }
 }

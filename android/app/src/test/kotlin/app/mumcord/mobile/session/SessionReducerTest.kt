@@ -60,7 +60,7 @@ class SessionReducerTest {
             *connected,
             BridgeEvent.ChannelPasswordChanged(1u, ChannelPasswordState.REQUIRED),
             BridgeEvent.ActionDenied(1u, "Permission denied."),
-        ).withHint(UnsupportedHint(1, "Jonas", UnsupportedKind.FileTransfer))
+        ).withHint(UnsupportedHint(1, "Jonas", UnsupportedKind.WatchTogether))
         assertEquals(DeniedAction(1u, "Permission denied."), state.denied)
 
         val ended = state.fold(BridgeEvent.ConnectionChanged(ConnectionState.Disconnected(null)))
@@ -72,7 +72,7 @@ class SessionReducerTest {
     @Test
     fun hintsKeepOnlyTheNewestFew() {
         val state = (1L..5L).fold(SessionState()) { state, id ->
-            state.withHint(UnsupportedHint(id, "Jonas", UnsupportedKind.FileTransfer))
+            state.withHint(UnsupportedHint(id, "Jonas", UnsupportedKind.WatchTogether))
         }
         assertEquals(listOf(3L, 4L, 5L), state.hints.map { it.id })
     }

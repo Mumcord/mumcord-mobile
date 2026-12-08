@@ -150,6 +150,7 @@ LOCK_ALWAYS_ON_SECONDS=60
 SCENARIOS=(
   "granted granted alone ${TEST_PACKAGE}.ConnectFlowTest"
   "granted granted certificate ${TEST_PACKAGE}.CertificateFlowTest"
+  "granted granted alone ${TEST_PACKAGE}.ServerInfoFlowTest"
   "granted granted alone ${TEST_PACKAGE}.LinkFlowTest"
   "granted granted alone ${TEST_PACKAGE}.PublicServersFlowTest"
   "ask granted alone ${TEST_PACKAGE}.LocalNetworkFlowTest#aLocalServerIsExplainedThenTheSystemAsksAndAllowingItConnects"

@@ -57,6 +57,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import app.mumcord.mobile.bridge.ChatId
 import app.mumcord.mobile.R
 import app.mumcord.mobile.bridge.MentionCandidate
 import app.mumcord.mobile.design.components.MumcordAppBar
@@ -198,8 +199,12 @@ fun ChatScreen(
                 }
                 MumcordBanner(
                     text = stringResource(notice.text()),
-                    tone = if (notice == ChatNotice.GifSaved) MumcordBannerTone.Info else MumcordBannerTone.Warning,
-                    icon = if (notice == ChatNotice.GifSaved) MumcordIcons.Star else MumcordIcons.Alert,
+                    tone = if (notice.good()) MumcordBannerTone.Info else MumcordBannerTone.Warning,
+                    icon = when (notice) {
+                        ChatNotice.GifSaved -> MumcordIcons.Star
+                        ChatNotice.FileSaved -> MumcordIcons.Check
+                        else -> MumcordIcons.Alert
+                    },
                     modifier = Modifier
                         .align(Alignment.TopCenter)
                         .padding(top = MumcordSpace.s2)
@@ -215,12 +220,21 @@ fun ChatScreen(
     }
 }
 
+private fun ChatNotice.good(): Boolean = this == ChatNotice.GifSaved || this == ChatNotice.FileSaved
+
 private fun ChatNotice.text(): Int = when (this) {
     ChatNotice.GifSaved -> R.string.gif_saved
     ChatNotice.GifNotSaved -> R.string.gif_not_saved
     ChatNotice.ImageUnreadable -> R.string.chat_image_unreadable
     ChatNotice.ChangeFailed -> R.string.chat_change_failed
     ChatNotice.DeleteFailed -> R.string.chat_delete_failed
+    ChatNotice.TooManyFiles -> R.string.files_too_many
+    ChatNotice.FilesNotSent -> R.string.files_not_sent
+    ChatNotice.DownloadNotStarted -> R.string.file_download_not_started
+    ChatNotice.FileGone -> R.string.file_gone
+    ChatNotice.NoFileViewer -> R.string.file_no_viewer
+    ChatNotice.FileSaved -> R.string.file_saved
+    ChatNotice.FileNotSaved -> R.string.file_not_saved
 }
 
 @Composable
@@ -376,6 +390,7 @@ internal fun ChatComposer(state: ChatUiState, actions: ChatController) {
         )
     }
     if (state.mentions.isNotEmpty()) MentionList(state.mentions, actions::pickMention)
+    if (edit == null) AttachedFiles(state.attached, state.onMobileData, actions::removeAttached)
     state.charactersLeft?.let { left ->
         BasicText(
             text = if (left >= 0) {
@@ -410,9 +425,11 @@ internal fun ChatComposer(state: ChatUiState, actions: ChatController) {
         modifier = Modifier.testTag(CHAT_INPUT_TEST_TAG).sendOnHardwareEnter(actions::send),
         leading = {
             if (edit != null) return@MumcordInputBar
+            // In a channel the button also attaches files (FR-5.114), so it shows a paperclip.
+            val channel = state.chat is ChatId.Channel
             MumcordIconButton(
-                MumcordIcons.Image,
-                stringResource(R.string.chat_add_image),
+                if (channel) MumcordIcons.Paperclip else MumcordIcons.Image,
+                stringResource(if (channel) R.string.attach_title else R.string.chat_add_image),
                 actions::openImageSources,
                 Modifier.testTag(CHAT_IMAGE_BUTTON_TEST_TAG),
             )

@@ -10,8 +10,12 @@ import app.mumcord.mobile.bridge.ChatMessage
 import app.mumcord.mobile.bridge.ChatNotification
 import app.mumcord.mobile.bridge.ChatPage
 import app.mumcord.mobile.bridge.Conversation
+import app.mumcord.mobile.bridge.FileCard
+import app.mumcord.mobile.bridge.FileChip
+import app.mumcord.mobile.bridge.FileSharingUnavailable
 import app.mumcord.mobile.bridge.GifFavourite
 import app.mumcord.mobile.bridge.ImageData
+import app.mumcord.mobile.bridge.LinkPreview
 import app.mumcord.mobile.bridge.MentionCandidate
 import app.mumcord.mobile.bridge.MessageRequests
 import app.mumcord.mobile.bridge.PrivateMessageSettings
@@ -73,6 +77,22 @@ class ChatRepository internal constructor(
      */
     val changed: SharedFlow<ChatMessage> = mutableChanged.asSharedFlow()
 
+    private val mutableFileCards = MutableSharedFlow<FileCard>(
+        extraBufferCapacity = INCOMING_BUFFER,
+        onBufferOverflow = BufferOverflow.DROP_OLDEST,
+    )
+
+    /** Changed file cards (download progress, a sender who came or went, an own share): each replaces the card with its share id. */
+    val fileCards: SharedFlow<FileCard> = mutableFileCards.asSharedFlow()
+
+    private val mutableFileChips = MutableSharedFlow<FileChip>(
+        extraBufferCapacity = INCOMING_BUFFER,
+        onBufferOverflow = BufferOverflow.DROP_OLDEST,
+    )
+
+    /** Changed chips of the message field: "Checking…", failed, or sent. */
+    val fileChips: SharedFlow<FileChip> = mutableFileChips.asSharedFlow()
+
     private val mutableNotifications = MutableSharedFlow<ChatNotification>(
         extraBufferCapacity = INCOMING_BUFFER,
         onBufferOverflow = BufferOverflow.DROP_OLDEST,
@@ -131,6 +151,8 @@ class ChatRepository internal constructor(
                         refreshConversations()
                     }
                     is BridgeEvent.BlockedPeopleChanged -> mutableBlocked.value = event.people
+                    is BridgeEvent.FileCardChanged -> mutableFileCards.emit(event.card)
+                    is BridgeEvent.FileChipChanged -> mutableFileChips.emit(event.chip)
                     else -> Unit
                 }
             }
@@ -212,6 +234,21 @@ class ChatRepository internal constructor(
     suspend fun remoteImage(url: String): ImageData? =
         session.call("remote image") { it.loadRemoteImage(url, mediaPolicy.loadMedia()) }.valueOrNull()
 
+    /**
+     * The preview card of a web link (FR-5.139), or null when there is none or it may not be
+     * loaded now: on mobile data previews follow "Load images and GIFs" (FR-5.41).
+     */
+    suspend fun linkPreview(url: String): LinkPreview? =
+        session.call("link preview") { it.linkPreview(url, mediaPolicy.loadMedia()) }.valueOrNull()
+
+    /** "×" on a preview card: the engine remembers it with the message. */
+    suspend fun dismissPreview(messageId: String, url: String): Outcome<Unit> =
+        session.call("dismiss link preview") { it.dismissLinkPreview(messageId, url) }
+
+    /** "Clear now": the bytes freed. */
+    suspend fun clearPreviewCache(): Outcome<ULong> =
+        session.call("clear preview cache") { it.clearLinkPreviewCache() }
+
     suspend fun mentionCandidates(query: String): List<MentionCandidate> =
         session.call("mention candidates") { it.mentionCandidates(query, MENTION_LIMIT.toUInt()) }.valueOrNull().orEmpty()
 
@@ -286,6 +323,40 @@ class ChatRepository internal constructor(
 
     suspend fun removeGifFavourite(url: String): Outcome<Unit> =
         session.call("remove gif favourite") { it.removeGifFavourite(url) }
+
+    // ----- file sharing -----
+
+    /** Why files cannot be shared on the connected server right now, or null when they can. */
+    suspend fun fileSharingUnavailable(): Outcome<FileSharingUnavailable?> =
+        session.call("file sharing availability") { it.fileSharingUnavailable() }
+
+    /** A path to copy a picked file called [name] to, before it becomes a chip. */
+    suspend fun fileCopyTarget(name: String): Outcome<String> =
+        session.call("file copy target") { it.fileCopyTarget(name) }
+
+    suspend fun addFileChip(path: String): Outcome<FileChip> =
+        session.call("add file chip") { it.fileChipAdd(path) }
+
+    suspend fun removeFileChip(id: ULong): Outcome<Unit> =
+        session.call("remove file chip") { it.fileChipRemove(id) }
+
+    /** Posts one offer per chip into the channel [chat]; the result is the posted own messages. */
+    suspend fun sendFiles(chat: ChatId, chipIds: List<ULong>): Outcome<List<ChatMessage>> =
+        session.call("send files") { it.sendFiles(chat, chipIds) }
+
+    suspend fun stopSharing(shareId: String): Outcome<Unit> =
+        session.call("stop sharing") { it.fileStopSharing(shareId) }
+
+    /** Starts a download the user confirmed; the card reports how it goes. */
+    suspend fun downloadFile(shareId: String): Outcome<Unit> =
+        session.call("download file") { it.downloadFile(shareId) }
+
+    suspend fun cancelDownload(shareId: String): Outcome<Unit> =
+        session.call("cancel download") { it.cancelFileDownload(shareId) }
+
+    /** Where a downloaded and checked file is, for "Open" and "Save". */
+    suspend fun downloadedFile(shareId: String): Outcome<String> =
+        session.call("downloaded file") { it.downloadedFilePath(shareId) }
 
     private fun <T> Outcome<T>.valueOrNull(): T? = (this as? Outcome.Ok)?.value
 

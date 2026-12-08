@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- Written by scripts/translations.py from Mumcord e7749000c062 (ui/src/locales/zh) and i18n/mobile/zh.json. Do not edit by hand. -->
+<resources>
+    <string name="server_menu">Server menu</string>
+    <string name="server_info_title">服务器信息</string>
+    <string name="server_info_section_server">服务器</string>
+    <string name="server_info_section_certificate">证书</string>
+    <string name="server_info_name">名称</string>
+    <string name="server_info_address">地址</string>
+    <string name="server_info_version">版本</string>
+    <string name="server_info_os">操作系统</string>
+    <string name="server_info_none">—</string>
+    <string name="server_info_tls_status">状态</string>
+    <string name="server_info_trusted_unchanged">受信任，未变</string>
+    <string name="server_info_not_trusted">不受信任</string>
+    <string name="server_info_tls_issuer">TLS 证书颁发者</string>
+    <string name="server_info_tls_valid">有效</string>
+    <string name="server_info_valid_range">%1$s 至 %2$s</string>
+    <string name="server_info_sha256">SHA-256</string>
+    <string name="relay_mumbot">Mumbot</string>
+    <string name="relay_mumbot_version">Mumbot 版本</string>
+    <string name="relay_relay">Mumpeer 中继</string>
+    <string name="relay_mumpeer_version">Mumpeer 版本</string>
+    <string name="relay_no">否</string>
+    <string name="relay_yes_named">是（%1$s）</string>
+    <string name="relay_available">可用</string>
+    <string name="relay_available_at">可用 · %1$s</string>
+    <string name="relay_unavailable">不可用：%1$s</string>
+    <string name="relay_unavailable_plain">不可用</string>
+    <string name="relay_untrusted">已变更，不受信任</string>
+    <string name="relay_reason_bot_left">中继机器人离开了服务器。</string>
+    <string name="relay_reason_relay_down">中继当前不可达（由中继机器人报告）。</string>
+    <string name="relay_reason_conflict">此服务器通告了两个中继；均未使用。</string>
+    <string name="relay_allows">中继允许</string>
+    <string name="relay_allows_images">图片</string>
+    <string name="relay_allows_files">文件</string>
+    <string name="relay_allows_screen">屏幕共享</string>
+    <string name="relay_allows_cameras">摄像头</string>
+    <string name="connection_info_title">连接信息</string>
+    <string name="connection_info_loading">正在加载…</string>
+    <string name="connection_info_none">连接信息当前不可用。</string>
+    <string name="connection_info_ping">Ping</string>
+    <string name="connection_info_ms">%1$d ms</string>
+    <string name="connection_info_loss">丢包</string>
+    <string name="connection_info_late">延迟数据包</string>
+    <string name="connection_info_loss_recent_minutes">丢包（最近 %1$d 分钟）</string>
+    <string name="connection_info_loss_recent_seconds">丢包（最近 %1$d 秒）</string>
+    <string name="connection_info_late_recent_minutes">延迟数据包（最近 %1$d 分钟）</string>
+    <string name="connection_info_late_recent_seconds">延迟数据包（最近 %1$d 秒）</string>
+    <string name="connection_info_percent">%1$s %%</string>
+    <string name="connection_info_bandwidth">带宽</string>
+    <string name="connection_info_kbps">%1$d kbit/s</string>
+    <string name="connection_info_transport">语音传输</string>
+    <string name="connection_info_client">客户端</string>
+    <string name="connection_info_os">操作系统</string>
+</resources>

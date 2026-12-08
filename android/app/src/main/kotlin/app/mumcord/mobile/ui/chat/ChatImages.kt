@@ -27,6 +27,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.scale
@@ -39,6 +41,7 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleStartEffect
 import app.mumcord.mobile.bridge.ImageData
+import app.mumcord.mobile.bridge.LinkPreview
 import app.mumcord.mobile.design.components.MumcordIcon
 import app.mumcord.mobile.design.icons.MumcordIcons
 import app.mumcord.mobile.design.theme.MumcordTheme
@@ -55,6 +58,9 @@ import kotlin.math.roundToInt
 /** A decoded picture, ready to draw. An animated one plays while it is started. */
 class LoadedImage(val drawable: Drawable, val width: Int, val height: Int)
 
+/** A link's preview card with its picture decoded (FR-5.139). */
+class LoadedPreview(val preview: LinkPreview, val image: ImageBitmap?)
+
 /** Gets the pictures of the chat. The screens only know this seam. */
 fun interface ChatImageLoader {
     /**
@@ -62,6 +68,9 @@ fun interface ChatImageLoader {
      * when it cannot or may not be shown.
      */
     suspend fun load(source: ChatImageSource, maxWidthPx: Int, maxHeightPx: Int): LoadedImage?
+
+    /** The preview card of the web link [url] with its picture at most [maxWidthPx] wide; null for none. */
+    suspend fun preview(url: String, maxWidthPx: Int): LoadedPreview? = null
 }
 
 /**
@@ -93,6 +102,23 @@ class BridgeImageLoader(
                 null
             }
         }
+    }
+
+    override suspend fun preview(url: String, maxWidthPx: Int): LoadedPreview? {
+        val preview = chats.linkPreview(url) ?: return null
+        val image = preview.image?.let { data ->
+            withContext(decodeDispatcher) {
+                try {
+                    ImageDecoder.decodeBitmap(ImageDecoder.createSource(ByteBuffer.wrap(data.bytes))) { decoder, info, _ ->
+                        decoder.setTargetSampleSize(sampleSize(info.size.width, info.size.height, maxWidthPx, 1))
+                    }.asImageBitmap()
+                } catch (e: IOException) {
+                    log("decoding a preview image failed (${e.javaClass.simpleName})")
+                    null
+                }
+            }
+        }
+        return LoadedPreview(preview, image)
     }
 
     private suspend fun fetch(source: ChatImageSource): ImageData? = when (source) {

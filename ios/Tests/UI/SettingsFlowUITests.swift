@@ -21,6 +21,30 @@ final class SettingsFlowUITests: XCTestCase {
         app.switches.matching(identifier: id).firstMatch
     }
 
+    /// Brings the three notification switches between the app bar and the voice bar. A swipe
+    /// flings the long list so far that the top switch ends up under the app bar, and a tap
+    /// there lands on the status bar, which scrolls the list back to the top. Short drags
+    /// without a fling move it step by step instead.
+    private func revealNotifications(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        let first = toggle(app, "settings-notify-private")
+        let last = toggle(app, "settings-sender-only")
+        expectAppears(last, file: file, line: line)
+        let bar = app.element("voice-bar")
+        var drags = 0
+        while drags < 8 {
+            let limit = bar.exists ? bar.frame.minY : app.frame.maxY
+            if !last.frame.isEmpty, last.frame.maxY <= limit { break }
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
+            start.press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4)))
+            drags += 1
+            awaitScrollEnd(of: last)
+        }
+        let top = app.element("Back to More").frame.maxY
+        XCTAssertGreaterThanOrEqual(first.frame.minY, top, "the first notification switch is under the app bar", file: file, line: line)
+        let limit = bar.exists ? bar.frame.minY : app.frame.maxY
+        XCTAssertLessThanOrEqual(last.frame.maxY, limit, "the last notification switch is under the voice bar", file: file, line: line)
+    }
+
     private func openSettings(_ app: XCUIApplication) {
         tapWhenReady(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "More")).firstMatch)
         tapWhenReady(app.element("more-settings"))
@@ -62,7 +86,7 @@ final class SettingsFlowUITests: XCTestCase {
         expect(app, "settings-reduced-voice", on: true)
         expect(app, "settings-idle-disconnect", on: true)
 
-        revealAboveTheVoiceBar(toggle(app, "settings-sender-only"), in: app)
+        revealNotifications(app)
         expectAppears(app.element(containing: "NOTIFICATIONS"))
         expectAppears(app.element(containing: "Notifications only arrive while you are connected to a server."))
         // "Chat" is also the name of a tab; the section is found by its row.
@@ -85,7 +109,7 @@ final class SettingsFlowUITests: XCTestCase {
         expect(app, "settings-load-media", on: false)
         expect(app, "settings-reduced-voice", on: true)
         expect(app, "settings-idle-disconnect", on: true)
-        revealAboveTheVoiceBar(toggle(app, "settings-sender-only"), in: app)
+        revealNotifications(app)
         expect(app, "settings-notify-private", on: false)
         expect(app, "settings-notify-mentions", on: false)
         expect(app, "settings-sender-only", on: true)

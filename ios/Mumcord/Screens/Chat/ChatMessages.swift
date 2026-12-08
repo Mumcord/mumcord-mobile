@@ -32,6 +32,7 @@ struct MessageItem: View {
     let actions: ChatController
     let loader: ChatImageLoader
     let clock: ChatClock
+    @Environment(\.mumcordTheme) private var theme
 
     var body: some View {
         let message = row.message
@@ -53,6 +54,12 @@ struct MessageItem: View {
             if message.deleted {
                 MumcordDeletedMessage(text: Strings.chatMessageDeleted)
                     .accessibilityIdentifier("chat-deleted")
+            } else if let card = message.file {
+                // A shared file shows as its card; the message's text is the line for other clients.
+                FileCardView(card: card, actions: actions)
+                if let edited, !row.showHeader {
+                    ParagraphText(edited, style: .caption, color: theme.colors.textMuted)
+                }
             } else {
                 // In a message without the line of name and time, the marker ends the text.
                 MessageBody(row: row, edited: row.showHeader ? nil : edited, actions: actions, loader: loader, onHold: open)
@@ -61,7 +68,8 @@ struct MessageItem: View {
                 PendingChangeLines(messageId: message.id, pending: pending, actions: actions)
             }
         }
-        .accessibilityElement(children: .ignore)
+        // A file card keeps its buttons reachable; any other message is one stop.
+        .accessibilityElement(children: message.file == nil || message.deleted ? .ignore : .contain)
         .accessibilityLabel(message.spokenText(time: time, edited: edited))
         .accessibilityValue(mentioned ? Strings.chatMentionsYou : "")
         .accessibilityActions {
@@ -142,6 +150,11 @@ extension ChatMessage {
         }
         if let reply = content.reply {
             parts.append(Strings.chatReplyingTo(reply.name))
+        }
+        if let file {
+            parts.append(file.spokenText(nowMs: Int64(Date().timeIntervalSince1970 * 1000)))
+            if let edited { parts.append(edited) }
+            return parts.joined(separator: ", ")
         }
         let text = content.spokenText()
         if !text.isEmpty { parts.append(text) }
@@ -228,6 +241,9 @@ private struct MessageBody: View {
             case .image(let image):
                 InlineImage(source: message.imageSource(image), actions: actions, loader: loader)
             }
+        }
+        ForEach(message.previewLinks(), id: \.url) { link in
+            LinkPreviewCard(link: link, message: message, actions: actions, loader: loader)
         }
         if let edited, !markerInText {
             ParagraphText(edited, style: .caption, color: colors.textMuted)

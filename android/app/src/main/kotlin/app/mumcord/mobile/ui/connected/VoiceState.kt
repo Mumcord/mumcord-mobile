@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 package app.mumcord.mobile.ui.connected
 
+import app.mumcord.mobile.session.isHiddenBot
 import app.mumcord.mobile.bridge.Person
 import app.mumcord.mobile.bridge.TalkMode
 import app.mumcord.mobile.bridge.WhisperTarget
@@ -31,6 +32,7 @@ data class VoiceTile(
     val isSelf: Boolean,
     val talking: Boolean,
     val muted: Boolean,
+    val badge: PersonBadge = PersonBadge.None,
 )
 
 /** The whisper bar. [name] is the person or channel it goes to; untrusted text. */
@@ -74,7 +76,7 @@ fun muteControl(self: Person, microphone: MicrophoneNotice): MuteControl = when 
  */
 fun voiceTileRows(people: Collection<Person>, channelId: UInt): List<List<VoiceTile>> =
     people
-        .filter { it.channelId == channelId }
+        .filter { it.channelId == channelId && !it.isHiddenBot }
         .sortedWith(compareBy<Person> { it.isSelf }.thenBy { it.session })
         .map {
             VoiceTile(
@@ -83,6 +85,7 @@ fun voiceTileRows(people: Collection<Person>, channelId: UInt): List<List<VoiceT
                 isSelf = it.isSelf,
                 talking = it.talking,
                 muted = it.selfMuted || it.selfDeafened || it.serverMuted || it.suppressed,
+                badge = it.badge(),
             )
         }
         .chunked(VOICE_TILES_PER_ROW)

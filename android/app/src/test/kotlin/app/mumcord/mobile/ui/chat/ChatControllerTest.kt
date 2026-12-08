@@ -409,7 +409,7 @@ class ChatControllerTest {
         val viewModel = connected()
         viewModel.chat.openImageSources()
         runCurrent()
-        assertEquals(ChatSheet.ImageSource, viewModel.chatUi.sheet)
+        assertEquals(ChatSheet.ImageSource(files = true), viewModel.chatUi.sheet)
 
         viewModel.chat.sendImage(byteArrayOf(1, 2, 3), "image/png")
         runCurrent()
@@ -748,5 +748,15 @@ class ChatControllerTest {
         runCurrent()
         assertNull(viewModel.shown(own.id).pendingChange)
         assertEquals(engine.editedAtMs, viewModel.shown(own.id).editedAtMs)
+    }
+
+    @Test
+    fun hidingAPreviewCardTakesItAwayAtOnceAndTellsTheEngine() = runTest(dispatcher) {
+        val viewModel = connected { it.messages[lobby] = mutableListOf(incoming("p1")) }
+        openChatTab(viewModel)
+        viewModel.chat.dismissPreview(viewModel.shown("p1"), "https://example.org/")
+        assertEquals(listOf("https://example.org/"), viewModel.shown("p1").dismissedPreviews)
+        runCurrent()
+        assertEquals(listOf("p1" to "https://example.org/"), engine.dismissedPreviews.toList())
     }
 }

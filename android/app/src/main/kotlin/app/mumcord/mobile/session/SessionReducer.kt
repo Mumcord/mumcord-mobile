@@ -25,6 +25,7 @@ fun SessionState.fold(event: BridgeEvent): SessionState = when (event) {
             streams = emptyList(),
             directConnectionsQuestion = false,
             ownCamera = CAMERA_OFF,
+            personConnections = emptyMap(),
         )
         ConnectionState.Connecting -> copy(phase = ConnectionPhase.Connecting)
         ConnectionState.Connected ->
@@ -49,8 +50,10 @@ fun SessionState.fold(event: BridgeEvent): SessionState = when (event) {
         ),
     )
     // A sync starts the activity log again, as the bridge does; its "connected" entry follows.
+    // Session ids of a new sync can mean other people, so their figures go.
     is BridgeEvent.ServerSynced -> copy(
         activity = emptyList(),
+        personConnections = emptyMap(),
         server = ServerModel(
             selfSession = event.server.selfSession,
             channels = event.server.channels.associateBy { it.id },
@@ -68,6 +71,7 @@ fun SessionState.fold(event: BridgeEvent): SessionState = when (event) {
     )
     is BridgeEvent.PersonRemoved -> copy(
         server = server?.let { it.copy(people = it.people - event.session) },
+        personConnections = personConnections - event.session,
     )
     is BridgeEvent.ServersChanged -> copy(servers = event.servers, serversLoaded = true)
     is BridgeEvent.ChannelPasswordChanged -> copy(
@@ -97,8 +101,14 @@ fun SessionState.fold(event: BridgeEvent): SessionState = when (event) {
     is BridgeEvent.ChatMessageChanged,
     is BridgeEvent.ChatNotification,
     is BridgeEvent.ChatUnreadChanged,
-    is BridgeEvent.MessageRequestsChanged -> this
+    is BridgeEvent.MessageRequestsChanged,
+    is BridgeEvent.FileCardChanged,
+    is BridgeEvent.FileChipChanged,
+    -> this
     is BridgeEvent.StreamsChanged -> copy(streams = event.streams)
     is BridgeEvent.DirectConnectionsQuestion -> copy(directConnectionsQuestion = true)
     is BridgeEvent.OwnCameraChanged -> copy(ownCamera = event.camera)
+    is BridgeEvent.ServerInfoChanged -> copy(serverInfoChanges = serverInfoChanges + 1)
+    is BridgeEvent.PersonConnectionChanged ->
+        copy(personConnections = personConnections + (event.info.session to event.info))
 }

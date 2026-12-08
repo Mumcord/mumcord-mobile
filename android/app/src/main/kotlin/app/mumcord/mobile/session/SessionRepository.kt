@@ -22,6 +22,7 @@ import app.mumcord.mobile.bridge.MumbleLink
 import app.mumcord.mobile.bridge.PublicServer
 import app.mumcord.mobile.bridge.PublicServerQuery
 import app.mumcord.mobile.bridge.SavedServer
+import app.mumcord.mobile.bridge.ServerInfo
 import app.mumcord.mobile.bridge.ServerInput
 import app.mumcord.mobile.bridge.ServerPing
 import app.mumcord.mobile.bridge.TalkMode
@@ -93,6 +94,8 @@ class SessionRepository(
                     is BridgeEvent.ChatNotification,
                     is BridgeEvent.MessageRequestsChanged,
                     is BridgeEvent.BlockedPeopleChanged,
+                    is BridgeEvent.FileCardChanged,
+                    is BridgeEvent.FileChipChanged,
                     -> chatEvents.trySend(event)
                     else -> events.trySend(event)
                 }
@@ -440,6 +443,18 @@ class SessionRepository(
 
     suspend fun banPerson(session: UInt, ban: BanInput): Outcome<BanResult> =
         call("ban person") { it.banPerson(session, ban) }
+
+    // ----- server info and connection info (FR-5.134) -----
+
+    /** The server info of the connected server; null until the server is synced. */
+    suspend fun serverInfo(): Outcome<ServerInfo?> = call("read server info") { it.serverInfo() }
+
+    /**
+     * Names the person whose connection info is shown, null when none is any more. Their
+     * figures arrive in [SessionState.personConnections].
+     */
+    suspend fun watchPersonConnection(session: UInt?): Outcome<Unit> =
+        call("watch person connection") { it.watchPersonConnection(session) }
 
     /** Mutes or unmutes the user; the new state arrives as a change of their own entry. */
     suspend fun setSelfMute(muted: Boolean) {

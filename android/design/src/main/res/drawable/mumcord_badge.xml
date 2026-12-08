@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- The Mumcord badge (FR-1.61, FR-5.138): the app icon in miniature as the desktop draws it
+     (ui/src/features/channels/MumcordBadge.tsx), the two-people "M" with the cap and the beanie
+     on its violet tile, which keeps the same contrast on light and dark themes. The full logo is
+     too fine to read at badge size. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#2F027F"
+        android:pathData="M6,0h12a6,6 0,0 1,6 6v12a6,6 0,0 1,-6 6h-12a6,6 0,0 1,-6 -6v-12a6,6 0,0 1,6 -6z" />
+    <path
+        android:pathData="M5.5,19.5 L7.2,13.2 L12,17 L16.8,13.2 L18.5,19.5"
+        android:strokeColor="#E1D0FD"
+        android:strokeWidth="3.4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:fillColor="#E1D0FD"
+        android:pathData="M5.2,9.3a2.4,2.4 0,1 0,4.8 0a2.4,2.4 0,1 0,-4.8 0z" />
+    <path
+        android:fillColor="#E1D0FD"
+        android:pathData="M14,9.3a2.4,2.4 0,1 0,4.8 0a2.4,2.4 0,1 0,-4.8 0z" />
+    <path
+        android:fillColor="#9A62FE"
+        android:pathData="M5,8.2C5,5.2 10.2,5.2 10.2,8.2Z"
+        android:strokeColor="#9A62FE"
+        android:strokeWidth="1"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M5.4,8.2 L2.6,9.4"
+        android:strokeColor="#9A62FE"
+        android:strokeWidth="1"
+        android:strokeLineCap="round" />
+    <path
+        android:fillColor="#FDB558"
+        android:pathData="M13.8,8.2C13.8,5 19,5 19,8.2Z" />
+    <path
+        android:fillColor="#FB777C"
+        android:pathData="M15.2,5.4a1.2,1.2 0,1 0,2.4 0a1.2,1.2 0,1 0,-2.4 0z" />
+</vector>

@@ -179,8 +179,8 @@ private struct NoticeBanner: View {
         Button(action: onDismiss) {
             MumcordBanner(
                 text: notice.text,
-                icon: notice == .gifSaved ? MumcordIcons.star : MumcordIcons.alert,
-                tone: notice == .gifSaved ? .info : .warning
+                icon: notice == .gifSaved ? MumcordIcons.star : notice == .fileSaved ? MumcordIcons.check : MumcordIcons.alert,
+                tone: notice == .gifSaved || notice == .fileSaved ? .info : .warning
             )
             .contentShape(Rectangle())
         }
@@ -204,6 +204,12 @@ extension ChatNotice {
         case .imageUnreadable: Strings.chatImageUnreadable
         case .changeFailed: Strings.chatChangeFailed
         case .deleteFailed: Strings.chatDeleteFailed
+        case .tooManyFiles: Strings.filesTooMany
+        case .filesNotSent: Strings.filesNotSent
+        case .downloadNotStarted: Strings.fileDownloadNotStarted
+        case .fileGone: Strings.fileGone
+        case .fileSaved: Strings.fileSaved
+        case .fileNotSaved: Strings.fileNotSaved
         }
     }
 }
@@ -398,6 +404,9 @@ struct ChatComposer: View {
             if !state.mentions.isEmpty {
                 MentionList(mentions: state.mentions, onPick: actions.pickMention)
             }
+            if state.edit == nil {
+                AttachedFilesView(files: state.attached, onMobileData: state.onMobileData, onRemove: actions.removeAttached)
+            }
             if let left = state.charactersLeft {
                 ParagraphText(
                     left >= 0 ? Strings.chatCharactersLeft(left) : Strings.chatCharactersOver(-left),
@@ -423,7 +432,12 @@ struct ChatComposer: View {
                 fieldIdentifier: "chat-input",
                 leading: {
                     if state.edit == nil {
-                        MumcordIconButton(icon: MumcordIcons.image, label: Strings.chatAddImage, action: actions.openImageSources)
+                        // In a channel the button also attaches files (FR-5.114), so it shows a paperclip.
+                        MumcordIconButton(
+                            icon: state.chat.isChannel ? MumcordIcons.paperclip : MumcordIcons.image,
+                            label: state.chat.isChannel ? Strings.attachTitle : Strings.chatAddImage,
+                            action: actions.openImageSources
+                        )
                             .accessibilityIdentifier("chat-add-image")
                         MumcordIconButton(icon: MumcordIcons.gif, label: Strings.chatAddGif, action: actions.openGifs)
                             .accessibilityIdentifier("chat-add-gif")

@@ -496,7 +496,7 @@ internal fun ChatSample() {
         MumcordReplyQuote("Anna", "Anyone up for a round tonight?")
         BasicText("Count me in.", style = MumcordTheme.typography.body.copy(color = MumcordTheme.colors.text))
     }
-    MumcordChatHint("Jonas shared a file · available in the desktop app")
+    MumcordChatHint("Jonas started watch together · available in the desktop app")
     Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxWidth()) {
         MumcordPill("New messages", onClick = {}, icon = MumcordIcons.ChevronDown)
     }

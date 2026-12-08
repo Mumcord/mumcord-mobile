@@ -167,6 +167,10 @@ pub struct AppSettings {
     pub language: Option<String>,
     /// Show link previews in chat; the engine then fetches linked pages itself.
     pub link_previews: bool,
+    /// Cached link previews and web images are deleted after this many days (1, 7 or 30);
+    /// `None` keeps them.
+    #[uniffi(default = Some(7))]
+    pub preview_cache_days: Option<u32>,
     /// Chat history older than this many days is deleted; `None` keeps it.
     pub history_max_age_days: Option<u32>,
     /// Private messages raise a system notification ([`BridgeEvent::ChatNotification`](crate::BridgeEvent::ChatNotification)).
@@ -483,6 +487,27 @@ pub struct Person {
     pub blocked: bool,
     /// Their app understands chat requests (`send_chat_request`); `false` for other clients.
     pub supports_chat_requests: bool,
+    /// Set when the person's Mumcord hello says it is a bot (desktop issue #458).
+    #[uniffi(default = None)]
+    pub bot: Option<PersonBot>,
+    /// The person's client sent the Mumcord hello, the user's own included: they get the
+    /// Mumcord badge (FR-1.61, FR-5.138).
+    #[uniffi(default = false)]
+    pub uses_mumcord: bool,
+}
+
+/// What a bot says about itself in its hello. Shown like the desktop app shows it: a bot that
+/// never talks is listed only under "Bots on this server", one with voice stays in its channel.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct PersonBot {
+    /// Speaks in its channel, so it stays in the channel list.
+    pub voice: bool,
+    /// What it runs, in the desktop's order: `peer`, `music`, `history`, `webhook` first, any
+    /// other name after them alphabetically. Lowercase letters, digits, `-` and `.` only.
+    pub modules: Vec<String>,
+    /// The bot's software and version as its hello names them, for example "Mumbot 0.6.0".
+    /// Untrusted plain text, limited by the engine to letters, digits, spaces, `-` and `.`.
+    pub software: String,
 }
 
 /// Where joining a channel that needs a password stands.

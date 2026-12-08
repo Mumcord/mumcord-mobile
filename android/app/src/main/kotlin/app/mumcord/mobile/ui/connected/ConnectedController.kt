@@ -13,7 +13,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -27,8 +29,9 @@ class ConnectedController(
     private val repository: SessionRepository,
     private val scope: CoroutineScope,
     private val outputs: OutputAccess = OutputAccess.None,
+    private val botsSection: BotsSectionStore = InMemoryBotsSectionStore(),
 ) {
-    private val mutableLocal = MutableStateFlow(ConnectedLocal())
+    private val mutableLocal = MutableStateFlow(ConnectedLocal(botsOpen = botsSection.open))
     val local: StateFlow<ConnectedLocal> = mutableLocal.asStateFlow()
 
     /** Move, server mute, kick and ban of the person whose sheet is open. */
@@ -42,7 +45,7 @@ class ConnectedController(
             repository.state.map { it.showsServer }.distinctUntilChanged().collect { shown ->
                 if (!shown) {
                     releaseHolds()
-                    mutableLocal.value = ConnectedLocal()
+                    mutableLocal.value = ConnectedLocal(botsOpen = botsSection.open)
                 }
             }
         }
@@ -52,6 +55,22 @@ class ConnectedController(
                 val target = mutableLocal.value.whisperTarget ?: return@collect
                 if (session.server?.whisperName(target) == null) closeWhisper()
             }
+        }
+        // An open server info is read when it opens and again whenever the engine says it may
+        // have changed (the relay).
+        scope.launch {
+            combine(mutableLocal.map { it.serverInfoOpen }.distinctUntilChanged(), repository.state.map { it.serverInfoChanges }) {
+                    open, _ ->
+                open
+            }.filter { it }.collect { loadServerInfo() }
+        }
+        // The server is asked for the figures of the person whose connection info is open, and
+        // of nobody once it closes, however it closed.
+        scope.launch {
+            mutableLocal.map { local -> local.personSession?.takeIf { local.connectionInfoOpen } }
+                .distinctUntilChanged()
+                .drop(1)
+                .collect { session -> repository.watchPersonConnection(session) }
         }
         // The engine ended the whisper by itself and already talks to the channel again, so
         // there is nothing to stop: only the bar goes away.
@@ -70,12 +89,29 @@ class ConnectedController(
     /** Brings a tab in front of whatever is open: a sheet and the full voice view go away. */
     fun showTab(tab: ConnectedTab) {
         closeVoice()
-        mutableLocal.update { it.copy(tab = tab, personSession = null, volumeDraft = null, menuChannelId = null) }
+        mutableLocal.update {
+            it.copy(
+                tab = tab,
+                personSession = null,
+                volumeDraft = null,
+                menuChannelId = null,
+                serverMenuOpen = false,
+                serverInfoOpen = false,
+                connectionInfoOpen = false,
+            )
+        }
     }
 
     fun toggleCollapsed(channelId: UInt) = mutableLocal.update {
         val collapsed = if (channelId in it.collapsed) it.collapsed - channelId else it.collapsed + channelId
         it.copy(collapsed = collapsed, menuChannelId = null)
+    }
+
+    /** Folds or unfolds "Bots on this server". */
+    fun toggleBots() {
+        val open = !mutableLocal.value.botsOpen
+        botsSection.open = open
+        mutableLocal.update { it.copy(botsOpen = open) }
     }
 
     /** Joins a channel; the own channel is left alone. A needed password is asked for by an event. */
@@ -87,6 +123,29 @@ class ConnectedController(
 
     fun openChannelMenu(channelId: UInt) = mutableLocal.update { it.copy(menuChannelId = channelId) }
 
+    /** The server menu at the top of the Channels tab (decision D-19). */
+    fun openServerMenu() = mutableLocal.update { it.copy(serverMenuOpen = true) }
+
+    /** Opens the server info in place of the server menu; it is read as it opens. */
+    fun openServerInfo() = mutableLocal.update { it.copy(serverMenuOpen = false, serverInfoOpen = true, serverInfo = null) }
+
+    private suspend fun loadServerInfo() {
+        when (val outcome = repository.serverInfo()) {
+            // Read while it was closed again: nothing to show any more.
+            is Outcome.Ok -> mutableLocal.update { if (it.serverInfoOpen) it.copy(serverInfo = outcome.value) else it }
+            is Outcome.Failed -> {
+                mutableLocal.update { it.copy(serverInfoOpen = false) }
+                repository.reportFailure()
+            }
+        }
+    }
+
+    /** Opens the connection info of the person whose sheet is open, in place of the sheet. */
+    fun openConnectionInfo() {
+        if (mutableLocal.value.personSession == null) return
+        mutableLocal.update { it.copy(connectionInfoOpen = true) }
+    }
+
     fun openSearch() = mutableLocal.update { it.copy(searching = true) }
 
     fun closeSearch() = mutableLocal.update { it.copy(searching = false, query = "") }
@@ -96,7 +155,9 @@ class ConnectedController(
     /** Opens the person sheet. The own entry has none: its controls only make sense for others. */
     fun openPerson(session: UInt) {
         if (repository.state.value.server?.selfSession == session) return
-        mutableLocal.update { it.copy(personSession = session, volumeDraft = null, moderation = null) }
+        mutableLocal.update {
+            it.copy(personSession = session, volumeDraft = null, moderation = null, connectionInfoOpen = false)
+        }
     }
 
     fun changeVolume(percent: Int) {
@@ -234,7 +295,7 @@ class ConnectedController(
 
     /**
      * Closes whichever sheet is open; an open password question is given up. A moderation step
-     * goes back to the person sheet it came from.
+     * and the connection info go back to the person sheet they came from.
      */
     fun dismissSheet() {
         if (repository.state.value.channelPassword != null) {
@@ -242,9 +303,19 @@ class ConnectedController(
             mutableLocal.update { it.copy(password = "") }
         } else if (mutableLocal.value.moderation != null) {
             mutableLocal.update { it.copy(moderation = null) }
+        } else if (mutableLocal.value.connectionInfoOpen) {
+            mutableLocal.update { it.copy(connectionInfoOpen = false) }
         } else {
             mutableLocal.update {
-                it.copy(personSession = null, volumeDraft = null, menuChannelId = null, outputOpen = false)
+                it.copy(
+                    personSession = null,
+                    volumeDraft = null,
+                    menuChannelId = null,
+                    outputOpen = false,
+                    serverMenuOpen = false,
+                    serverInfoOpen = false,
+                    serverInfo = null,
+                )
             }
         }
     }

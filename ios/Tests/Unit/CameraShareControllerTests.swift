@@ -72,14 +72,98 @@ final class CameraShareControllerTests: XCTestCase {
         controller.start()
         await assertEventually { controller.uiState.sharing != nil }
 
+        XCTAssertFalse(engine.cameraPaused)
+
         camera.setOnScreen(false)
         XCTAssertNil(source.running, "FR-5.75: the camera is released in the background")
         XCTAssertEqual(engine.ownCameraState, .sharing, "sharing goes on")
+        XCTAssertTrue(engine.cameraPaused, "viewers see the camera paused")
         XCTAssertNotNil(controller.uiState.sharing)
 
         camera.setOnScreen(true)
         XCTAssertEqual(source.running, .back, "the same camera again")
+        XCTAssertFalse(engine.cameraPaused, "viewers see pictures again")
         XCTAssertEqual(sources.count, 1)
+    }
+
+    func testTheOwnPictureIsPausedUntilTheCameraRunsAgain() async {
+        let (_, controller) = await connected()
+        controller.open()
+        await assertEventually { self.sources.first?.running == .front }
+        controller.start()
+        await assertEventually { controller.uiState.sharing != nil }
+        XCTAssertEqual(controller.uiState.sharing?.paused, false, "FR-5.77: the own picture is live")
+
+        camera.setOnScreen(false)
+        XCTAssertEqual(controller.uiState.sharing?.paused, true, "AC-5.43: paused in the background")
+
+        source.holdPictures = true
+        camera.setOnScreen(true)
+        XCTAssertEqual(source.running, .front)
+        XCTAssertFalse(engine.cameraPaused, "viewers are told at once")
+        XCTAssertEqual(controller.uiState.sharing?.paused, true, "paused until the camera delivers again")
+
+        source.deliverPictures()
+        XCTAssertEqual(controller.uiState.sharing?.paused, false)
+    }
+
+    func testAnInterruptionOfTheCameraIsToldAsPausedUntilPicturesComeAgain() async {
+        let (_, controller) = await connected()
+        controller.open()
+        await assertEventually { self.sources.first?.running == .front }
+        controller.start()
+        await assertEventually { controller.uiState.sharing != nil }
+        XCTAssertFalse(engine.cameraPaused)
+
+        source.interrupt()
+        XCTAssertEqual(source.running, .front, "FR-5.75: the system took the camera")
+        XCTAssertEqual(engine.ownCameraState, .sharing, "sharing goes on")
+        XCTAssertTrue(engine.cameraPaused, "viewers see the camera paused")
+        await assertEventually { controller.uiState.sharing?.paused == true }
+
+        source.deliverPictures()
+        XCTAssertFalse(engine.cameraPaused, "viewers see pictures again")
+        await assertEventually { controller.uiState.sharing?.paused == false }
+    }
+
+    func testACameraThatStartsIsNotToldAsPausedBeforeItsFirstPicture() async {
+        let (_, controller) = await connected()
+        controller.open()
+        await assertEventually { self.sources.first?.running == .front }
+        controller.start()
+        await assertEventually { controller.uiState.sharing != nil }
+        camera.setOnScreen(false)
+
+        source.holdPictures = true
+        camera.setOnScreen(true)
+        XCTAssertFalse(engine.cameraPaused)
+        controller.switchCamera()
+        XCTAssertFalse(engine.cameraPaused, "a switch is no interruption")
+    }
+
+    func testTheOwnPictureFollowsTheSwitchedCamera() async {
+        let (_, controller) = await connected()
+        controller.open()
+        await assertEventually { self.sources.first?.running == .front }
+        controller.start()
+        await assertEventually { controller.uiState.sharing != nil }
+        XCTAssertEqual(controller.uiState.sharing?.facing, .front)
+
+        controller.switchCamera()
+        XCTAssertEqual(source.running, .back, "the picture is the camera that runs")
+        XCTAssertEqual(controller.uiState.sharing?.facing, .back)
+        XCTAssertEqual(controller.uiState.sharing?.paused, false)
+    }
+
+    func testAPauseTheEngineReportsShowsOnTheOwnPicture() {
+        let state = cameraShareUiState(
+            camera: OwnCamera(state: .sharing, problem: nil, viewers: 1, paused: true),
+            facing: .front,
+            facings: Set(CameraFacing.allCases),
+            pictures: true,
+            notice: nil
+        )
+        XCTAssertEqual(state.sharing?.paused, true)
     }
 
     func testThePreviewPausesWhileAnotherSheetTakesItsPlace() async {
@@ -91,8 +175,10 @@ final class CameraShareControllerTests: XCTestCase {
 
         camera.setVisible(true)
         XCTAssertEqual(source.running, .front)
+        XCTAssertFalse(engine.cameraPaused)
         camera.setVisible(false)
         XCTAssertNil(source.running, "nothing runs behind another sheet")
+        XCTAssertTrue(engine.cameraPaused, "a released camera is paused for viewers")
         XCTAssertNotNil(controller.uiState.sheet, "the preview waits behind it")
         camera.setOnScreen(false)
         camera.setOnScreen(true)
@@ -284,6 +370,7 @@ final class CameraShareControllerTests: XCTestCase {
             camera: OwnCamera(state: .starting, problem: nil, viewers: 0, paused: false),
             facing: .front,
             facings: [.front],
+            pictures: true,
             notice: nil
         )
         XCTAssertEqual(state.sheet?.canSwitch, false)

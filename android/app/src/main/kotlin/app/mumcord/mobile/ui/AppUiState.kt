@@ -26,6 +26,12 @@ enum class AppScreen {
     ServerList,
     ServerForm,
     PublicServers,
+
+    /**
+     * The More screen without a connection, opened with the server list's settings icon: only
+     * what works without a server (identities, themes, settings, About).
+     */
+    More,
     Channels,
     Identities,
     Scan,
@@ -77,6 +83,8 @@ data class AppUiState(
     val form: ServerFormState? = null,
     /** The public server browser is open (FR-5.9). */
     val browsingPublic: Boolean = false,
+    /** The More screen of the server list is open. */
+    val moreOpen: Boolean = false,
     val overlay: Overlay? = null,
     /** The server whose address is being looked at before its connection starts. */
     val checkingServerId: Long? = null,
@@ -102,6 +110,7 @@ data class AppUiState(
             connected != null -> AppScreen.Channels
             form != null -> AppScreen.ServerForm
             browsingPublic -> AppScreen.PublicServers
+            moreOpen -> AppScreen.More
             else -> AppScreen.ServerList
         }
 

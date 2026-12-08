@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- Written by scripts/translations.py from Mumcord e7749000c062 (ui/src/locales/pt) and i18n/mobile/pt.json. Do not edit by hand. -->
+<resources>
+    <string name="server_menu">Server menu</string>
+    <string name="server_info_title">Informações do servidor</string>
+    <string name="server_info_section_server">Servidor</string>
+    <string name="server_info_section_certificate">Certificado</string>
+    <string name="server_info_name">Nome</string>
+    <string name="server_info_address">Endereço</string>
+    <string name="server_info_version">Versão</string>
+    <string name="server_info_os">Sistema operativo</string>
+    <string name="server_info_none">—</string>
+    <string name="server_info_tls_status">Estado</string>
+    <string name="server_info_trusted_unchanged">De confiança, sem alterações</string>
+    <string name="server_info_not_trusted">Sem confiança</string>
+    <string name="server_info_tls_issuer">Emissor do certificado TLS</string>
+    <string name="server_info_tls_valid">Válido</string>
+    <string name="server_info_valid_range">%1$s a %2$s</string>
+    <string name="server_info_sha256">SHA-256</string>
+    <string name="relay_mumbot">Mumbot</string>
+    <string name="relay_mumbot_version">Versão do mumbot</string>
+    <string name="relay_relay">Retransmissor mumpeer</string>
+    <string name="relay_mumpeer_version">Versão do mumpeer</string>
+    <string name="relay_no">Não</string>
+    <string name="relay_yes_named">Sim (%1$s)</string>
+    <string name="relay_available">Disponível</string>
+    <string name="relay_available_at">Disponível · %1$s</string>
+    <string name="relay_unavailable">Indisponível: %1$s</string>
+    <string name="relay_unavailable_plain">Indisponível</string>
+    <string name="relay_untrusted">Alterado, sem confiança</string>
+    <string name="relay_reason_bot_left">O bot do retransmissor saiu do servidor.</string>
+    <string name="relay_reason_relay_down">O retransmissor não está acessível neste momento (indicado pelo bot do retransmissor).</string>
+    <string name="relay_reason_conflict">Estão anunciados dois retransmissores neste servidor; nenhum é usado.</string>
+    <string name="relay_allows">O retransmissor permite</string>
+    <string name="relay_allows_images">Imagens</string>
+    <string name="relay_allows_files">Ficheiros</string>
+    <string name="relay_allows_screen">Partilha de ecrã</string>
+    <string name="relay_allows_cameras">Câmaras</string>
+    <string name="connection_info_title">Informações da ligação</string>
+    <string name="connection_info_loading">A carregar…</string>
+    <string name="connection_info_none">As informações da ligação não estão disponíveis de momento.</string>
+    <string name="connection_info_ping">Ping</string>
+    <string name="connection_info_ms">%1$d ms</string>
+    <string name="connection_info_loss">Perda de pacotes</string>
+    <string name="connection_info_late">Pacotes atrasados</string>
+    <string name="connection_info_loss_recent_minutes">Perda de pacotes (últimos %1$d min)</string>
+    <string name="connection_info_loss_recent_seconds">Perda de pacotes (últimos %1$d s)</string>
+    <string name="connection_info_late_recent_minutes">Pacotes atrasados (últimos %1$d min)</string>
+    <string name="connection_info_late_recent_seconds">Pacotes atrasados (últimos %1$d s)</string>
+    <string name="connection_info_percent">%1$s %%</string>
+    <string name="connection_info_bandwidth">Largura de banda</string>
+    <string name="connection_info_kbps">%1$d kbit/s</string>
+    <string name="connection_info_transport">Transporte de voz</string>
+    <string name="connection_info_client">Cliente</string>
+    <string name="connection_info_os">Sistema operativo</string>
+</resources>

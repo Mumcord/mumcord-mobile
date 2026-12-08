@@ -122,7 +122,8 @@ group_tests() {
       printf '%s\n' MumcordUITests/ModerationFlowUITests MumcordUITests/ActivityFlowUITests \
         MumcordUITests/ServerListMoreFlowUITests ;;
     crash-reports)
-      printf '%s\n' MumcordUITests/CrashFlowUITests MumcordUITests/CrashScreenshotUITests ;;
+      printf '%s\n' MumcordUITests/CrashFlowUITests MumcordUITests/CrashScreenshotUITests \
+        MumcordUITests/ServerInfoFlowUITests MumcordUITests/ServerInfoScreenshotUITests ;;
     about-update)
       printf '%s\n' MumcordUITests/AboutFlowUITests MumcordUITests/AboutScreenshotUITests ;;
     tablet)

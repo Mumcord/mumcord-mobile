@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- Written by scripts/translations.py from Mumcord e7749000c062 (ui/src/locales/de) and i18n/mobile/de.json. Do not edit by hand. -->
+<resources>
+    <string name="server_menu">Servermenü</string>
+    <string name="server_info_title">Server-Info</string>
+    <string name="server_info_section_server">Server</string>
+    <string name="server_info_section_certificate">Zertifikat</string>
+    <string name="server_info_name">Name</string>
+    <string name="server_info_address">Adresse</string>
+    <string name="server_info_version">Version</string>
+    <string name="server_info_os">Betriebssystem</string>
+    <string name="server_info_none">—</string>
+    <string name="server_info_tls_status">Status</string>
+    <string name="server_info_trusted_unchanged">Vertrauenswürdig, unverändert</string>
+    <string name="server_info_not_trusted">Nicht vertrauenswürdig</string>
+    <string name="server_info_tls_issuer">Aussteller des TLS-Zertifikats</string>
+    <string name="server_info_tls_valid">Gültig</string>
+    <string name="server_info_valid_range">%1$s bis %2$s</string>
+    <string name="server_info_sha256">SHA-256</string>
+    <string name="relay_mumbot">Mumbot</string>
+    <string name="relay_mumbot_version">Mumbot-Version</string>
+    <string name="relay_relay">Mumpeer-Relay</string>
+    <string name="relay_mumpeer_version">Mumpeer-Version</string>
+    <string name="relay_no">Nein</string>
+    <string name="relay_yes_named">Ja (%1$s)</string>
+    <string name="relay_available">Verfügbar</string>
+    <string name="relay_available_at">Verfügbar · %1$s</string>
+    <string name="relay_unavailable">Nicht verfügbar: %1$s</string>
+    <string name="relay_unavailable_plain">Nicht verfügbar</string>
+    <string name="relay_untrusted">Geändert, nicht bestätigt</string>
+    <string name="relay_reason_bot_left">Der Relay-Bot hat den Server verlassen.</string>
+    <string name="relay_reason_relay_down">Das Relay ist gerade nicht erreichbar (gemeldet vom Relay-Bot).</string>
+    <string name="relay_reason_conflict">Auf diesem Server sind zwei Relays angekündigt; keines wird verwendet.</string>
+    <string name="relay_allows">Relay erlaubt</string>
+    <string name="relay_allows_images">Bilder</string>
+    <string name="relay_allows_files">Dateien</string>
+    <string name="relay_allows_screen">Bildschirmfreigabe</string>
+    <string name="relay_allows_cameras">Kameras</string>
+    <string name="connection_info_title">Verbindungsinfo</string>
+    <string name="connection_info_loading">Wird geladen…</string>
+    <string name="connection_info_none">Die Verbindungsinfo ist gerade nicht verfügbar.</string>
+    <string name="connection_info_ping">Ping</string>
+    <string name="connection_info_ms">%1$d ms</string>
+    <string name="connection_info_loss">Paketverlust</string>
+    <string name="connection_info_late">Verspätete Pakete</string>
+    <string name="connection_info_loss_recent_minutes">Paketverlust (letzte %1$d min)</string>
+    <string name="connection_info_loss_recent_seconds">Paketverlust (letzte %1$d s)</string>
+    <string name="connection_info_late_recent_minutes">Verspätete Pakete (letzte %1$d min)</string>
+    <string name="connection_info_late_recent_seconds">Verspätete Pakete (letzte %1$d s)</string>
+    <string name="connection_info_percent">%1$s %%</string>
+    <string name="connection_info_bandwidth">Bandbreite</string>
+    <string name="connection_info_kbps">%1$d kbit/s</string>
+    <string name="connection_info_transport">Sprachübertragung</string>
+    <string name="connection_info_client">Client</string>
+    <string name="connection_info_os">Betriebssystem</string>
+</resources>

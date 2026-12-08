@@ -34,6 +34,8 @@ import app.mumcord.mobile.ui.about.AboutController
 import app.mumcord.mobile.ui.about.NoticesSource
 import app.mumcord.mobile.ui.camera.CameraGateway
 import app.mumcord.mobile.ui.chat.ChatController
+import app.mumcord.mobile.ui.chat.ContentResolverCopier
+import app.mumcord.mobile.ui.chat.FileCopier
 import app.mumcord.mobile.ui.chat.ChatUiState
 import app.mumcord.mobile.ui.chat.chatTabBadge
 import app.mumcord.mobile.ui.chat.chatUiState
@@ -42,6 +44,9 @@ import app.mumcord.mobile.ui.connect.LocalNetworkAnswer
 import app.mumcord.mobile.ui.connect.LocalNetworkGateway
 import app.mumcord.mobile.ui.connect.LocalNetworkStep
 import app.mumcord.mobile.ui.connect.check
+import app.mumcord.mobile.ui.connected.BotsSectionStore
+import app.mumcord.mobile.ui.connected.InMemoryBotsSectionStore
+import app.mumcord.mobile.ui.connected.PreferencesBotsSectionStore
 import app.mumcord.mobile.ui.connected.ConnectedController
 import app.mumcord.mobile.ui.connected.ConnectedLocal
 import app.mumcord.mobile.ui.connected.ConnectedTab
@@ -127,6 +132,11 @@ class AppViewModel(
     languages: AppLanguages = AppLanguages.PhoneOnly,
     /** The phone's camera for sharing it; null where it cannot be shared (no camera button). */
     cameraShare: CameraShare? = null,
+    botsSection: BotsSectionStore = InMemoryBotsSectionStore(),
+    /** Copies files the user picked into the app before they are shared. */
+    fileCopier: FileCopier = FileCopier { _, _ -> false },
+    /** Whether the phone is on mobile data; file downloads and shares say so. */
+    onMobileData: Flow<Boolean> = flowOf(false),
 ) : ViewModel() {
     private val local = MutableStateFlow(
         AppUiState(
@@ -142,6 +152,9 @@ class AppViewModel(
         viewModelScope.launch {
             repository.state.map { it.showsServer }.distinctUntilChanged().drop(1).collect { shown ->
                 if (!shown) refreshPings()
+                // A connection (from a link, say) brings its own More tab; the end of it leads
+                // back to the server list, not to the More screen left behind.
+                if (shown) local.update { it.copy(moreOpen = false) }
             }
         }
         viewModelScope.launch {
@@ -154,7 +167,7 @@ class AppViewModel(
     }
 
     /** The connected screens' own state and actions. */
-    val connected = ConnectedController(repository, viewModelScope, outputs)
+    val connected = ConnectedController(repository, viewModelScope, outputs, botsSection)
 
     /** Watching screen shares and cameras. */
     val streams = StreamsController(repository, viewModelScope, streamsAutoplay, streamVideo)
@@ -245,6 +258,8 @@ class AppViewModel(
         shown = connected.local.map { it.showsChannelChat && !it.voiceOpen },
         scope = viewModelScope,
         editWindowMs = { TestSettings.editWindowMs },
+        copier = fileCopier,
+        mobileData = onMobileData,
     )
 
     /** Its own flow: a busy chat does not rebuild the channel list, and the other way round. */
@@ -312,9 +327,9 @@ class AppViewModel(
             combine(more.local, more.extras, ::Pair),
             outputs.state,
             messageSettings.senderOnly,
-            uiState.map { it.activeServerName.orEmpty() }.distinctUntilChanged(),
-        ) { session, (moreLocal, extras), output, senderOnly, serverName ->
-            moreUiState(session, moreLocal, serverName, output, senderOnly, extras, more.languageChoice)
+            uiState.map { it.activeServerName.orEmpty() to it.moreOpen }.distinctUntilChanged(),
+        ) { session, (moreLocal, extras), output, senderOnly, (serverName, moreOpen) ->
+            moreUiState(session, moreLocal, serverName, output, senderOnly, extras, more.languageChoice, moreOpen)
         }.stateIn(
             viewModelScope,
             SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
@@ -324,6 +339,7 @@ class AppViewModel(
                 uiState.value.activeServerName.orEmpty(),
                 outputs.state.value,
                 messageSettings.senderOnly.value,
+                fromServerList = uiState.value.moreOpen,
             ),
         )
 
@@ -470,6 +486,14 @@ class AppViewModel(
     fun closePublicServers() {
         publicServers.close()
         local.update { it.copy(browsingPublic = false) }
+    }
+
+    /** The settings icon of the server list: the More screen with what works without a server. */
+    fun openMore() = local.update { it.copy(moreOpen = true, editing = false) }
+
+    fun closeMore() {
+        more.back()
+        local.update { it.copy(moreOpen = false) }
     }
 
     fun saveForm() {
@@ -756,6 +780,9 @@ class AppViewModel(
                     streamVideo = application.streamVideo,
                     languages = AppLanguages.of(application),
                     cameraShare = application.cameraShare,
+                    botsSection = PreferencesBotsSectionStore(application),
+                    fileCopier = ContentResolverCopier(application.contentResolver),
+                    onMobileData = application.onMobileData,
                 ).also {
                     // Start with the first screen and then follow the session by themselves.
                     application.networkSession

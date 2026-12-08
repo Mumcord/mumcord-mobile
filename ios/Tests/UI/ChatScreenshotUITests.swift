@@ -187,4 +187,104 @@ final class ChatScreenshotUITests: XCTestCase {
     func testEmptyLight() {
         empty(theme: "light")
     }
+
+    // File sharing (FR-5.110 … FR-5.114), the same states as Android's `ChatScreenshotTest`.
+
+    private func files(theme: String) {
+        let app = openChat("chat,chat-files", theme: theme)
+        expectAppears(app.descendants(matching: .any).matching(identifier: "file-card").firstMatch)
+        capture(app, "files-cards", theme: theme)
+    }
+
+    private func fileStates(theme: String) {
+        let app = openChat("chat,chat-file-states", theme: theme)
+        expectAppears(app.descendants(matching: .any).matching(identifier: "file-stop-sharing").firstMatch)
+        capture(app, "files-states", theme: theme)
+    }
+
+    private func fileConfirm(theme: String) {
+        let app = openChat("chat,chat-files,chat-file-confirm,metered", theme: theme)
+        expectAppears(app.descendants(matching: .any).matching(identifier: "file-confirm-download").firstMatch)
+        capture(app, "files-confirm", theme: theme)
+    }
+
+    private func fileRisky(theme: String) {
+        let app = openChat("chat,chat-files,chat-file-risky", theme: theme)
+        expectAppears(app.descendants(matching: .any).matching(identifier: "file-confirm-download").firstMatch)
+        capture(app, "files-risky", theme: theme)
+    }
+
+    private func attachMenu(theme: String) {
+        let app = openChat("chat,chat-attach,metered", theme: theme)
+        expectAppears(app.descendants(matching: .any).matching(identifier: "attach-file").firstMatch)
+        capture(app, "files-attach", theme: theme)
+    }
+
+    private func attachUnavailable(theme: String) {
+        let app = openChat("chat,chat-attach,files-unavailable", theme: theme)
+        expectAppears(app.descendants(matching: .any).matching(identifier: "attach-file").firstMatch)
+        capture(app, "files-attach-unavailable", theme: theme)
+    }
+
+    private func chips(theme: String) {
+        let app = openChat("chat,chat-file-chips,metered", theme: theme)
+        expectAppears(app.descendants(matching: .any).matching(identifier: "file-chip").firstMatch)
+        capture(app, "files-chips", theme: theme)
+    }
+
+    func testFilesDark() {
+        files(theme: "dark")
+    }
+
+    func testFilesLight() {
+        files(theme: "light")
+    }
+
+    func testFileStatesDark() {
+        fileStates(theme: "dark")
+    }
+
+    func testFileStatesLight() {
+        fileStates(theme: "light")
+    }
+
+    func testFileConfirmDark() {
+        fileConfirm(theme: "dark")
+    }
+
+    func testFileConfirmLight() {
+        fileConfirm(theme: "light")
+    }
+
+    func testFileRiskyDark() {
+        fileRisky(theme: "dark")
+    }
+
+    func testFileRiskyLight() {
+        fileRisky(theme: "light")
+    }
+
+    func testAttachMenuDark() {
+        attachMenu(theme: "dark")
+    }
+
+    func testAttachMenuLight() {
+        attachMenu(theme: "light")
+    }
+
+    func testAttachUnavailableDark() {
+        attachUnavailable(theme: "dark")
+    }
+
+    func testAttachUnavailableLight() {
+        attachUnavailable(theme: "light")
+    }
+
+    func testChipsDark() {
+        chips(theme: "dark")
+    }
+
+    func testChipsLight() {
+        chips(theme: "light")
+    }
 }

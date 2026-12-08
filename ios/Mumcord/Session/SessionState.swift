@@ -48,6 +48,11 @@ struct SessionState: Equatable {
     /// How often the user's own comment or avatar may have changed on the shown server; the
     /// profile is read again each time it grows.
     var ownProfileChanges = 0
+    /// How often what the server info shows may have changed; an open server info is read again
+    /// each time it grows (FR-5.134).
+    var serverInfoChanges = 0
+    /// The connection figures the server last sent per person, by session (FR-5.134).
+    var personConnections: [UInt32: PersonConnection] = [:]
 
     /// True once the server's channels are known and the connection is still alive.
     var showsServer: Bool {
@@ -95,13 +100,20 @@ struct ServerModel: Equatable {
     let selfSession: UInt32
     let channels: [UInt32: Channel]
     let people: [UInt32: Person]
+    /// Bots that never talk are left out of the tree; they are listed in `bots` only.
     let root: ChannelNode?
+    /// Everybody the channel list counts and shows: all people but the bots that never talk.
+    let listedPeople: Int
+    /// "Bots on this server", see `serverBots`.
+    let bots: [Person]
 
     init(selfSession: UInt32, channels: [UInt32: Channel], people: [UInt32: Person]) {
         self.selfSession = selfSession
         self.channels = channels
         self.people = people
-        root = buildChannelTree(channels: channels.values, people: people.values)
+        root = buildChannelTree(channels: channels.values, people: people.values.filter { !$0.isHiddenBot })
+        listedPeople = people.values.count { !$0.isHiddenBot }
+        bots = serverBots(people.values)
     }
 
     /// The channel the user is in, or nil while the server has not said.
@@ -144,7 +156,6 @@ struct DeniedAction: Equatable {
 }
 
 enum UnsupportedKind: Equatable {
-    case fileTransfer
     case watchTogether
     case pluginContent
 }

@@ -15,6 +15,11 @@ enum ConnectedTab: Int, CaseIterable {
 enum ChannelListRow: Equatable, Identifiable {
     case channel(ChannelItem)
     case person(PersonItem)
+    /// "Bots on this server (N)" below the tree (desktop issue #458). `expanded` is nil while a
+    /// search decides what is visible.
+    case botsHeader(count: Int, expanded: Bool?)
+    /// A bot under "Bots on this server".
+    case bot(BotItem)
     /// The tile of a person's screen share or camera, under that person (FR-5.70).
     case stream(StreamKey, depth: Int)
 
@@ -22,6 +27,8 @@ enum ChannelListRow: Equatable, Identifiable {
         switch self {
         case .channel(let item): "channel-\(item.id)"
         case .person(let item): "person-\(item.session)"
+        case .botsHeader: "bots-header"
+        case .bot(let item): "bot-\(item.session)"
         case .stream(let key, _): "stream-\(key.session)-\(key.kind)"
         }
     }
@@ -31,6 +38,7 @@ enum ChannelListRow: Equatable, Identifiable {
         case .channel(let item): item.depth
         case .person(let item): item.depth
         case .stream(_, let depth): depth
+        case .botsHeader, .bot: 0
         }
     }
 }
@@ -57,6 +65,32 @@ struct PersonItem: Equatable {
     let talking: Bool
     let locallyMuted: Bool
     let state: PersonFlags
+    var badge = PersonBadge.none
+}
+
+/// A bot under "Bots on this server". `channelName` is where it is, also for a bot that is listed
+/// nowhere else; `modules` what it runs, in the desktop's order. Untrusted text.
+struct BotItem: Equatable {
+    let session: UInt32
+    let name: String
+    let channelName: String?
+    let modules: [String]
+    let talking: Bool
+}
+
+/// What stands after a person's name, as on the desktop: the "Bot" badge for bots (desktop issue
+/// #458), otherwise the Mumcord badge for people who use Mumcord, the user included (FR-1.61).
+enum PersonBadge: Equatable {
+    case none
+    case mumcord
+    case bot
+}
+
+extension Person {
+    var badge: PersonBadge {
+        if bot != nil { return .bot }
+        return usesMumcord ? .mumcord : .none
+    }
 }
 
 /// What the state icons of a person show. Being deafened by the server counts as deafened.
@@ -89,23 +123,51 @@ private extension Person {
 /// so a match is never hidden.
 ///
 /// The tiles of `streams` follow the person who shares them.
+///
+/// The `bots` follow under "Bots on this server", folded unless `botsOpen`; a search shows the
+/// bots whose name matches. `channelNames` names the channel each bot is in.
 func channelRows(
     root: ChannelNode?,
     selfChannelId: UInt32?,
     collapsed: Set<UInt32>,
     query: String = "",
-    streams: [StreamKey] = []
+    streams: [StreamKey] = [],
+    bots: [Person] = [],
+    botsOpen: Bool = false,
+    channelNames: (UInt32) -> String? = { _ in nil }
 ) -> [ChannelListRow] {
     guard let root else { return [] }
     let needle = query.trimmed
     let searching = !needle.isEmpty
-    let shown: ChannelNode
-    if searching {
-        guard let filtered = root.filtered(needle) else { return [] }
-        shown = filtered
-    } else {
-        shown = root
+    var rows: [ChannelListRow] = []
+    if let shown = searching ? root.filtered(needle) : root {
+        rows = treeRows(shown, root: root, selfChannelId: selfChannelId, collapsed: collapsed, searching: searching, streams: streams)
     }
+    let listedBots = searching ? bots.filter { $0.name.localizedCaseInsensitiveContains(needle) } : bots
+    guard !listedBots.isEmpty else { return rows }
+    rows.append(.botsHeader(count: listedBots.count, expanded: searching ? nil : botsOpen))
+    if searching || botsOpen {
+        rows += listedBots.map { bot in
+            .bot(BotItem(
+                session: bot.session,
+                name: bot.name,
+                channelName: channelNames(bot.channelId),
+                modules: bot.bot?.modules ?? [],
+                talking: bot.talking
+            ))
+        }
+    }
+    return rows
+}
+
+private func treeRows(
+    _ shown: ChannelNode,
+    root: ChannelNode,
+    selfChannelId: UInt32?,
+    collapsed: Set<UInt32>,
+    searching: Bool,
+    streams: [StreamKey]
+) -> [ChannelListRow] {
     var counts: [UInt32: Int] = [:]
     root.collectCounts(into: &counts)
     var rows: [ChannelListRow] = []
@@ -134,7 +196,8 @@ func channelRows(
                 isSelf: person.isSelf,
                 talking: person.talking,
                 locallyMuted: person.locallyMuted,
-                state: person.flags
+                state: person.flags,
+                badge: person.badge
             )))
             for stream in streams where stream.session == person.session {
                 rows.append(.stream(stream, depth: depth + 1))
@@ -171,6 +234,8 @@ struct ConnectedLocal: Equatable {
     var collapsed: Set<UInt32> = []
     var searching = false
     var query = ""
+    /// "Bots on this server" is unfolded; folded at first, as on the desktop.
+    var botsOpen = false
     /// The person whose sheet is open.
     var personSession: UInt32?
     /// The slider position while it is moved, before the engine reports the new volume.
@@ -191,6 +256,14 @@ struct ConnectedLocal: Equatable {
     var outputOpen = false
     /// The moderation step that replaced the person sheet: move, kick or ban.
     var moderation: ModerationLocal?
+    /// The server menu at the top of the Channels tab is open (decision D-19).
+    var serverMenuOpen = false
+    /// The server info is open (FR-5.134).
+    var serverInfoOpen = false
+    /// The server info as last read; nil until it was read.
+    var serverInfo: ServerInfo?
+    /// The connection info replaced the person sheet it was opened from (FR-5.134).
+    var connectionInfoOpen = false
 }
 
 /// The sheet over the connected screens. At most one at a time.
@@ -209,6 +282,12 @@ enum ConnectedSheet: Equatable {
     case moderation(ModerationSheet)
     /// `expanded` as in `ChannelItem`; `canJoin` is false for the own channel.
     case channelMenu(id: UInt32, name: String, expanded: Bool?, canJoin: Bool)
+    /// The server menu at the top of the Channels tab (decision D-19).
+    case serverMenu(serverName: String)
+    /// The server info; `sections` is nil while it is being read.
+    case serverInfo(sections: ServerInfoSections?)
+    /// A person's connection info; `rows` is nil until the server answered. `name` is untrusted.
+    case connectionInfo(name: String, rows: [ConnectionRow]?)
 }
 
 extension ConnectedSheet {
@@ -226,6 +305,9 @@ struct PersonSheetState: Equatable {
     let locallyMuted: Bool
     let state: PersonFlags
     var moderation = ModerationRows()
+    var badge = PersonBadge.none
+    /// Set for a bot: its software and what it does, for the line under the name.
+    var bot: PersonBot?
 }
 
 /// A refusal by the server; `channelName` and `detail` are untrusted text.
@@ -268,7 +350,10 @@ func connectedUiState(
         selfChannelId: server.selfChannelId,
         collapsed: local.collapsed,
         query: local.searching ? local.query : "",
-        streams: session.streams.map(\.key)
+        streams: session.streams.map(\.key),
+        bots: server.bots,
+        botsOpen: local.botsOpen,
+        channelNames: { server.channels[$0]?.name }
     )
     let sheet: ConnectedSheet?
     // The server waits for the password, so this question comes first.
@@ -293,6 +378,8 @@ func connectedUiState(
     } else if let person = local.personSession.flatMap({ server.people[$0] }) {
         if let moderation = local.moderation, moderation.session == person.session {
             sheet = .moderation(moderationSheet(server: server, person: person, local: moderation))
+        } else if local.connectionInfoOpen {
+            sheet = .connectionInfo(name: person.name, rows: session.personConnections[person.session].map(connectionRows))
         } else {
             sheet = .person(PersonSheetState(
                 session: person.session,
@@ -301,7 +388,9 @@ func connectedUiState(
                 volumePercent: local.volumeDraft ?? Int(person.localVolume),
                 locallyMuted: person.locallyMuted,
                 state: person.flags,
-                moderation: server.moderationRows(person)
+                moderation: server.moderationRows(person),
+                badge: person.badge,
+                bot: person.bot
             ))
         }
     } else if let menuChannel = local.menuChannelId.flatMap({ server.channels[$0] }) {
@@ -315,6 +404,10 @@ func connectedUiState(
             expanded: expanded,
             canJoin: menuChannel.id != server.selfChannelId
         )
+    } else if local.serverInfoOpen {
+        sheet = .serverInfo(sections: local.serverInfo.map { serverInfoSections(serverName: serverName, info: $0) })
+    } else if local.serverMenuOpen {
+        sheet = .serverMenu(serverName: serverName)
     } else {
         sheet = nil
     }
@@ -323,7 +416,7 @@ func connectedUiState(
     return ConnectedUiState(
         tab: local.tab,
         serverName: serverName,
-        peopleOnline: server.people.count,
+        peopleOnline: server.listedPeople,
         rows: rows,
         searching: local.searching,
         query: local.query,

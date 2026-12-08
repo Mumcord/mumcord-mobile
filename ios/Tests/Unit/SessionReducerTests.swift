@@ -46,7 +46,7 @@ final class SessionReducerTests: XCTestCase {
         let state = fold(connected + [
             .channelPasswordChanged(channelId: 1, state: .required),
             .actionDenied(channelId: 1, detail: "Permission denied."),
-        ]).withHint(UnsupportedHint(id: 1, personName: "Jonas", kind: .fileTransfer))
+        ]).withHint(UnsupportedHint(id: 1, personName: "Jonas", kind: .watchTogether))
         XCTAssertEqual(state.denied, DeniedAction(channelId: 1, detail: "Permission denied."))
 
         let ended = state.fold(.connectionChanged(state: .disconnected(error: nil)))
@@ -57,7 +57,7 @@ final class SessionReducerTests: XCTestCase {
 
     func testHintsKeepOnlyTheNewestFew() {
         let state = (1...5).reduce(SessionState()) { state, id in
-            state.withHint(UnsupportedHint(id: Int64(id), personName: "Jonas", kind: .fileTransfer))
+            state.withHint(UnsupportedHint(id: Int64(id), personName: "Jonas", kind: .watchTogether))
         }
         XCTAssertEqual(state.hints.map(\.id), [3, 4, 5])
     }

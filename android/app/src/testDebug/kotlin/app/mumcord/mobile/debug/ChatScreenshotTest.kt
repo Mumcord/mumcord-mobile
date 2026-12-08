@@ -14,6 +14,14 @@ import app.mumcord.mobile.bridge.ChatMessage
 import app.mumcord.mobile.bridge.ConnectionState
 import app.mumcord.mobile.bridge.ContentBlock
 import app.mumcord.mobile.bridge.EditOffer
+import app.mumcord.mobile.bridge.FileCardState
+import app.mumcord.mobile.bridge.FileChip
+import app.mumcord.mobile.bridge.FileChipState
+import app.mumcord.mobile.bridge.FileDownloadBlock
+import app.mumcord.mobile.bridge.FileFailure
+import app.mumcord.mobile.bridge.FileSharingUnavailable
+import app.mumcord.mobile.bridge.FileUnavailableReason
+import app.mumcord.mobile.bridge.OwnShare
 import app.mumcord.mobile.bridge.GifFavourite
 import app.mumcord.mobile.bridge.ImageRef
 import app.mumcord.mobile.bridge.LinkKind
@@ -34,11 +42,14 @@ import app.mumcord.mobile.session.SessionState
 import app.mumcord.mobile.session.UnsupportedHint
 import app.mumcord.mobile.session.UnsupportedKind
 import app.mumcord.mobile.session.chatMessage
+import app.mumcord.mobile.session.fileCard
 import app.mumcord.mobile.session.fold
 import app.mumcord.mobile.session.messageContent
 import app.mumcord.mobile.session.mockupServer
 import app.mumcord.mobile.session.span
 import app.mumcord.mobile.session.withHint
+import app.mumcord.mobile.ui.chat.AttachPhase
+import app.mumcord.mobile.ui.chat.AttachedFile
 import app.mumcord.mobile.ui.chat.ChatImageLoader
 import app.mumcord.mobile.ui.chat.ChatImageSource
 import app.mumcord.mobile.ui.chat.ChatLocal
@@ -97,7 +108,7 @@ class ChatScreenshotTest {
         BridgeEvent.ConnectionChanged(ConnectionState.Connected),
         BridgeEvent.ServerSynced(mockupServer()),
     ).fold(SessionState()) { state, event -> state.fold(event) }
-        .withHint(UnsupportedHint(1, "Jonas", UnsupportedKind.FileTransfer))
+        .withHint(UnsupportedHint(1, "Jonas", UnsupportedKind.WatchTogether))
 
     /** The pictures of the mockups are colour gradients; the loader draws the same ones. */
     private val gradients = listOf(
@@ -212,6 +223,194 @@ class ChatScreenshotTest {
             ),
         ),
     )
+
+    // File sharing (FR-5.110 … FR-5.114). No mobile mockup exists; the cards follow the desktop's
+    // mockups 2 … 5 in the phone's design system.
+    private val hourMs = 60 * 60 * 1000L
+    private val fileChat = ChatLocal(
+        chat = lobby,
+        messages = listOf(
+            messages[0],
+            chatMessage(
+                "f1",
+                lobby,
+                "Anna",
+                MOCKUP_ANNA,
+                sentAtMs = at(18, 50),
+                file = fileCard(shareId = "a", name = "raid-recording.mp4", size = 48_200_000, senderName = "Anna"),
+            ),
+            chatMessage(
+                "f2",
+                lobby,
+                "Ben",
+                MOCKUP_BEN,
+                sentAtMs = at(18, 51),
+                file = fileCard(
+                    shareId = "b",
+                    name = "map-pack.zip",
+                    size = 120_000_000,
+                    senderName = "Ben",
+                    state = FileCardState.Downloading(74_400_000u, 4_100_000u),
+                ),
+            ),
+            chatMessage(
+                "f3",
+                lobby,
+                "Mira",
+                MOCKUP_MIRA,
+                sentAtMs = at(18, 52),
+                file = fileCard(shareId = "c", name = "rules.pdf", size = 830_000, senderName = "Mira", state = FileCardState.Done),
+            ),
+        ),
+    )
+
+    private val fileStates = ChatLocal(
+        chat = lobby,
+        messages = listOf(
+            chatMessage(
+                "g1",
+                lobby,
+                "Lea",
+                own = true,
+                sentAtMs = at(18, 53),
+                file = fileCard(
+                    shareId = "d",
+                    name = "holiday-clip.mp4",
+                    size = 31_500_000,
+                    senderName = "Lea",
+                    own = true,
+                    expiresAtMs = System.currentTimeMillis() + 23 * hourMs,
+                    share = OwnShare(true, null, listOf("Anna", "Ben"), "Mira", 41u, 1u),
+                ),
+            ),
+            chatMessage(
+                "g2",
+                lobby,
+                "Jonas",
+                MOCKUP_JONAS,
+                sentAtMs = at(18, 54),
+                file = fileCard(
+                    shareId = "e",
+                    name = "notes.txt",
+                    size = 2_000,
+                    senderName = "Jonas",
+                    state = FileCardState.Failed(FileFailure.Stalled),
+                ),
+            ),
+            chatMessage(
+                "g3",
+                lobby,
+                "Anna",
+                MOCKUP_ANNA,
+                sentAtMs = at(18, 55),
+                file = fileCard(
+                    shareId = "f",
+                    name = "photos.zip",
+                    size = 300_000_000,
+                    senderName = "Anna",
+                    state = FileCardState.Unavailable(FileUnavailableReason.SENDER_OFFLINE),
+                ),
+            ),
+            chatMessage(
+                "g4",
+                lobby,
+                "Ben",
+                MOCKUP_BEN,
+                sentAtMs = at(18, 56),
+                file = fileCard(
+                    shareId = "g",
+                    name = "song.mp3",
+                    size = 6_000_000,
+                    senderName = "Ben",
+                    downloadBlock = FileDownloadBlock.Unavailable(FileSharingUnavailable.NO_RELAY),
+                ),
+            ),
+        ),
+    )
+
+    private fun files(dark: Boolean) = capture("android-files-cards", dark, fileChat, session.copy(hints = emptyList()))
+
+    private fun fileStates(dark: Boolean) = capture("android-files-states", dark, fileStates, session.copy(hints = emptyList()))
+
+    private fun fileConfirm(dark: Boolean) = capture(
+        "android-files-confirm",
+        dark,
+        fileChat.copy(downloadAsk = "a", onMobileData = true),
+        session.copy(hints = emptyList()),
+    )
+
+    private fun fileRisky(dark: Boolean) = capture(
+        "android-files-risky",
+        dark,
+        fileChat.copy(
+            messages = fileChat.messages + chatMessage(
+                "f4",
+                lobby,
+                "Jonas",
+                MOCKUP_JONAS,
+                sentAtMs = at(18, 57),
+                file = fileCard(shareId = "r", name = "setup.exe", size = 4_000_000, senderName = "Jonas", risky = true),
+            ),
+            downloadAsk = "r",
+        ),
+        session.copy(hints = emptyList()),
+    )
+
+    private fun attachMenu(dark: Boolean) = capture(
+        "android-files-attach",
+        dark,
+        chat.copy(sheet = ChatSheetKind.ImageSource, onMobileData = true),
+        session.copy(hints = emptyList()),
+    )
+
+    private fun attachUnavailable(dark: Boolean) = capture(
+        "android-files-attach-unavailable",
+        dark,
+        chat.copy(sheet = ChatSheetKind.ImageSource, filesUnavailable = FileSharingUnavailable.RELAY_NO_FILES),
+        session.copy(hints = emptyList()),
+    )
+
+    private fun chips(dark: Boolean) = capture(
+        "android-files-chips",
+        dark,
+        chat.copy(
+            onMobileData = true,
+            attached = listOf(
+                AttachedFile(3, "backup.iso", 3_000_000_000, AttachPhase.TooLarge),
+                AttachedFile(1, "holiday-clip.mp4", 31_500_000, AttachPhase.Chip(FileChip(1u, "holiday-clip.mp4", 31_500_000u, FileChipState.Ready))),
+                AttachedFile(2, "raid-recording.mov", 950_000_000, AttachPhase.Chip(FileChip(2u, "raid-recording.mov", 950_000_000u, FileChipState.Checking(400u, 1000u)))),
+            ),
+        ),
+        session.copy(hints = emptyList()),
+    )
+
+    @Test fun filesDark() = files(dark = true)
+
+    @Test fun filesLight() = files(dark = false)
+
+    @Test fun fileStatesDark() = fileStates(dark = true)
+
+    @Test fun fileStatesLight() = fileStates(dark = false)
+
+    @Test fun fileConfirmDark() = fileConfirm(dark = true)
+
+    @Test fun fileConfirmLight() = fileConfirm(dark = false)
+
+    @Test fun fileRiskyDark() = fileRisky(dark = true)
+
+    @Test fun fileRiskyLight() = fileRisky(dark = false)
+
+    @Test fun attachMenuDark() = attachMenu(dark = true)
+
+    @Test fun attachMenuLight() = attachMenu(dark = false)
+
+    @Test fun attachUnavailableDark() = attachUnavailable(dark = true)
+
+    @Test fun attachUnavailableLight() = attachUnavailable(dark = false)
+
+    @Test fun chipsDark() = chips(dark = true)
+
+    @Test fun chipsLight() = chips(dark = false)
 
     @After
     fun tearDown() = scope.cancel()

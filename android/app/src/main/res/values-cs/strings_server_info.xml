@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- Written by scripts/translations.py from Mumcord e7749000c062 (ui/src/locales/cs) and i18n/mobile/cs.json. Do not edit by hand. -->
+<resources>
+    <string name="server_menu">Server menu</string>
+    <string name="server_info_title">Informace o serveru</string>
+    <string name="server_info_section_server">Server</string>
+    <string name="server_info_section_certificate">Certifikát</string>
+    <string name="server_info_name">Název</string>
+    <string name="server_info_address">Adresa</string>
+    <string name="server_info_version">Verze</string>
+    <string name="server_info_os">Operační systém</string>
+    <string name="server_info_none">—</string>
+    <string name="server_info_tls_status">Stav</string>
+    <string name="server_info_trusted_unchanged">Důvěryhodný, beze změny</string>
+    <string name="server_info_not_trusted">Nedůvěryhodný</string>
+    <string name="server_info_tls_issuer">Vydavatel certifikátu TLS</string>
+    <string name="server_info_tls_valid">Platný</string>
+    <string name="server_info_valid_range">%1$s až %2$s</string>
+    <string name="server_info_sha256">SHA-256</string>
+    <string name="relay_mumbot">Mumbot</string>
+    <string name="relay_mumbot_version">Verze Mumbot</string>
+    <string name="relay_relay">Relay Mumpeer</string>
+    <string name="relay_mumpeer_version">Verze Mumpeer</string>
+    <string name="relay_no">Ne</string>
+    <string name="relay_yes_named">Ano (%1$s)</string>
+    <string name="relay_available">Dostupný</string>
+    <string name="relay_available_at">Dostupný · %1$s</string>
+    <string name="relay_unavailable">Nedostupný: %1$s</string>
+    <string name="relay_unavailable_plain">Nedostupné</string>
+    <string name="relay_untrusted">Změněn, nedůvěryhodný</string>
+    <string name="relay_reason_bot_left">Bot relaye opustil server.</string>
+    <string name="relay_reason_relay_down">Relay teď není dostupný (hlásí to bot relaye).</string>
+    <string name="relay_reason_conflict">Na tomto serveru jsou oznámeny dva relaye; žádný se nepoužije.</string>
+    <string name="relay_allows">Relay povoluje</string>
+    <string name="relay_allows_images">Obrázky</string>
+    <string name="relay_allows_files">Soubory</string>
+    <string name="relay_allows_screen">Sdílení obrazovky</string>
+    <string name="relay_allows_cameras">Kamery</string>
+    <string name="connection_info_title">Informace o připojení</string>
+    <string name="connection_info_loading">Načítání…</string>
+    <string name="connection_info_none">Informace o připojení teď nejsou k dispozici.</string>
+    <string name="connection_info_ping">Ping</string>
+    <string name="connection_info_ms">%1$d ms</string>
+    <string name="connection_info_loss">Ztráta paketů</string>
+    <string name="connection_info_late">Opožděné pakety</string>
+    <string name="connection_info_loss_recent_minutes">Ztráta paketů (posledních %1$d min)</string>
+    <string name="connection_info_loss_recent_seconds">Ztráta paketů (posledních %1$d s)</string>
+    <string name="connection_info_late_recent_minutes">Opožděné pakety (posledních %1$d min)</string>
+    <string name="connection_info_late_recent_seconds">Opožděné pakety (posledních %1$d s)</string>
+    <string name="connection_info_percent">%1$s %%</string>
+    <string name="connection_info_bandwidth">Šířka pásma</string>
+    <string name="connection_info_kbps">%1$d kbit/s</string>
+    <string name="connection_info_transport">Přenos hlasu</string>
+    <string name="connection_info_client">Klient</string>
+    <string name="connection_info_os">Operační systém</string>
+</resources>

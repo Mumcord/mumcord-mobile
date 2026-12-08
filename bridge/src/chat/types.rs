@@ -177,6 +177,43 @@ pub struct ChatMessage {
     /// message's current text, or "Message deleted", instead of the quoted words.
     #[uniffi(default = None)]
     pub reply_key: Option<String>,
+    /// The links whose preview card was hidden with "×" under this message (FR-5.139).
+    #[uniffi(default = [])]
+    pub dismissed_previews: Vec<String>,
+    /// A shared file (channels only): the message shows this card instead of its text, which
+    /// is the plain line for clients without file sharing. Later states of the card arrive as
+    /// [`BridgeEvent::FileCardChanged`](crate::BridgeEvent::FileCardChanged).
+    #[uniffi(default = None)]
+    pub file: Option<crate::files::FileCard>,
+}
+
+/// The preview card of a web link in a message (FR-5.139, FR-5.140). The texts are plain, on
+/// one line and cut to a sensible length; the image was decoded and checked like every other.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct LinkPreview {
+    /// The link as posted, to open.
+    pub url: String,
+    /// The host the link goes to, shown when the page names no site.
+    pub host: String,
+    pub site_name: Option<String>,
+    pub title: Option<String>,
+    pub description: Option<String>,
+    /// The page's picture, a video's thumbnail or a record's cover.
+    pub image: Option<ImageData>,
+    /// Set for a video or a piece of music.
+    pub player: Option<PreviewPlayer>,
+}
+
+/// What a video or music card adds. Nothing of the service is loaded before the tap on play.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct PreviewPlayer {
+    /// The service by name ("YouTube", "Twitch", "Spotify"); `None` for a page that only says
+    /// it is music.
+    pub service: Option<String>,
+    /// The channel, uploader or artist.
+    pub by: Option<String>,
+    /// The service has a player for it: the card shows the play button.
+    pub playable: bool,
 }
 
 /// A page of stored messages, oldest first.

@@ -12,6 +12,7 @@ import app.mumcord.mobile.bridge.ImageRef
 import app.mumcord.mobile.bridge.LinkKind
 import app.mumcord.mobile.bridge.SafeLink
 import app.mumcord.mobile.bridge.Span
+import app.mumcord.mobile.session.chatMessage
 import app.mumcord.mobile.session.messageContent
 import app.mumcord.mobile.session.span
 import org.junit.Assert.assertEquals
@@ -195,5 +196,27 @@ class ChatTextTest {
         )
         assertEquals("Look here please val x = 1 quoted", content.plainText())
         assertEquals("", messageContent(blocks = emptyList()).plainText())
+    }
+
+    @Test
+    fun webLinksGetPreviewCardsEachOnceWithoutHiddenOnesAndAtMostThree() {
+        fun linked(url: String, kind: LinkKind = LinkKind.WEB) = span(url).copy(link = link(url, "example.org", kind = kind))
+        val spans = listOf(
+            linked("https://a.example/"),
+            linked("https://pic.example/a.png", LinkKind.IMAGE),
+            linked("https://a.example/"),
+            linked("https://b.example/"),
+            linked("https://c.example/"),
+            linked("https://d.example/"),
+            linked("https://e.example/"),
+        )
+        val message = chatMessage(
+            content = messageContent(blocks = listOf(ContentBlock.Paragraph(spans))),
+            dismissedPreviews = listOf("https://b.example/"),
+        )
+        assertEquals(
+            listOf("https://a.example/", "https://c.example/", "https://d.example/"),
+            message.previewLinks().map { it.url },
+        )
     }
 }

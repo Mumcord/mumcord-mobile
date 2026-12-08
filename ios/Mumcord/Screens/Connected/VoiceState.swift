@@ -20,6 +20,7 @@ struct VoiceTile: Equatable, Identifiable {
     let isSelf: Bool
     let talking: Bool
     let muted: Bool
+    var badge = PersonBadge.none
 
     var id: UInt32 { session }
 }
@@ -67,7 +68,7 @@ func muteControl(self person: Person, microphone: MicrophoneNotice) -> MuteContr
 /// connected, so nobody jumps when somebody starts talking; the user comes last.
 func voiceTileRows(people: some Collection<Person>, channelId: UInt32) -> [[VoiceTile]] {
     let tiles = people
-        .filter { $0.channelId == channelId }
+        .filter { $0.channelId == channelId && !$0.isHiddenBot }
         .sorted { first, second in
             first.isSelf != second.isSelf ? second.isSelf : first.session < second.session
         }
@@ -77,7 +78,8 @@ func voiceTileRows(people: some Collection<Person>, channelId: UInt32) -> [[Voic
                 name: person.name,
                 isSelf: person.isSelf,
                 talking: person.talking,
-                muted: person.selfMuted || person.selfDeafened || person.serverMuted || person.suppressed
+                muted: person.selfMuted || person.selfDeafened || person.serverMuted || person.suppressed,
+                badge: person.badge
             )
         }
     return stride(from: 0, to: tiles.count, by: voiceTilesPerRow).map { start in

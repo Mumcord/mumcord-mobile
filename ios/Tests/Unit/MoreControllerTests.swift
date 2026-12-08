@@ -207,6 +207,11 @@ final class MoreControllerTests: XCTestCase {
         await assertEventually { self.settings(model)?.app.historyMaxAgeDays == nil }
         XCTAssertNil(engine.storedAppSettings.historyMaxAgeDays)
 
+        model.more.openSheet(.previewCache)
+        model.more.selectPreviewCacheDays(nil)
+        XCTAssertNil(settings(model)?.sheet)
+        await assertEventually { self.engine.storedAppSettings.previewCacheDays == nil }
+
         model.more.openSheet(.defaultOutput)
         model.more.selectDefaultOutput(.earpiece)
         XCTAssertNil(settings(model)?.sheet)
@@ -439,5 +444,14 @@ final class MoreControllerTests: XCTestCase {
 
         model.disconnect()
         await assertEventually { model.uiState.screen == .serverList }
+    }
+
+    func testClearNowEmptiesThePreviewCacheAndSaysHowMuchItFreed() async {
+        let model = await makeConnected()
+        model.more.openSettings()
+        engine.previewCacheBytes = 2_048
+        model.more.clearPreviewCache()
+        await assertEventually { self.settings(model)?.previewCacheCleared == 2_048 }
+        XCTAssertEqual(engine.previewCacheBytes, 0)
     }
 }

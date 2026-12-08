@@ -107,6 +107,9 @@ targets:
       # Draws the pictures of streams (Platform/Video).
       - sdk: Metal.framework
       - sdk: QuartzCore.framework
+      # The system's picture-in-picture window of a watched stream (Platform/Video).
+      - sdk: AVKit.framework
+      - sdk: CoreMedia.framework
       # Captures the shared camera (Platform/Camera).
       - sdk: AVFoundation.framework
       - sdk: CoreVideo.framework

@@ -227,6 +227,12 @@ class SettingsUiTest {
         assertEquals(30u, engine.appSettings.historyMaxAgeDays)
         assertEquals(30u, viewModel.settings!!.app.historyMaxAgeDays)
 
+        viewModel.more.openSheet(SettingsSheet.PreviewCache)
+        viewModel.more.selectPreviewCacheDays(null)
+        runCurrent()
+        assertNull(engine.appSettings.previewCacheDays)
+        assertNull(viewModel.settings!!.sheet)
+
         viewModel.more.openSheet(SettingsSheet.DefaultOutput)
         viewModel.more.selectDefaultOutput(DefaultOutput.EARPIECE)
         runCurrent()
@@ -357,5 +363,16 @@ class SettingsUiTest {
         runCurrent()
         assertFalse(viewModel.settings!!.languageChoice)
         assertNull(engine.appSettings.language)
+    }
+
+    @Test
+    fun clearNowEmptiesThePreviewCacheAndSaysHowMuchItFreed() = runTest(dispatcher) {
+        val viewModel = connected()
+        viewModel.more.openSettings()
+        engine.previewCacheBytes = 2_048u
+        viewModel.more.clearPreviewCache()
+        runCurrent()
+        assertEquals(2_048uL, viewModel.settings!!.previewCacheCleared)
+        assertEquals(0uL, engine.previewCacheBytes)
     }
 }

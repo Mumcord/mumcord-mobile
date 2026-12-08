@@ -90,9 +90,13 @@ fun ChatOverlays(
             actions.urlOpened()
         }
     }
+    state.fileRequest?.let { request -> FileRequestEffect(request, actions::fileRequestDone) }
     when (val sheet = state.sheet) {
         is ChatSheet.Gifs -> GifFavouritesSheet(sheet, actions, loader, topInsets, bottomInsets)
-        ChatSheet.ImageSource -> ImageSourceSheet(
+        is ChatSheet.DownloadFile -> DownloadFileSheet(sheet, actions, topInsets, bottomInsets)
+        is ChatSheet.OpenRiskyFile -> OpenRiskyFileSheet(sheet, actions, topInsets, bottomInsets)
+        is ChatSheet.ImageSource -> ImageSourceSheet(
+            sheet = sheet,
             onLibrary = {
                 actions.dismissSheet()
                 images.pickPhoto()
@@ -100,6 +104,14 @@ fun ChatOverlays(
             onCamera = {
                 actions.dismissSheet()
                 images.takePhoto()
+            },
+            onFiles = {
+                actions.dismissSheet()
+                images.pickFiles()
+            },
+            onMediaFiles = {
+                actions.dismissSheet()
+                images.pickMediaFiles()
             },
             onDismiss = actions::dismissSheet,
             topInsets = topInsets,
@@ -166,16 +178,24 @@ private fun GifFavouritesSheet(
     }
 }
 
-/** Where a picture to send comes from: the photo library or the camera. */
+/**
+ * What can be added to a message: a picture from the photo library or the camera, and in a
+ * channel a file (FR-5.114) from the phone's files or from the photos and videos. The file rows
+ * are disabled with the desktop's reason where the server offers no file sharing.
+ */
 @Composable
 private fun ImageSourceSheet(
+    sheet: ChatSheet.ImageSource,
     onLibrary: () -> Unit,
     onCamera: () -> Unit,
+    onFiles: () -> Unit,
+    onMediaFiles: () -> Unit,
     onDismiss: () -> Unit,
     topInsets: WindowInsets,
     bottomInsets: WindowInsets,
 ) {
-    SheetOverlay(stringResource(R.string.image_source_title), onDismiss, topInsets, bottomInsets) {
+    val title = stringResource(if (sheet.files) R.string.attach_title else R.string.image_source_title)
+    SheetOverlay(title, onDismiss, topInsets, bottomInsets) {
         MumcordList(horizontalMargin = MumcordSpace.s1) {
             MumcordListRow(
                 title = stringResource(R.string.image_source_library),
@@ -189,6 +209,34 @@ private fun ImageSourceSheet(
                 divider = true,
                 onClick = onCamera,
                 modifier = Modifier.testTag(IMAGE_SOURCE_CAMERA_TEST_TAG),
+            )
+            // Files are shared in channels only (FR-7.10): a private chat has no rows for them.
+            if (sheet.files) {
+                val available = sheet.filesUnavailable == null
+                MumcordListRow(
+                    title = stringResource(R.string.attach_file),
+                    icon = MumcordIcons.Paperclip,
+                    divider = true,
+                    onClick = onFiles.takeIf { available },
+                    modifier = Modifier.testTag(ATTACH_FILE_TEST_TAG).semantics { if (!available) disabled() },
+                )
+                MumcordListRow(
+                    title = stringResource(R.string.attach_media_file),
+                    icon = MumcordIcons.Image,
+                    divider = true,
+                    onClick = onMediaFiles.takeIf { available },
+                    modifier = Modifier.testTag(ATTACH_MEDIA_FILE_TEST_TAG).semantics { if (!available) disabled() },
+                )
+            }
+        }
+        // Why the file rows do nothing, or that a shared file is uploaded over mobile data.
+        attachFilesNote(sheet.filesUnavailable.takeIf { sheet.files }, sheet.onMobileData && sheet.files)?.let { note ->
+            BasicText(
+                note,
+                style = MumcordTheme.typography.small.copy(
+                    color = if (sheet.filesUnavailable != null) MumcordTheme.colors.textSecondary else MumcordTheme.colors.warning,
+                ),
+                modifier = Modifier.padding(horizontal = MumcordSpace.s1).testTag(ATTACH_FILES_NOTE_TEST_TAG),
             )
         }
     }

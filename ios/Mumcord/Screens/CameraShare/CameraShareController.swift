@@ -37,7 +37,13 @@ final class CameraShareController {
     }
 
     var uiState: CameraShareUiState {
-        cameraShareUiState(camera: ownCamera, facing: camera.facing, facings: camera.facings, notice: notice)
+        cameraShareUiState(
+            camera: ownCamera,
+            facing: camera.facing,
+            facings: camera.facings,
+            pictures: camera.pictures,
+            notice: notice
+        )
     }
 
     private func follow(_ after: OwnCamera) {

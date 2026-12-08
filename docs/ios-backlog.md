@@ -77,7 +77,7 @@ the app and drawn through the real Metal path. Live tile under the sharer, "Tap 
 data, full screen with volume, landscape button and stop, mini window, unreachable states with
 "Try again", the direct connection question. Unit tests `StreamsStateTests` and
 `StreamsControllerTests`, UI tests `StreamsFlowUITests`, screenshots `ios-streams-*`. Differences
-from Android: no system picture-in-picture (FR-5.76), see the open points.
+from Android: the system picture-in-picture window (FR-5.76) came later, see the open points.
 
 Sharing the phone camera (the sharing half of 7.5, mirroring Android commit `c88cfd5`): built and
 checked in the simulator against the fake engine and a drawn camera. The voice view's camera
@@ -170,8 +170,9 @@ written files are current (`ci-ios.yml`, job "Test groups"). Unit tests `Strings
 
 Texts that stay English on iOS (in every language unless named):
 
-- iOS only, with no desktop text of the same English: `servers_more_back` ("Back to the server
-  list"), `form_address_placeholder`.
+- iOS only, with no desktop text of the same English: `form_address_placeholder`.
+- `servers_more_back` ("Back to the server list"), shared with Android, has no desktop text of
+  the same English: English in every language but German.
 - Worded differently than on Android, because iOS says something else: `local_network_text`,
   `local_network_denied`, `local_network_suspected` (iOS's "Local Network" instead of Android's
   "Nearby devices"), `notifications_text` (iOS explains message notifications, Android the voice
@@ -505,11 +506,20 @@ end-to-end half against the local test server (plan step 11).
   camera indicator going off after Stop and in the background, a phone call, another app or
   Split View taking the camera and the picture coming back); an
   end-to-end scenario with `e2e/stream-peer --viewer` against the local test server. As on
-  Android, viewers see the last picture instead of "paused" while the phone is in the background:
-  the engine has no paused signal for cameras (see AC-5.24 in [acceptance.md](acceptance.md)).
-- Streams, still open on iOS: the system's picture-in-picture window when leaving the app while
-  watching (FR-5.76; needs `AVPictureInPictureController` with sample buffers, so the pictures
-  would be copied into pixel buffers, and the decoding would go on in the background); real
+  Android, the app tells the engine when it releases the camera or the system interrupts it
+  (`setCameraPaused`), so desktop viewers see "paused" instead of the last picture (FR-5.75);
+  that the desktop shows it is only seen with a real iPhone.
+- Streams: the system's picture-in-picture window (FR-5.76) is built with
+  `AVPictureInPictureController` and an `AVSampleBufferDisplayLayer` over the opened stream's
+  picture (`ios/Platform/Video/PictureInPicture.swift`): the stream view copies each picture into
+  a pooled NV12 buffer for it, goes on taking pictures in the background while the window is
+  shown (without Metal, which iOS forbids there) and the opened stream stays watched; closing the
+  window stops watching. Unit tests `PictureInPictureTests`, `StreamsStateTests`,
+  `StreamsControllerTests`. Differences from Android: the window shows only the picture, without
+  the status text of a stream that pauses or cannot be reached (the last picture stays). Only a
+  real iPhone shows that the window opens by itself when leaving the app with the voice session's
+  audio category, plays on in the background and that its buttons work (device checklist,
+  section 9). Still open on iOS: real
   streams from the desktop app on a real iPhone (picture, sound, decoding load, rotation); an
   end-to-end scenario with `e2e/stream-peer` against the local test server. The status bar stays
   dark on the black full screen in the light theme.

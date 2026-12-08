@@ -65,6 +65,8 @@ final class CameraShareFlowUITests: XCTestCase {
         XCTAssertFalse(app.element("camera-share-preview").exists, "the preview closed")
         expectAppears(app.row("voice-camera", containing: "Stop camera"))
         XCTAssertEqual(cameraCalls(app), "front,back")
+        // FR-5.77: the own picture stands above the bar, live.
+        expectAppears(app.row("own-camera", containing: "Your camera, live"))
 
         // FR-5.75: the camera is let go in the background while sharing goes on, and runs again
         // with the same camera on return, with the bar.
@@ -75,11 +77,14 @@ final class CameraShareFlowUITests: XCTestCase {
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10))
         expectAppears(app.element(containing: "Camera on · 2 watching"))
         expectCameraCalls(app, endingWith: "front,back,stop,back")
+        expectAppears(app.row("own-camera", containing: "Your camera, live"))
 
-        // The bar stays with the voice bar when the voice view closes.
+        // The bar stays with the voice bar when the voice view closes; the own picture stays in
+        // the voice view.
         tapWhenReady(app.element("voice-collapse"))
         expectAppears(app.element("voice-bar"))
         expectAppears(app.element("camera-bar"))
+        XCTAssertFalse(app.element("own-camera").exists, "not in the slim voice bar")
         tapWhenReady(app.element("camera-bar-stop"))
         expectGone(app.element("camera-bar"))
         XCTAssertFalse(app.element("camera-notice").exists, "no notice after the user's own stop")

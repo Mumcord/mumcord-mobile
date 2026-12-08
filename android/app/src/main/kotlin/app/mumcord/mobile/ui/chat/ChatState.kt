@@ -2,11 +2,14 @@
 
 package app.mumcord.mobile.ui.chat
 
+import app.mumcord.mobile.session.isHiddenBot
 import app.mumcord.mobile.bridge.ChatId
 import app.mumcord.mobile.bridge.ChatLimits
 import app.mumcord.mobile.bridge.ChatMessage
 import app.mumcord.mobile.bridge.ChatPage
 import app.mumcord.mobile.bridge.EditOffer
+import app.mumcord.mobile.bridge.FileCard
+import app.mumcord.mobile.bridge.FileSharingUnavailable
 import app.mumcord.mobile.bridge.GifFavourite
 import app.mumcord.mobile.bridge.MentionCandidate
 import app.mumcord.mobile.bridge.ReplyQuote
@@ -65,7 +68,20 @@ sealed interface ChatImageSource {
 
 enum class ChatSheetKind { Gifs, ImageSource }
 
-enum class ChatNotice { GifSaved, GifNotSaved, ImageUnreadable, ChangeFailed, DeleteFailed }
+enum class ChatNotice {
+    GifSaved,
+    GifNotSaved,
+    ImageUnreadable,
+    ChangeFailed,
+    DeleteFailed,
+    TooManyFiles,
+    FilesNotSent,
+    DownloadNotStarted,
+    FileGone,
+    NoFileViewer,
+    FileSaved,
+    FileNotSaved,
+}
 
 /** The own message whose text is in the message field for editing. */
 data class EditTarget(
@@ -143,6 +159,18 @@ data class ChatLocal(
     /** The deletion is on its way to the engine. */
     val deleting: Boolean = false,
     val announcement: ChatAnnouncement? = null,
+    /** Files chosen for the message field (channels only). */
+    val attached: List<AttachedFile> = emptyList(),
+    /** Why files cannot be shared here, as last asked when the attach menu opened. */
+    val filesUnavailable: FileSharingUnavailable? = null,
+    /** The share id of the card whose download the user is asked to confirm. */
+    val downloadAsk: String? = null,
+    /** The share id of a downloaded program or script the user wants to open: the warning first. */
+    val openAsk: String? = null,
+    /** A downloaded file to hand to the system. */
+    val fileRequest: FileRequest? = null,
+    /** The phone is on mobile data: sizes come with a note. */
+    val onMobileData: Boolean = false,
 )
 
 /** The first page of a chat arrived. */
@@ -419,7 +447,21 @@ fun canSave(text: String, limits: ChatLimits?): Boolean {
 sealed interface ChatSheet {
     data class Gifs(val favourites: List<GifFavourite>) : ChatSheet
 
-    data object ImageSource : ChatSheet
+    /**
+     * What can be attached: pictures, and in a channel files ([files]); [filesUnavailable]
+     * disables those with its reason.
+     */
+    data class ImageSource(
+        val files: Boolean = false,
+        val filesUnavailable: FileSharingUnavailable? = null,
+        val onMobileData: Boolean = false,
+    ) : ChatSheet
+
+    /** The confirmation before a download (FR-7.22); for a program or script the warning. */
+    data class DownloadFile(val card: FileCard, val onMobileData: Boolean) : ChatSheet
+
+    /** The warning once more before a downloaded program or script is opened (FR-7.29). */
+    data class OpenRiskyFile(val card: FileCard) : ChatSheet
 
     data class LinkWarning(val link: SafeLink) : ChatSheet
 
@@ -469,6 +511,9 @@ data class ChatUiState(
     val notice: ChatNotice?,
     /** Set for a private conversation, null for a channel's chat. */
     val peer: ChatPeer? = null,
+    val attached: List<AttachedFile> = emptyList(),
+    val fileRequest: FileRequest? = null,
+    val onMobileData: Boolean = false,
 ) {
     /** Nothing was ever written here, and nothing is on its way. */
     val empty: Boolean
@@ -489,7 +534,7 @@ fun chatUiState(session: SessionState, local: ChatLocal, serverName: String, zon
         session = session,
         server = server,
         title = server.channels[channelId]?.name.orEmpty(),
-        people = server.people.values.count { it.channelId == channelId },
+        people = server.people.values.count { it.channelId == channelId && !it.isHiddenBot },
         serverName = serverName,
         zone = zone,
         peer = null,
@@ -539,6 +584,9 @@ private fun chatUiState(
     val edit = local.edit
     val deleteAsk = local.deleteAsk?.let { id -> local.messages.firstOrNull { it.id == id } }
     val actionsOf = local.actions?.let { open -> local.messages.firstOrNull { it.id == open.messageId }?.to(open.edit) }
+    val downloadAsk = local.downloadAsk?.let { local.messages.cardOf(it) }
+    val openAsk = local.openAsk?.let { local.messages.cardOf(it) }
+    val filesReady = edit == null && local.attached.any { it.ready } && local.attached.none { it.phase == AttachPhase.Copying }
     return ChatUiState(
         chat = chat,
         title = title,
@@ -555,7 +603,12 @@ private fun chatUiState(
         cursor = local.cursor,
         draftRevision = local.draftRevision,
         charactersLeft = charactersLeft(local.draft, local.limits),
-        canSend = if (edit == null) canSend(local.draft, local.limits) else !edit.saving && canSave(local.draft, local.limits),
+        canSend = when {
+            edit != null -> !edit.saving && canSave(local.draft, local.limits)
+            // Files go with or without text; text that is too long holds both back.
+            filesReady -> local.draft.isBlank() || canSend(local.draft, local.limits)
+            else -> canSend(local.draft, local.limits)
+        },
         reply = local.reply,
         edit = edit,
         announcement = local.announcement,
@@ -567,13 +620,22 @@ private fun chatUiState(
             deleteAsk != null -> ChatSheet.DeleteMessage(deleteAsk, local.deleting)
             actionsOf != null -> ChatSheet.MessageActions(actionsOf.first, actionsOf.second)
             local.sheet == ChatSheetKind.Gifs -> ChatSheet.Gifs(local.gifs)
-            local.sheet == ChatSheetKind.ImageSource -> ChatSheet.ImageSource
+            downloadAsk != null -> ChatSheet.DownloadFile(downloadAsk, local.onMobileData)
+            openAsk != null -> ChatSheet.OpenRiskyFile(openAsk)
+            local.sheet == ChatSheetKind.ImageSource -> ChatSheet.ImageSource(
+                files = chat is ChatId.Channel,
+                filesUnavailable = local.filesUnavailable,
+                onMobileData = local.onMobileData,
+            )
             else -> null
         },
         viewer = local.viewer,
         urlToOpen = local.urlToOpen,
         notice = local.notice,
         peer = peer,
+        attached = local.attached,
+        fileRequest = local.fileRequest,
+        onMobileData = local.onMobileData,
     )
 }
 

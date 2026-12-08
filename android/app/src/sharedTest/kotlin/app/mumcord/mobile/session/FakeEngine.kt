@@ -2,6 +2,9 @@
 
 package app.mumcord.mobile.session
 
+import app.mumcord.mobile.bridge.FileChip
+import app.mumcord.mobile.bridge.FileChipState
+import app.mumcord.mobile.bridge.FileSharingUnavailable
 import app.mumcord.mobile.bridge.ActivityEntry
 import app.mumcord.mobile.bridge.AppSettings
 import app.mumcord.mobile.bridge.AudioEndpoints
@@ -14,6 +17,7 @@ import app.mumcord.mobile.bridge.OwnCamera
 import app.mumcord.mobile.bridge.OwnCameraState
 import app.mumcord.mobile.bridge.BanTarget
 import app.mumcord.mobile.bridge.Profile
+import app.mumcord.mobile.bridge.ServerInfo
 import app.mumcord.mobile.bridge.AudioWanted
 import app.mumcord.mobile.bridge.BridgeEvent
 import app.mumcord.mobile.bridge.BlockedPerson
@@ -28,6 +32,7 @@ import app.mumcord.mobile.bridge.EditOffer
 import app.mumcord.mobile.bridge.Conversation
 import app.mumcord.mobile.bridge.GifFavourite
 import app.mumcord.mobile.bridge.ImageData
+import app.mumcord.mobile.bridge.LinkPreview
 import app.mumcord.mobile.bridge.ImageRef
 import app.mumcord.mobile.bridge.MentionCandidate
 import app.mumcord.mobile.bridge.MessageContent
@@ -215,6 +220,9 @@ class FakeEngine(
     val mentionNames = CopyOnWriteArrayList<MentionCandidate>()
     val chatImages = ConcurrentHashMap<Pair<String, String>, ImageData>()
     val remoteImages = ConcurrentHashMap<String, ImageData>()
+    val linkPreviews = ConcurrentHashMap<String, LinkPreview>()
+    val dismissedPreviews = CopyOnWriteArrayList<Pair<String, String>>()
+    var previewCacheBytes: ULong = 0u
     val openChatCalls = CopyOnWriteArrayList<ChatId?>()
     val markReadCalls = CopyOnWriteArrayList<ChatId>()
 
@@ -847,6 +855,65 @@ class FakeEngine(
         }
     }
 
+    // ----- file sharing -----
+
+    /** Why files cannot be shared; null when they can. */
+    @Volatile
+    var filesUnavailable: FileSharingUnavailable? = null
+
+    /** The chips the app added, by id, with the path of their copy. */
+    val fileChips = ConcurrentHashMap<ULong, String>()
+    val removedChips = CopyOnWriteArrayList<ULong>()
+    val downloads = CopyOnWriteArrayList<String>()
+    val cancelledDownloads = CopyOnWriteArrayList<String>()
+    val stoppedShares = CopyOnWriteArrayList<String>()
+    private var nextChip = 1uL
+
+    /** A test sets the path a downloaded file is at; none means it is gone. */
+    val downloadedPaths = ConcurrentHashMap<String, String>()
+
+    override fun fileSharingUnavailable(): FileSharingUnavailable? = filesUnavailable
+
+    override fun fileCopyTarget(name: String): String = "/copies/${nextChip}/$name"
+
+    override fun fileChipAdd(path: String): FileChip {
+        val id = nextChip++
+        fileChips[id] = path
+        return FileChip(id, path.substringAfterLast('/'), 1000uL, FileChipState.Ready)
+    }
+
+    override fun fileChipRemove(chipId: ULong) {
+        fileChips.remove(chipId)
+        removedChips += chipId
+    }
+
+    override suspend fun sendFiles(chat: ChatId, chipIds: List<ULong>): List<ChatMessage> {
+        sendFailure?.let { throw it }
+        return chipIds.mapNotNull { id ->
+            val path = fileChips.remove(id) ?: return@mapNotNull null
+            emit(BridgeEvent.FileChipChanged(FileChip(id, path.substringAfterLast('/'), 1000uL, FileChipState.Sent)))
+            val card = fileCard(shareId = "share-$id", name = path.substringAfterLast('/'), size = 1000, senderName = "Me", own = true)
+            appendOwn(chat, messageContent("Me shared a file")).copy(file = card).also { message ->
+                messages[chat]?.replaceAll { if (it.id == message.id) message else it }
+            }
+        }
+    }
+
+    override fun fileStopSharing(shareId: String) {
+        stoppedShares += shareId
+    }
+
+    override suspend fun downloadFile(shareId: String) {
+        downloads += shareId
+    }
+
+    override fun cancelFileDownload(shareId: String) {
+        cancelledDownloads += shareId
+    }
+
+    override fun downloadedFilePath(shareId: String): String =
+        downloadedPaths[shareId] ?: throw BridgeException.NotFound("the file is no longer on this phone")
+
     override suspend fun sendGifFavourite(chat: ChatId, url: String): ChatMessage {
         sendFailure?.let { throw it }
         return appendOwn(chat, messageContent(url))
@@ -907,6 +974,15 @@ class FakeEngine(
 
     override suspend fun loadRemoteImage(url: String, loadMedia: Boolean): ImageData? =
         remoteImages[url].takeIf { loadMedia }
+
+    override suspend fun linkPreview(url: String, loadMedia: Boolean): LinkPreview? =
+        linkPreviews[url].takeIf { loadMedia }
+
+    override suspend fun dismissLinkPreview(messageId: String, url: String) {
+        dismissedPreviews += messageId to url
+    }
+
+    override suspend fun clearLinkPreviewCache(): ULong = previewCacheBytes.also { previewCacheBytes = 0u }
 
     override fun mentionCandidates(query: String, limit: UInt): List<MentionCandidate> =
         mentionNames.filter { it.name.contains(query, ignoreCase = true) }.take(limit.toInt())
@@ -1281,6 +1357,31 @@ class FakeEngine(
     }
 
     override fun activityLog(): List<ActivityEntry> = activity
+
+    // ----- server info and connection info -----
+
+    /** What `serverInfo` answers; null while the server is not synced. */
+    @Volatile var serverInfoAnswer: ServerInfo? = null
+
+    /** How often the server info was read. */
+    @Volatile var serverInfoReads = 0
+        private set
+
+    /** Every `watchPersonConnection` call, in order. */
+    val connectionWatches = CopyOnWriteArrayList<UInt?>()
+
+    /** When set, reading the server info fails with it. */
+    @Volatile var serverInfoFailure: BridgeException? = null
+
+    override suspend fun serverInfo(): ServerInfo? {
+        serverInfoReads++
+        serverInfoFailure?.let { throw it }
+        return serverInfoAnswer
+    }
+
+    override suspend fun watchPersonConnection(session: UInt?) {
+        connectionWatches += session
+    }
 
     // ----- public servers -----
 

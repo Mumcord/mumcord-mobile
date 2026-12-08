@@ -45,6 +45,7 @@ import app.mumcord.mobile.ui.connected.MoreExtras
 import app.mumcord.mobile.ui.connected.MoreLocal
 import app.mumcord.mobile.ui.connected.MorePage
 import app.mumcord.mobile.ui.connected.SettingsSheet
+import app.mumcord.mobile.ui.connected.ServerListMoreScreen
 import app.mumcord.mobile.ui.connected.SettingsSheetHost
 import app.mumcord.mobile.ui.connected.connectedUiState
 import app.mumcord.mobile.ui.profile.OwnProfile
@@ -222,6 +223,62 @@ class MoreScreenshotTest {
 
     private val settings = MoreLocal(page = MorePage.Settings, noiseSuppression = true)
 
+    /** No server shown: the settings and the themes are read, nothing else. */
+    private fun sessionWithoutServer(): SessionState =
+        listOf(
+            BridgeEvent.MobileSettingsChanged(FAKE_MOBILE_SETTINGS.copy(talkModeChosen = true)),
+            BridgeEvent.AppSettingsChanged(appSettings),
+            BridgeEvent.ThemesChanged(ThemeSettings(ThemeMode.SYSTEM, MOCKUP_BUILT_IN_THEMES[0].id, emptyList(), emptyMap())),
+        ).fold(SessionState(talkMode = TalkMode.VOICE_ACTIVITY, builtInThemes = MOCKUP_BUILT_IN_THEMES)) { state, event ->
+            state.fold(event)
+        }
+
+    // No mockup: the server list's More screen without a connection (issue #52), as on iOS.
+    private fun captureFromServerList(name: String, dark: Boolean, local: MoreLocal) =
+        composeRule.captureScreenshot("$name-${if (dark) "dark" else "light"}") {
+            val moreState = more.state(
+                sessionWithoutServer(),
+                local,
+                output,
+                extras = MoreExtras(profile = profile, about = AboutLocal(SCREENSHOT_APP_INFO)),
+                fromServerList = true,
+            )
+            MumcordTheme(darkTheme = dark) {
+                ServerListMoreScreen(
+                    more = moreState,
+                    actions = more.actions,
+                    inputLevel = actions.inputLevel,
+                    clock = screenshotChatEnvironment().clock,
+                    onIdentities = {},
+                    onBack = {},
+                    topInsets = top,
+                    bottomInsets = bottom,
+                )
+            }
+        }
+
+    private fun serverListMore(dark: Boolean) = captureFromServerList("android-server-list-more", dark, MoreLocal())
+
+    private fun serverListSettings(dark: Boolean) = captureFromServerList("android-server-list-settings", dark, settings)
+
+    private fun tabletServerListMore(dark: Boolean) = captureFromServerList("android-tablet-server-list-more", dark, MoreLocal())
+
+    @Test fun serverListMoreDark() = serverListMore(dark = true)
+
+    @Test fun serverListMoreLight() = serverListMore(dark = false)
+
+    @Test fun serverListSettingsDark() = serverListSettings(dark = true)
+
+    @Test fun serverListSettingsLight() = serverListSettings(dark = false)
+
+    @Config(qualifiers = TABLET_PORTRAIT_QUALIFIERS)
+    @Test
+    fun tabletServerListMoreDark() = tabletServerListMore(dark = true)
+
+    @Config(qualifiers = TABLET_PORTRAIT_QUALIFIERS)
+    @Test
+    fun tabletServerListMoreLight() = tabletServerListMore(dark = false)
+
     // Three entries are new since the log was last looked at.
     private fun more(dark: Boolean) = capture("android-more", dark, MoreLocal(seenActivityId = 4u))
 
@@ -246,11 +303,11 @@ class MoreScreenshotTest {
     // The longest of the shipped languages on the whole settings screen (FR-5.82).
     private fun settingsGerman(dark: Boolean) = capture("android-lang-de-settings", dark, settings, languageChoice = true)
 
-    @Config(qualifiers = "w390dp-h1500dp-xhdpi")
+    @Config(qualifiers = "w390dp-h1850dp-xhdpi")
     @Test
     fun languageRowDark() = languageRow(dark = true)
 
-    @Config(qualifiers = "w390dp-h1500dp-xhdpi")
+    @Config(qualifiers = "w390dp-h1850dp-xhdpi")
     @Test
     fun languageRowLight() = languageRow(dark = false)
 
@@ -258,11 +315,11 @@ class MoreScreenshotTest {
 
     @Test fun languageSheetLight() = languageSheet(dark = false)
 
-    @Config(qualifiers = "de-w390dp-h1500dp-xhdpi")
+    @Config(qualifiers = "de-w390dp-h1850dp-xhdpi")
     @Test
     fun settingsGermanDark() = settingsGerman(dark = true)
 
-    @Config(qualifiers = "de-w390dp-h1500dp-xhdpi")
+    @Config(qualifiers = "de-w390dp-h1850dp-xhdpi")
     @Test
     fun settingsGermanLight() = settingsGerman(dark = false)
 
@@ -368,11 +425,11 @@ class MoreScreenshotTest {
     @Test fun settingsLight() = settings(dark = false)
 
     // Tall enough for every section at once.
-    @Config(qualifiers = "w390dp-h1500dp-xhdpi")
+    @Config(qualifiers = "w390dp-h1850dp-xhdpi")
     @Test
     fun settingsFullDark() = settingsFull(dark = true)
 
-    @Config(qualifiers = "w390dp-h1500dp-xhdpi")
+    @Config(qualifiers = "w390dp-h1850dp-xhdpi")
     @Test
     fun settingsFullLight() = settingsFull(dark = false)
 

@@ -2,6 +2,33 @@
 
 ## [Unreleased]
 
+### Added
+
+- Android and iOS: files up to 2 GB can be received, the largest a file can be shared; before, the engine refused received files over 1 GB
+
+- Android and iOS: server info and connection info, as on the desktop – a menu button at the top of the Channels tab opens the server menu with "Server info": the server's name and address, version and operating system, its certificate (status, issuer, validity, SHA-256 fingerprint) and the relay rows: Mumbot, Mumbot version, Mumpeer relay, "Mumpeer version" (the relay's version, "—" when it reports none, and no row on a server without a relay) and what the relay allows. It updates while open when the relay changes. "Connection info" at the end of a person's sheet shows their ping, packet loss, late packets, bandwidth, voice transport, client and operating system; on a Mumble 1.6 server the loss and late packets of the last minutes appear next to the figures since connecting. Going back returns to the person's sheet
+
+- iOS: a screen share or camera you watch goes on in the system's picture-in-picture window when you leave the app while it is open (full screen, mini window or the iPad's right column), as on Android; closing that window stops watching, its button back to the app keeps the stream open
+
+- Android and iOS: while you share your camera, you see your own picture as a small tile directly above the "Camera on · n watching" bar in the full voice view (on tablets above that bar in the left column) – exactly what the others see, in the same 16:9 crop, with the camera you switched to and the front camera mirrored, marked LIVE, and "Paused" while the camera is paused until it runs again after you come back to the app
+
+- Android and iOS: bots are listed as in the desktop app (FR-5.137) – a bot that announces itself (for example Mumbot) carries a "Bot" badge instead of looking like a person, and the Channels tab has the section "Bots on this server (N)" below the channel tree, folded at first and remembered, with every bot, its channel and what it does ("in Lobby · Relay · Chat history"). Bots that never talk, such as the relay, appear only there: not in the channel tree, the voice view, the people to write to or the people counts. A bot's sheet names its software and version, for example "Mumbot 0.6.0". Bots make no entries in the activity log
+
+- Android and iOS: the Mumcord badge, as in the desktop app (FR-5.138) – people who use Mumcord, you included, carry the small Mumcord logo after their name in the channel tree, on their tile in the voice view and in their person sheet; TalkBack and VoiceOver read it as "Uses Mumcord". Bots carry their "Bot" badge instead
+
+- Android and iOS: link previews in chat, as in the desktop app (FR-5.139 to FR-5.141) – under a message, up to three web links show a card with the site, title, description and picture; a tap on the card or "Open in browser" opens the link (with the usual warning for a link whose text names another address), and "×" hides the card for good. YouTube and Twitch cards have a play button and Spotify cards show cover, title and artist; nothing of the video or music service is loaded before the tap, which opens the service's page or app. The engine fetches and caches the pages, never from private or local addresses. Settings → Chat has "Show link previews and embeds" (on by default; it also covers images and GIFs from web addresses), "Delete cached previews after" (1, 7 or 30 days or never; 7 by default) and "Clear now". On mobile data previews follow "Load images and GIFs"
+
+- Android: the settings, identities, themes and About are reachable without a connection, as on iOS – the settings icon in the app bar of the server list opens the More screen with Identities, Themes, Settings and About Mumcord (with the saved crash reports); its back button and the system back gesture lead back to the server list. Without a connection the settings leave out the microphone level and the default audio output, which only work while the voice runs
+
+- iOS: share and receive files in channel chats, as on Android – the attach button (a paperclip in channels) offers "File" (the Files app's picker) and "Photo or video as a file" (the photo picker, videos included), with the same chips, file cards, download confirmation, progress, "Downloaded and checked" and "Stop sharing". "Open" shows the file in Quick Look, from where it can go to another app, and "Save" opens the share sheet, which saves to Files or a photo or video to the photo library. A download that runs when the app leaves the front gets a short time to finish; during a voice session it goes on with the session
+
+- Android: share and receive files in channel chats, as on the desktop – the attach button offers "File" (the system file picker) and "Photo or video as a file" (the photo picker, videos included); up to 10 files at once become chips above the message field (the attach button shows a paperclip in channels) with their size and "Checking…", and are sent as file cards. Your own card shows how long it is still shared, who downloaded it and "Stop sharing"; the app's copy of the file is deleted when the share ends. A received card shows the name, size, type and checksum; "Download" first asks with the name, size, sender and full checksum, then shows the progress with Cancel and "Downloaded and checked"; "Open" hands the file to another app and "Save" opens the system's save dialog. Downloads stay in the app until you save them and are deleted with the chat history. On mobile data the confirmation and the attach step say so. Files travel through the server's relay only; a server without one, or whose relay does not allow files, says so plainly. The old hint "shared a file · available in the desktop app" is gone
+
+### Fixed
+
+- iOS: while you share your camera and the app is in the background (or another sheet covers the camera), desktop viewers see that your camera is paused instead of a frozen picture, as on Android
+- Android and iOS: while you share your camera and the system takes it for a while (a phone call, another app that uses the camera), viewers see that your camera is paused instead of a frozen picture, and your own picture says "Paused", until the camera delivers pictures again; sharing stays on
+
 ## [0.1.0] - 2026-12-07
 
 ### Added

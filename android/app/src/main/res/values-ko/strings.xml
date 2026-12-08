@@ -36,6 +36,8 @@
     <string name="servers_empty_text">Add a Mumble server to start talking.</string>
     <string name="servers_find_more">Find more</string>
     <string name="servers_browse_public">공개 서버 찾아보기</string>
+    <string name="servers_settings">설정</string>
+    <string name="servers_more_back">Back to the server list</string>
     <string name="public_title">공개 서버</string>
     <string name="public_back">Back to the server list</string>
     <string name="public_loading">목록을 불러오는 중…</string>
@@ -150,6 +152,14 @@
     <string name="channels_channel_here_suffix">, you are here</string>
     <string name="channels_channel_locked_suffix">, password protected</string>
     <string name="channels_locked">Password protected</string>
+    <string name="bots_title">이 서버의 봇(%1$d)</string>
+    <string name="bots_in_channel">%1$s에 있음</string>
+    <string name="bot_badge">봇</string>
+    <string name="mumcord_badge">Mumcord 사용 중</string>
+    <string name="bot_module_peer">릴레이</string>
+    <string name="bot_module_music">음악 재생</string>
+    <string name="bot_module_history">채팅 기록</string>
+    <string name="bot_module_webhook">웹훅</string>
     <string name="channels_collapse">Collapse %1$s</string>
     <string name="channels_expand">%1$s 펼치기</string>
     <string name="channels_menu">Channel options</string>
@@ -194,7 +204,6 @@
     <string name="denied_title_channel">You cannot join %1$s</string>
     <string name="denied_text">You do not have permission for this.</string>
     <string name="denied_dismiss">닫기</string>
-    <string name="hint_file_transfer">%1$s shared a file · available in the desktop app</string>
     <string name="hint_watch_together">%1$s started watch together · available in the desktop app</string>
     <string name="hint_plugin_content">%1$s shared plugin content · available in the desktop app</string>
     <string name="tab_channels">채널</string>
@@ -285,6 +294,11 @@
     <string name="chat_gif_word">GIF</string>
     <string name="chat_image_open_action">Open image</string>
     <string name="chat_gif_add_action">Add to GIF favourites</string>
+    <string name="chat_preview_open">브라우저에서 열기</string>
+    <string name="chat_preview_open_label">브라우저에서 %1$s 열기</string>
+    <string name="chat_preview_play">%1$s 재생</string>
+    <string name="chat_preview_card">링크 미리 보기: %1$s</string>
+    <string name="chat_preview_dismiss">미리 보기 숨기기</string>
     <string name="chat_truncated">This message was shortened.</string>
     <string name="chat_sending">보내는 중…</string>
     <string name="chat_not_sent">전송되지 않음.</string>
@@ -490,6 +504,12 @@
         <item quantity="other">%1$d일</item>
     </plurals>
     <string name="settings_history_note">Older messages are deleted from this phone automatically. The server is not affected.</string>
+    <string name="settings_link_previews">링크 미리 보기 및 임베드 표시</string>
+    <string name="settings_link_previews_sub">Mumcord는 미리 보기와 동영상 플레이어를 표시하기 위해 링크된 페이지를 불러옵니다. 해당 사이트에 내 IP 주소가 표시됩니다.</string>
+    <string name="settings_preview_cache">캐시된 미리 보기 삭제 시점</string>
+    <string name="settings_preview_cache_note">Link previews, thumbnails and images from the web are kept on this phone so they load faster. Old ones are removed automatically.</string>
+    <string name="settings_preview_clear">지금 지우기</string>
+    <string name="settings_preview_cleared">캐시를 지웠습니다. %1$s 확보됨.</string>
     <string name="settings_section_privacy">개인정보 보호 및 연결</string>
     <string name="settings_direct_connections">다른 Mumcord 사용자와의 직접 연결 허용</string>
     <string name="settings_direct_connections_hint">직접 연결이 더 빠르지만 상대방이 내 IP 주소를 볼 수 있습니다. 결정하기 전까지는 직접 연결을 처음 사용할 때 Mumcord가 물어봅니다.</string>
@@ -656,6 +676,8 @@
     </plurals>
     <string name="camera_stop">중지</string>
     <string name="camera_stop_sharing">Stop camera</string>
+    <string name="camera_own_live">Your camera, live</string>
+    <string name="camera_own_paused">Your camera, paused</string>
     <string name="camera_stopped">Camera stopped.</string>
     <string name="camera_notice_dismiss">닫기</string>
     <string name="camera_problem_not_connected">서버에 연결되어 있지 않습니다.</string>

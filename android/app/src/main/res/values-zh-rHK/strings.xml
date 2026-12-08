@@ -36,6 +36,8 @@
     <string name="servers_empty_text">Add a Mumble server to start talking.</string>
     <string name="servers_find_more">Find more</string>
     <string name="servers_browse_public">瀏覽公開伺服器</string>
+    <string name="servers_settings">設定</string>
+    <string name="servers_more_back">Back to the server list</string>
     <string name="public_title">公開伺服器</string>
     <string name="public_back">Back to the server list</string>
     <string name="public_loading">正在載入清單…</string>
@@ -150,6 +152,14 @@
     <string name="channels_channel_here_suffix">, you are here</string>
     <string name="channels_channel_locked_suffix">, password protected</string>
     <string name="channels_locked">Password protected</string>
+    <string name="bots_title">此伺服器上的機械人（%1$d）</string>
+    <string name="bots_in_channel">在 %1$s</string>
+    <string name="bot_badge">機械人</string>
+    <string name="mumcord_badge">使用 Mumcord</string>
+    <string name="bot_module_peer">中繼站</string>
+    <string name="bot_module_music">播放音樂</string>
+    <string name="bot_module_history">聊天記錄</string>
+    <string name="bot_module_webhook">Webhook</string>
     <string name="channels_collapse">Collapse %1$s</string>
     <string name="channels_expand">展開 %1$s</string>
     <string name="channels_menu">Channel options</string>
@@ -194,7 +204,6 @@
     <string name="denied_title_channel">You cannot join %1$s</string>
     <string name="denied_text">You do not have permission for this.</string>
     <string name="denied_dismiss">關閉</string>
-    <string name="hint_file_transfer">%1$s shared a file · available in the desktop app</string>
     <string name="hint_watch_together">%1$s started watch together · available in the desktop app</string>
     <string name="hint_plugin_content">%1$s shared plugin content · available in the desktop app</string>
     <string name="tab_channels">頻道</string>
@@ -285,6 +294,11 @@
     <string name="chat_gif_word">GIF</string>
     <string name="chat_image_open_action">Open image</string>
     <string name="chat_gif_add_action">Add to GIF favourites</string>
+    <string name="chat_preview_open">在瀏覽器中開啟</string>
+    <string name="chat_preview_open_label">在瀏覽器中開啟 %1$s</string>
+    <string name="chat_preview_play">播放 %1$s</string>
+    <string name="chat_preview_card">連結預覽：%1$s</string>
+    <string name="chat_preview_dismiss">隱藏預覽</string>
     <string name="chat_truncated">This message was shortened.</string>
     <string name="chat_sending">傳送中…</string>
     <string name="chat_not_sent">未傳送。</string>
@@ -490,6 +504,12 @@
         <item quantity="other">%1$d 日</item>
     </plurals>
     <string name="settings_history_note">Older messages are deleted from this phone automatically. The server is not affected.</string>
+    <string name="settings_link_previews">顯示連結預覽和嵌入內容</string>
+    <string name="settings_link_previews_sub">Mumcord 會載入連結頁面以顯示預覽和影片播放器；這些網站會看到你的 IP 地址。</string>
+    <string name="settings_preview_cache">刪除已快取預覽的時間</string>
+    <string name="settings_preview_cache_note">Link previews, thumbnails and images from the web are kept on this phone so they load faster. Old ones are removed automatically.</string>
+    <string name="settings_preview_clear">立即清除</string>
+    <string name="settings_preview_cleared">已清除快取，釋放了 %1$s。</string>
     <string name="settings_section_privacy">私隱與連線</string>
     <string name="settings_direct_connections">允許與其他 Mumcord 用戶直接連線</string>
     <string name="settings_direct_connections_hint">直接連線速度較快，但對方可以看到你的 IP 地址。在你作出決定之前，Mumcord 會在首次需要使用時詢問你。</string>
@@ -656,6 +676,8 @@
     </plurals>
     <string name="camera_stop">停止</string>
     <string name="camera_stop_sharing">Stop camera</string>
+    <string name="camera_own_live">Your camera, live</string>
+    <string name="camera_own_paused">Your camera, paused</string>
     <string name="camera_stopped">Camera stopped.</string>
     <string name="camera_notice_dismiss">關閉</string>
     <string name="camera_problem_not_connected">你未連接至伺服器。</string>

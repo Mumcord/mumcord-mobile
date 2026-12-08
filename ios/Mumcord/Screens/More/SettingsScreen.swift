@@ -9,9 +9,9 @@ private let settingsFigureSize: CGFloat = 30
 private let defaultOutputs: [DefaultOutput] = [.ask, .speaker, .earpiece]
 
 /// The settings (mockup `16-settings`, FR-5.100). Every switch is saved at once; the rows with a
-/// value open a sheet with the choices. Left out until their features exist: echo cancellation
-/// (the phone's own voice processing does it, there is nothing to switch), link previews (the
-/// chat shows none yet). About is in the More tab as in its mockup. Dark, light or system is
+/// value open a sheet with the choices. Left out: echo cancellation (the phone's own voice
+/// processing does it, there is nothing to switch). The link preview rows of "Chat" are the
+/// desktop's (FR-5.141). About is in the More tab as in its mockup. Dark, light or system is
 /// chosen on the themes screen (mockup `19-themes`). The level meter, the "Chat", "Language" and
 /// "Updates" sections and the note under "Notifications" have no mockup; the language is worded as in the desktop app. iOS lets the
 /// user pick an app's language only in the system settings, so the language row opens them there
@@ -52,6 +52,7 @@ struct SettingsScreen: View {
                                 icon: MumcordIcons.trash,
                                 id: "settings-history"
                             ) { actions.openSheet(.historyAge) }
+                            linkPreviews
                         }
                         MumcordSectionHeader(title: Strings.settingsSectionLanguage)
                         MumcordList {
@@ -163,6 +164,39 @@ struct SettingsScreen: View {
         }
     }
 
+    /// "Show link previews and embeds", which also covers images and GIFs from web addresses,
+    /// and its cache (FR-5.141). On mobile data previews follow "Load images and GIFs" without a
+    /// switch of their own.
+    @ViewBuilder private var linkPreviews: some View {
+        SettingsSwitchRow(
+            title: Strings.settingsLinkPreviews,
+            subtitle: Strings.settingsLinkPreviewsSub,
+            icon: MumcordIcons.link,
+            checked: state.app.linkPreviews,
+            id: "settings-link-previews",
+            divider: true
+        ) { on in actions.changeApp { $0.linkPreviews = on } }
+        SettingsValueRow(
+            title: Strings.settingsPreviewCache,
+            value: historyAgeText(state.app.previewCacheDays),
+            icon: MumcordIcons.trash,
+            id: "settings-preview-cache",
+            divider: true
+        ) { actions.openSheet(.previewCache) }
+        MumcordListRow(
+            title: Strings.settingsPreviewClear,
+            subtitle: state.previewCacheCleared.map {
+                Strings.settingsPreviewCleared(ByteCountFormatter.string(fromByteCount: Int64($0), countStyle: .file))
+            },
+            icon: MumcordIcons.trash,
+            divider: true,
+            action: actions.clearPreviewCache,
+            trailing: { EmptyView() }
+        )
+        .wrapping()
+        .accessibilityIdentifier("settings-preview-clear")
+    }
+
     @ViewBuilder private var notifications: some View {
         MumcordSectionHeader(title: Strings.settingsSectionNotifications)
         MumcordList {
@@ -223,6 +257,20 @@ struct SettingsSheetHost: View {
                 },
                 note: Strings.settingsOutputNote,
                 onSelect: { actions.selectDefaultOutput(defaultOutputs[$0]) },
+                onDismiss: actions.closeSheet
+            )
+        case .previewCache:
+            SettingsChoiceSheet(
+                title: Strings.settingsPreviewCache,
+                options: previewCacheDays.map {
+                    SettingsChoice(
+                        title: historyAgeText($0),
+                        icon: MumcordIcons.trash,
+                        selected: $0 == state.app.previewCacheDays
+                    )
+                },
+                note: Strings.settingsPreviewCacheNote,
+                onSelect: { actions.selectPreviewCacheDays(previewCacheDays[$0]) },
                 onDismiss: actions.closeSheet
             )
         case .historyAge:

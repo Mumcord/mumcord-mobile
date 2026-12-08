@@ -4,6 +4,8 @@ package app.mumcord.mobile.ui.connected
 import app.mumcord.mobile.ui.streams.StreamKey
 import app.mumcord.mobile.ui.streams.key
 import app.mumcord.mobile.bridge.Person
+import app.mumcord.mobile.bridge.PersonBot
+import app.mumcord.mobile.bridge.ServerInfo
 import app.mumcord.mobile.bridge.WhisperTarget
 import app.mumcord.mobile.platform.call.OutputState
 import app.mumcord.mobile.session.ChannelNode
@@ -42,10 +44,45 @@ sealed interface ChannelListRow {
         val talking: Boolean,
         val locallyMuted: Boolean,
         val state: PersonFlags,
+        val badge: PersonBadge = PersonBadge.None,
     ) : ChannelListRow
+
+    /**
+     * "Bots on this server (N)" below the tree (desktop issue #458). [expanded] is null while a
+     * search decides what is visible.
+     */
+    data class BotsHeader(val count: Int, val expanded: Boolean?) : ChannelListRow {
+        override val depth: Int = 0
+    }
+
+    /**
+     * A bot under "Bots on this server". [channelName] is where it is, also for a bot that is
+     * listed nowhere else; [modules] what it runs, in the desktop's order. Untrusted text.
+     */
+    data class BotItem(
+        val session: UInt,
+        val name: String,
+        val channelName: String?,
+        val modules: List<String>,
+        val talking: Boolean,
+    ) : ChannelListRow {
+        override val depth: Int = 0
+    }
 
     /** The tile of a person's screen share or camera, under that person (FR-5.70). */
     data class StreamItem(val key: StreamKey, override val depth: Int) : ChannelListRow
+}
+
+/**
+ * What stands after a person's name, as on the desktop: the "Bot" badge for bots (desktop issue
+ * #458), otherwise the Mumcord badge for people who use Mumcord, the user included (FR-1.61).
+ */
+enum class PersonBadge { None, Mumcord, Bot }
+
+fun Person.badge(): PersonBadge = when {
+    bot != null -> PersonBadge.Bot
+    usesMumcord -> PersonBadge.Mumcord
+    else -> PersonBadge.None
 }
 
 /** What the state icons of a person show. Being deafened by the server counts as deafened. */
@@ -73,6 +110,9 @@ private fun Person.flags() = PersonFlags(
  * A non-blank [query] filters by name, ignoring case: a person shows when the name matches, a
  * channel when its name matches or something inside it shows. Collapsing is ignored meanwhile,
  * so a match is never hidden.
+ *
+ * The [bots] follow under "Bots on this server", folded unless [botsOpen]; a search shows the
+ * bots whose name matches. [channelNames] names the channel each bot is in.
  */
 fun channelRows(
     root: ChannelNode?,
@@ -80,13 +120,39 @@ fun channelRows(
     collapsed: Set<UInt>,
     query: String = "",
     streams: List<StreamKey> = emptyList(),
+    bots: List<Person> = emptyList(),
+    botsOpen: Boolean = false,
+    channelNames: (UInt) -> String? = { null },
 ): List<ChannelListRow> {
     root ?: return emptyList()
     val needle = query.trim()
     val searching = needle.isNotEmpty()
-    val shown = if (searching) root.filtered(needle) ?: return emptyList() else root
+    val shown = if (searching) root.filtered(needle) else root
     val counts = buildMap { root.collectCounts(this) }
+    val tree = if (shown == null) emptyList() else treeRows(shown, selfChannelId, collapsed, searching, streams, counts)
+    val listedBots = if (searching) bots.filter { it.name.contains(needle, ignoreCase = true) } else bots
+    if (listedBots.isEmpty()) return tree
+    val open = searching || botsOpen
+    return tree + ChannelListRow.BotsHeader(listedBots.size, if (searching) null else botsOpen) +
+        if (open) listedBots.map { it.botItem(channelNames(it.channelId)) } else emptyList()
+}
 
+private fun Person.botItem(channelName: String?) = ChannelListRow.BotItem(
+    session = session,
+    name = name,
+    channelName = channelName,
+    modules = bot?.modules.orEmpty(),
+    talking = talking,
+)
+
+private fun treeRows(
+    shown: ChannelNode,
+    selfChannelId: UInt?,
+    collapsed: Set<UInt>,
+    searching: Boolean,
+    streams: List<StreamKey>,
+    counts: Map<UInt, Int>,
+): List<ChannelListRow> {
     return buildList {
         fun add(node: ChannelNode, level: Int) {
             val channel = node.channel
@@ -116,6 +182,7 @@ fun channelRows(
                         talking = it.talking,
                         locallyMuted = it.locallyMuted,
                         state = it.flags(),
+                        badge = it.badge(),
                     ),
                 )
                 streams.filter { stream -> stream.session == it.session }
@@ -149,6 +216,8 @@ data class ConnectedLocal(
     val collapsed: Set<UInt> = emptySet(),
     val searching: Boolean = false,
     val query: String = "",
+    /** "Bots on this server" is unfolded; folded at first, as on the desktop. */
+    val botsOpen: Boolean = false,
     /** The person whose sheet is open. */
     val personSession: UInt? = null,
     /** The slider position while it is moved, before the engine reports the new volume. */
@@ -171,6 +240,14 @@ data class ConnectedLocal(
     val moderation: ModerationLocal? = null,
     /** The screen is laid out in two columns, as the shell last measured it. */
     val twoColumns: Boolean = false,
+    /** The server menu at the top of the Channels tab is open. */
+    val serverMenuOpen: Boolean = false,
+    /** The server info is open (FR-5.134). */
+    val serverInfoOpen: Boolean = false,
+    /** The server info as last read; null until it was read. */
+    val serverInfo: ServerInfo? = null,
+    /** The connection info replaced the person sheet it was opened from (FR-5.134). */
+    val connectionInfoOpen: Boolean = false,
 ) {
     /** The channel chat is on screen: its own tab, or beside the channels in two columns. */
     val showsChannelChat: Boolean
@@ -189,6 +266,9 @@ sealed interface ConnectedSheet {
         val locallyMuted: Boolean,
         val state: PersonFlags,
         val moderation: ModerationRows = ModerationRows(),
+        val badge: PersonBadge = PersonBadge.None,
+        /** Set for a bot: its software and what it does, for the line under the name. */
+        val bot: PersonBot? = null,
     ) : ConnectedSheet
 
     /** Moving, kicking or banning the person of the person sheet. */
@@ -208,6 +288,18 @@ sealed interface ConnectedSheet {
 
     /** The choice of the audio output, opened from the voice view. */
     data class AudioOutput(val rows: List<OutputRow>) : ConnectedSheet
+
+    /** The server menu at the top of the Channels tab (decision D-19). */
+    data class ServerMenu(val serverName: String) : ConnectedSheet
+
+    /** The server info; [sections] is null while it is being read. */
+    data class ServerInfoSheet(val sections: ServerInfoSections?) : ConnectedSheet
+
+    /**
+     * A person's connection info; [rows] is null until the server answered. [name] is
+     * untrusted text.
+     */
+    data class ConnectionInfo(val name: String, val rows: List<ConnectionRow>?) : ConnectedSheet
 }
 
 /** A refusal by the server; [channelName] and [detail] are untrusted text. */
@@ -249,6 +341,9 @@ fun connectedUiState(
         local.collapsed,
         if (local.searching) local.query else "",
         streams = session.streams.map { it.key },
+        bots = server.bots,
+        botsOpen = local.botsOpen,
+        channelNames = { server.channels[it]?.name },
     )
 
     val prompt = session.channelPassword
@@ -272,6 +367,10 @@ fun connectedUiState(
         askOutput -> ConnectedSheet.OutputQuestion
         local.outputOpen && outputUi != null -> ConnectedSheet.AudioOutput(outputUi.rows)
         person != null && moderation != null -> ConnectedSheet.Moderation(moderationSheet(server, person, moderation))
+        person != null && local.connectionInfoOpen -> ConnectedSheet.ConnectionInfo(
+            name = person.name,
+            rows = session.personConnections[person.session]?.let(::connectionRows),
+        )
         person != null -> ConnectedSheet.PersonSheet(
             session = person.session,
             name = person.name,
@@ -280,6 +379,8 @@ fun connectedUiState(
             locallyMuted = person.locallyMuted,
             state = person.flags(),
             moderation = server.moderationRows(person),
+            badge = person.badge(),
+            bot = person.bot,
         )
         menuChannel != null -> ConnectedSheet.ChannelMenu(
             id = menuChannel.id,
@@ -288,12 +389,14 @@ fun connectedUiState(
                 .firstOrNull { it.id == menuChannel.id }?.expanded,
             canJoin = menuChannel.id != server.selfChannelId,
         )
+        local.serverInfoOpen -> ConnectedSheet.ServerInfoSheet(local.serverInfo?.let { serverInfoSections(serverName, it) })
+        local.serverMenuOpen -> ConnectedSheet.ServerMenu(serverName)
         else -> null
     }
     return ConnectedUiState(
         tab = local.tab,
         serverName = serverName,
-        peopleOnline = server.people.size,
+        peopleOnline = server.listedPeople,
         rows = rows,
         searching = local.searching,
         query = local.query,

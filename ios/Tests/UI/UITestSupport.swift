@@ -289,6 +289,15 @@ extension XCTestCase {
     }
 }
 
+extension XCUIApplication {
+    /// The frame of the app's own window. Beside it the system can add a window of no size
+    /// (with a stream open on an iPad, for picture-in-picture) that comes first in the list, so
+    /// the largest window is the app's.
+    var windowFrame: CGRect {
+        windows.allElementsBoundByIndex.map(\.frame).max { $0.width * $0.height < $1.width * $1.height } ?? .zero
+    }
+}
+
 extension XCTestCase {
     /// True while the element lies below the screen or under the keyboard.
     func isBelowTheVisibleArea(_ element: XCUIElement, in app: XCUIApplication) -> Bool {

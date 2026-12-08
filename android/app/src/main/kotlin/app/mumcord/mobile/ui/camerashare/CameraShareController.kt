@@ -31,7 +31,7 @@ class CameraShareController(
     private val ownCamera = repository.state.map { it.ownCamera }.distinctUntilChanged()
 
     val state: StateFlow<CameraShareUiState> =
-        combine(ownCamera, camera.facing, camera.facings, notice, ::cameraShareUiState)
+        combine(ownCamera, camera.facing, camera.facings, camera.pictures, notice, ::cameraShareUiState)
             .stateIn(scope, SharingStarted.Eagerly, CameraShareUiState())
 
     /** The camera's picture for the preview; null while the camera is off. */

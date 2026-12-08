@@ -51,6 +51,8 @@ import app.mumcord.mobile.ui.connected.ConnectedShell
 import app.mumcord.mobile.ui.connected.ConnectedTab
 import app.mumcord.mobile.ui.connected.MicrophoneNotice
 import app.mumcord.mobile.ui.connected.MicrophoneSystem
+import app.mumcord.mobile.ui.connected.MorePage
+import app.mumcord.mobile.ui.connected.ServerListMoreScreen
 import app.mumcord.mobile.ui.connected.MoreUiState
 import app.mumcord.mobile.ui.connected.NotificationSystem
 import app.mumcord.mobile.ui.connected.SettingsSheetHost
@@ -119,6 +121,7 @@ fun AppRoute(
         onUnreadable = { viewModel.activeChat.imageUnreadable() },
         cameraGranted = cameraGateway::granted,
         onCameraNeeded = { photoQuestion = PhotoFor.Chat },
+        onFiles = { viewModel.chat.filesPicked(it) },
     )
     val avatarImages = rememberAvatarImageSystem(
         profile = viewModel.more.profile,
@@ -261,9 +264,10 @@ fun AppContent(
     val covered = uiState.screen == AppScreen.Identities || uiState.screen == AppScreen.Scan
     val connectedSheet = uiState.connected?.sheet.takeIf { !covered }
     val messagesSheet = messages?.sheet.takeIf { uiState.connected != null && !covered }
-    val settingsSheet = more?.settings?.takeIf { it.sheet != null && uiState.connected?.tab == ConnectedTab.More && !covered }
+    // The More tab of a connection, or the server list's More screen without one.
+    val onMoreTab = (uiState.connected?.tab == ConnectedTab.More || uiState.screen == AppScreen.More) && !covered
+    val settingsSheet = more?.settings?.takeIf { it.sheet != null && onMoreTab }
     val serverThemeSheet = uiState.form?.takeIf { it.themeSheet && uiState.screen == AppScreen.ServerForm }
-    val onMoreTab = uiState.connected?.tab == ConnectedTab.More && !covered
     val profileSheet = more?.profileEdit?.takeIf { it.edit.sheet != null && onMoreTab }
     val themesSheet = more?.themes?.takeIf { it.sheet != null && onMoreTab }
     // A chat's sheets and its full-screen picture belong to the tab that shows the chat.
@@ -272,7 +276,7 @@ fun AppContent(
         uiState.connected?.tab == ConnectedTab.Messages -> conversation.takeIf { messages?.open != null }
         else -> null
     }.takeIf { !covered }
-    val chatOverlay = shownChat?.takeIf { it.sheet != null || it.viewer != null || it.urlToOpen != null }
+    val chatOverlay = shownChat?.takeIf { it.sheet != null || it.viewer != null || it.urlToOpen != null || it.fileRequest != null }
     val chatOverlayActions = if (uiState.connected?.tab == ConnectedTab.Messages) viewModel.conversation else viewModel.chat
     // The crash sheets were opened by the user on the server list or under About.
     val crashSheet = crash.upload != null || crash.confirm != null
@@ -341,6 +345,7 @@ fun AppContent(
                         onAdd = viewModel::openAddServer,
                         onScan = viewModel.identities::openScan,
                         onBrowsePublic = viewModel::openPublicServers,
+                        onMore = viewModel::openMore,
                         onToggleEditing = viewModel::toggleEditing,
                         onEdit = viewModel::openEditServer,
                         onRemove = viewModel::requestRemove,
@@ -379,6 +384,22 @@ fun AppContent(
                     PublicServersScreen(
                         state = publicServers,
                         actions = viewModel.publicServerActions,
+                        topInsets = topInsets,
+                        bottomInsets = bottomInsets,
+                    )
+                }
+                AppScreen.More -> more?.let { moreState ->
+                    // Back closes the open page first, then the screen.
+                    BackHandler {
+                        if (moreState.page == MorePage.Main) viewModel.closeMore() else viewModel.more.back()
+                    }
+                    ServerListMoreScreen(
+                        more = moreState,
+                        actions = viewModel.more,
+                        inputLevel = viewModel.connected.inputLevel,
+                        clock = chatEnvironment.clock,
+                        onIdentities = viewModel.identities::open,
+                        onBack = viewModel::closeMore,
                         topInsets = topInsets,
                         bottomInsets = bottomInsets,
                     )

@@ -37,6 +37,8 @@
     <string name="servers_empty_text">Füge einen Mumble-Server hinzu, um loszulegen.</string>
     <string name="servers_find_more">Mehr finden</string>
     <string name="servers_browse_public">Öffentliche Server durchsuchen</string>
+    <string name="servers_settings">Einstellungen</string>
+    <string name="servers_more_back">Zurück zur Serverliste</string>
     <string name="public_title">Öffentliche Server</string>
     <string name="public_back">Zurück zur Serverliste</string>
     <string name="public_loading">Liste wird geladen…</string>
@@ -154,6 +156,14 @@
     <string name="channels_channel_here_suffix">, du bist hier</string>
     <string name="channels_channel_locked_suffix">, passwortgeschützt</string>
     <string name="channels_locked">Passwortgeschützt</string>
+    <string name="bots_title">Bots auf diesem Server (%1$d)</string>
+    <string name="bots_in_channel">in %1$s</string>
+    <string name="bot_badge">Bot</string>
+    <string name="mumcord_badge">Nutzt Mumcord</string>
+    <string name="bot_module_peer">Relay</string>
+    <string name="bot_module_music">Spielt Musik</string>
+    <string name="bot_module_history">Chatverlauf</string>
+    <string name="bot_module_webhook">Webhooks</string>
     <string name="channels_collapse">%1$s einklappen</string>
     <string name="channels_expand">%1$s vergrößern</string>
     <string name="channels_menu">Kanaloptionen</string>
@@ -199,7 +209,6 @@
     <string name="denied_title_channel">Du kannst %1$s nicht beitreten</string>
     <string name="denied_text">Dafür hast du keine Berechtigung.</string>
     <string name="denied_dismiss">Schließen</string>
-    <string name="hint_file_transfer">%1$s hat eine Datei geteilt · in der Desktop-App verfügbar</string>
     <string name="hint_watch_together">%1$s hat eine Watch-Party gestartet · in der Desktop-App verfügbar</string>
     <string name="hint_plugin_content">%1$s hat Plugin-Inhalte geteilt · in der Desktop-App verfügbar</string>
     <string name="tab_channels">Kanäle</string>
@@ -295,6 +304,11 @@
     <string name="chat_gif_word">GIF</string>
     <string name="chat_image_open_action">Bild öffnen</string>
     <string name="chat_gif_add_action">Zu GIF-Favoriten hinzufügen</string>
+    <string name="chat_preview_open">Im Browser öffnen</string>
+    <string name="chat_preview_open_label">%1$s im Browser öffnen</string>
+    <string name="chat_preview_play">%1$s abspielen</string>
+    <string name="chat_preview_card">Linkvorschau: %1$s</string>
+    <string name="chat_preview_dismiss">Vorschau ausblenden</string>
     <string name="chat_truncated">Diese Nachricht wurde gekürzt.</string>
     <string name="chat_sending">Wird gesendet…</string>
     <string name="chat_not_sent">Nicht gesendet.</string>
@@ -507,6 +521,12 @@
         <item quantity="other">%1$d Tage</item>
     </plurals>
     <string name="settings_history_note">Ältere Nachrichten werden automatisch von diesem Telefon gelöscht. Der Server ist davon nicht betroffen.</string>
+    <string name="settings_link_previews">Linkvorschauen und eingebettete Inhalte anzeigen</string>
+    <string name="settings_link_previews_sub">Mumcord lädt verlinkte Seiten für Vorschauen und Videoplayer; diese Seiten sehen deine IP-Adresse.</string>
+    <string name="settings_preview_cache">Zwischengespeicherte Vorschauen löschen nach</string>
+    <string name="settings_preview_cache_note">Link previews, thumbnails and images from the web are kept on this phone so they load faster. Old ones are removed automatically.</string>
+    <string name="settings_preview_clear">Jetzt leeren</string>
+    <string name="settings_preview_cleared">Zwischenspeicher geleert, %1$s freigegeben.</string>
     <string name="settings_section_privacy">Privatsphäre &amp; Verbindungen</string>
     <string name="settings_direct_connections">Direkte Verbindungen zu anderen Mumcord-Benutzern erlauben</string>
     <string name="settings_direct_connections_hint">Direkte Verbindungen sind schneller, aber die andere Person kann deine IP-Adresse sehen. Bis du dich entscheidest, fragt Mumcord beim ersten Mal, wenn eine genutzt würde.</string>
@@ -681,6 +701,8 @@
     </plurals>
     <string name="camera_stop">Beenden</string>
     <string name="camera_stop_sharing">Stop camera</string>
+    <string name="camera_own_live">Your camera, live</string>
+    <string name="camera_own_paused">Your camera, paused</string>
     <string name="camera_stopped">Camera stopped.</string>
     <string name="camera_notice_dismiss">Verwerfen</string>
     <string name="camera_problem_not_connected">Du bist nicht mit dem Server verbunden.</string>

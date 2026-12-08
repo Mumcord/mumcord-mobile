@@ -37,6 +37,8 @@
     <string name="servers_empty_text">Add a Mumble server to start talking.</string>
     <string name="servers_find_more">Find more</string>
     <string name="servers_browse_public">Skoða opinbera netþjóna</string>
+    <string name="servers_settings">Stillingar</string>
+    <string name="servers_more_back">Back to the server list</string>
     <string name="public_title">Opinberir netþjónar</string>
     <string name="public_back">Back to the server list</string>
     <string name="public_loading">Hleð listanum…</string>
@@ -154,6 +156,14 @@
     <string name="channels_channel_here_suffix">, you are here</string>
     <string name="channels_channel_locked_suffix">, password protected</string>
     <string name="channels_locked">Password protected</string>
+    <string name="bots_title">Þjarkar á þessum netþjóni (%1$d)</string>
+    <string name="bots_in_channel">í %1$s</string>
+    <string name="bot_badge">Þjarkur</string>
+    <string name="mumcord_badge">Notar Mumcord</string>
+    <string name="bot_module_peer">Endurvarpi</string>
+    <string name="bot_module_music">Spilar tónlist</string>
+    <string name="bot_module_history">Spjallferill</string>
+    <string name="bot_module_webhook">Vefkrókar</string>
     <string name="channels_collapse">Collapse %1$s</string>
     <string name="channels_expand">Fletta út %1$s</string>
     <string name="channels_menu">Channel options</string>
@@ -199,7 +209,6 @@
     <string name="denied_title_channel">You cannot join %1$s</string>
     <string name="denied_text">You do not have permission for this.</string>
     <string name="denied_dismiss">Loka</string>
-    <string name="hint_file_transfer">%1$s shared a file · available in the desktop app</string>
     <string name="hint_watch_together">%1$s started watch together · available in the desktop app</string>
     <string name="hint_plugin_content">%1$s shared plugin content · available in the desktop app</string>
     <string name="tab_channels">Rásir</string>
@@ -295,6 +304,11 @@
     <string name="chat_gif_word">GIF</string>
     <string name="chat_image_open_action">Open image</string>
     <string name="chat_gif_add_action">Add to GIF favourites</string>
+    <string name="chat_preview_open">Opna í vafra</string>
+    <string name="chat_preview_open_label">Opna %1$s í vafra</string>
+    <string name="chat_preview_play">Spila %1$s</string>
+    <string name="chat_preview_card">Forskoðun tengils: %1$s</string>
+    <string name="chat_preview_dismiss">Fela forskoðun</string>
     <string name="chat_truncated">This message was shortened.</string>
     <string name="chat_sending">Sendi…</string>
     <string name="chat_not_sent">Ekki sent.</string>
@@ -507,6 +521,12 @@
         <item quantity="other">%1$d dagar</item>
     </plurals>
     <string name="settings_history_note">Older messages are deleted from this phone automatically. The server is not affected.</string>
+    <string name="settings_link_previews">Sýna forskoðun tengla og innfellingar</string>
+    <string name="settings_link_previews_sub">Mumcord hleður tengdum síðum til að sýna forskoðanir og myndspilara; þær síður sjá IP-töluna þína.</string>
+    <string name="settings_preview_cache">Eyða vistuðum forskoðunum eftir</string>
+    <string name="settings_preview_cache_note">Link previews, thumbnails and images from the web are kept on this phone so they load faster. Old ones are removed automatically.</string>
+    <string name="settings_preview_clear">Hreinsa núna</string>
+    <string name="settings_preview_cleared">Skyndiminni hreinsað, %1$s losað.</string>
     <string name="settings_section_privacy">Persónuvernd og tengingar</string>
     <string name="settings_direct_connections">Leyfa beinar tengingar við aðra Mumcord-notendur</string>
     <string name="settings_direct_connections_hint">Beinar tengingar eru hraðari, en hin manneskjan getur séð IP-töluna þína. Þar til þú ákveður spyr Mumcord í fyrsta sinn sem slík yrði notuð.</string>
@@ -681,6 +701,8 @@
     </plurals>
     <string name="camera_stop">Stöðva</string>
     <string name="camera_stop_sharing">Stop camera</string>
+    <string name="camera_own_live">Your camera, live</string>
+    <string name="camera_own_paused">Your camera, paused</string>
     <string name="camera_stopped">Camera stopped.</string>
     <string name="camera_notice_dismiss">Loka</string>
     <string name="camera_problem_not_connected">Þú ert ekki tengd(ur) við netþjóninn.</string>

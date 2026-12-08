@@ -153,5 +153,6 @@ class ScreenshotMore(repository: SessionRepository, connected: ConnectedControll
         senderOnly: Boolean = false,
         extras: MoreExtras = MoreExtras(),
         languageChoice: Boolean = false,
-    ): MoreUiState = checkNotNull(moreUiState(session, local, "Nordlicht", output, senderOnly, extras, languageChoice))
+        fromServerList: Boolean = false,
+    ): MoreUiState = checkNotNull(moreUiState(session, local, "Nordlicht", output, senderOnly, extras, languageChoice, fromServerList))
 }

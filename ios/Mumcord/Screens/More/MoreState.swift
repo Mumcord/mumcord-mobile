@@ -22,10 +22,14 @@ enum SettingsSheet: Equatable {
     case talkMode
     case defaultOutput
     case historyAge
+    case previewCache
 }
 
 /// The days after which chat history is deleted, as the desktop app offers them; nil keeps it.
 let historyAgeDays: [UInt32?] = [nil, 7, 30, 90, 365]
+
+/// The days after which cached link previews are deleted, as the desktop app offers them; nil keeps them.
+let previewCacheDays: [UInt32?] = [1, 7, 30, nil]
 
 /// What the user did on the More tab; everything else follows from the engine.
 struct MoreLocal: Equatable {
@@ -36,6 +40,8 @@ struct MoreLocal: Equatable {
     var sheet: SettingsSheet?
     /// Read from the engine each time the settings open; nil until it answered.
     var noiseSuppression: Bool?
+    /// The bytes "Clear now" freed, said under it until the settings close.
+    var previewCacheCleared: UInt64?
 }
 
 /// The settings screen (mockup `16-settings`).
@@ -52,6 +58,7 @@ struct SettingsUiState: Equatable {
     let connected: Bool
     let senderOnly: Bool
     let sheet: SettingsSheet?
+    var previewCacheCleared: UInt64?
 }
 
 struct MoreUiState: Equatable {
@@ -109,7 +116,8 @@ func moreUiState(
             hasEarpiece: connected && output.available.contains { $0.kind == .earpiece },
             connected: connected,
             senderOnly: senderOnly,
-            sheet: local.sheet
+            sheet: local.sheet,
+            previewCacheCleared: local.previewCacheCleared
         )
     }
     return MoreUiState(

@@ -20,6 +20,8 @@ use crate::chat::{
     SharedChat,
 };
 use crate::convert::{self, PersonFlags};
+use crate::files::{self, FileCard, FileChip, SharedCopies};
+use crate::server_info::{self, PersonConnection};
 use crate::streams::{self, Stream, StreamParts};
 use crate::themes::ThemeSettings;
 use crate::types::{
@@ -157,6 +159,23 @@ pub enum BridgeEvent {
     /// The user's own camera changed: preview, starting, shared, off, or a problem.
     OwnCameraChanged {
         camera: OwnCamera,
+    },
+    /// What the server info shows may have changed (the relay): read it again with
+    /// [`MumcordEngine::server_info`](crate::MumcordEngine::server_info) where it is shown.
+    ServerInfoChanged,
+    /// The server answered with the connection figures of a person watched with
+    /// [`MumcordEngine::watch_person_connection`](crate::MumcordEngine::watch_person_connection).
+    PersonConnectionChanged {
+        info: PersonConnection,
+    },
+    /// A file card of the channel chat changed: download progress, the sender came or went,
+    /// an own share's downloads. Replace the card with the same `share_id`.
+    FileCardChanged {
+        card: FileCard,
+    },
+    /// A chip of the message field changed: "Checking…", failed, or sent (then it leaves).
+    FileChipChanged {
+        chip: FileChip,
     },
 }
 
@@ -343,13 +362,13 @@ impl Connection {
         self.self_session.is_some()
     }
 
-    /// Adds an activity entry about `user` and returns its event.
+    /// Adds an activity entry about `user` and returns its event; none for a bot.
     fn activity(
         &mut self,
         kind: ActivityKind,
         user: &UserView,
         channel: Option<u32>,
-    ) -> BridgeEvent {
+    ) -> Option<BridgeEvent> {
         self.entry(kind, user, channel, Removal::default())
     }
 
@@ -362,7 +381,7 @@ impl Connection {
         actor: Option<u32>,
         reason: Option<String>,
         ban: bool,
-    ) -> BridgeEvent {
+    ) -> Option<BridgeEvent> {
         let kind = match (actor, ban) {
             (_, true) => ActivityKind::Banned,
             (Some(_), false) => ActivityKind::Kicked,
@@ -383,12 +402,16 @@ impl Connection {
         user: &UserView,
         channel: Option<u32>,
         removal: Removal,
-    ) -> BridgeEvent {
+    ) -> Option<BridgeEvent> {
+        // Bots make no entries, as on the desktop (desktop 0.7.2, FR-5.137).
+        if user.mumcord_bot.is_some() {
+            return None;
+        }
         let is_self = self.self_session == Some(user.session);
         let channel = channel.map(|id| (id, self.channel_names.get(&id).cloned()));
-        BridgeEvent::ActivityAdded {
+        Some(BridgeEvent::ActivityAdded {
             entry: self.activity.add(kind, user, is_self, channel, removal),
-        }
+        })
     }
 
     /// The activity of the streams that started (`true`) or stopped between `before` and
@@ -407,11 +430,11 @@ impl Connection {
             .into_iter()
             .filter_map(|(session, started)| {
                 let user = self.people.get(&session)?.clone();
-                Some(if started {
+                if started {
                     self.activity(ActivityKind::StreamStarted, &user, Some(user.channel_id))
                 } else {
                     self.activity(ActivityKind::StreamStopped, &user, None)
-                })
+                }
             })
             .collect()
     }
@@ -458,6 +481,8 @@ pub(crate) fn translate(
             | EngineEvent::MicLevel(_)
             | EngineEvent::VoiceServerChanged(_)
             | EngineEvent::BlockedUsersChanged(_)
+            // Chips belong to the message field, not to a server.
+            | EngineEvent::FileChipChanged(_)
     );
     if server != connection.server && !unnamed {
         return Vec::new();
@@ -514,7 +539,7 @@ fn apply(connection: &mut Connection, event: EngineEvent) -> Vec<BridgeEvent> {
             let server = connection.server_state(*snapshot);
             let mut events = vec![BridgeEvent::ServerSynced { server }];
             if let Some(own) = connection.own_user().cloned() {
-                events.push(connection.activity(ActivityKind::Connected, &own, None));
+                events.extend(connection.activity(ActivityKind::Connected, &own, None));
             }
             events
         }
@@ -557,9 +582,11 @@ fn apply(connection: &mut Connection, event: EngineEvent) -> Vec<BridgeEvent> {
             if connection.synced() {
                 let channel = Some(user.channel_id);
                 match before {
-                    None => events.push(connection.activity(ActivityKind::Joined, &user, channel)),
+                    None => {
+                        events.extend(connection.activity(ActivityKind::Joined, &user, channel))
+                    }
                     Some(before) if before.channel_id != user.channel_id => {
-                        events.push(connection.activity(ActivityKind::Moved, &user, channel));
+                        events.extend(connection.activity(ActivityKind::Moved, &user, channel));
                     }
                     Some(_) => {}
                 }
@@ -579,7 +606,7 @@ fn apply(connection: &mut Connection, event: EngineEvent) -> Vec<BridgeEvent> {
             connection.ban_addresses_v6.remove(&session);
             let mut events = vec![BridgeEvent::PersonRemoved { session }];
             if let Some(gone) = gone.filter(|_| connection.synced()) {
-                events.push(connection.removal_activity(&gone, actor, reason, ban));
+                events.extend(connection.removal_activity(&gone, actor, reason, ban));
             }
             events
         }
@@ -623,8 +650,18 @@ fn apply(connection: &mut Connection, event: EngineEvent) -> Vec<BridgeEvent> {
         EngineEvent::CameraChanged(view) => one(BridgeEvent::OwnCameraChanged {
             camera: camera_send::own_camera(&view),
         }),
+        EngineEvent::UserStatsChanged(view) => one(BridgeEvent::PersonConnectionChanged {
+            info: server_info::person_connection(&view, connection.people.get(&view.session)),
+        }),
+        EngineEvent::RelayChanged(_) => one(BridgeEvent::ServerInfoChanged),
         // The engine has already switched the voice target back.
         EngineEvent::WhisperEnded => one(BridgeEvent::WhisperEnded),
+        EngineEvent::FileCardChanged(card) => one(BridgeEvent::FileCardChanged {
+            card: files::file_card(&card),
+        }),
+        EngineEvent::FileChipChanged(chip) => one(BridgeEvent::FileChipChanged {
+            chip: files::file_chip(&chip),
+        }),
         EngineEvent::DirectConsentRequired => {
             connection.direct_question = true;
             one(BridgeEvent::DirectConnectionsQuestion)
@@ -664,6 +701,8 @@ pub(crate) struct PumpState {
     /// The notification switches of the app settings.
     pub(crate) app: Arc<Mutex<AppSettings>>,
     pub(crate) streams: StreamParts,
+    /// The copies of shared files, deleted when their share ends.
+    pub(crate) copies: SharedCopies,
 }
 
 /// Starts the bridge thread that delivers events to `listener` until `stop` is dropped or the
@@ -685,6 +724,7 @@ pub(crate) fn spawn_pump(
                 chat,
                 app,
                 streams: stream_parts,
+                copies,
             } = state;
             // Only waits on channels, so it keeps working while the runtime shuts down.
             runtime.block_on(async {
@@ -693,6 +733,9 @@ pub(crate) fn spawn_pump(
                         _ = &mut stop => break,
                         event = events.recv_tagged() => {
                             let Some(event) = event else { break };
+                            // A share also ends after its connection did, so this looks at
+                            // every server's events.
+                            files::observe(&copies, &event.1);
                             // The block list belongs to the identity, not to a server: the engine
                             // names none for it.
                             let of_connection = event.0 == lock(&connection).server
@@ -1102,6 +1145,44 @@ mod tests {
     }
 
     #[test]
+    fn whoever_sent_the_mumcord_hello_uses_mumcord() {
+        let connection = connected_to(1);
+        assert!(!person_of(&connection, EngineEvent::UserUpserted(user(6))).uses_mumcord);
+        let mut mumcord = user(7);
+        mumcord.mumcord_features = Some(Vec::new());
+        assert!(person_of(&connection, EngineEvent::UserUpserted(mumcord)).uses_mumcord);
+    }
+
+    #[test]
+    fn a_bot_passes_whether_it_talks_and_its_modules_in_the_desktop_order() {
+        let connection = connected_to(1);
+        assert_eq!(
+            person_of(&connection, EngineEvent::UserUpserted(user(6))).bot,
+            None
+        );
+        let mut bot = user(7);
+        bot.mumcord_bot = Some(mumcord_engine::mumcord::Bot {
+            name: "mumbot".into(),
+            product: "Mumbot".into(),
+            version: Some("0.6.0".into()),
+            modules: ["history", "peer", "zeta", "alpha", "webhook"]
+                .map(str::to_owned)
+                .to_vec(),
+            voice: false,
+        });
+        assert_eq!(
+            person_of(&connection, EngineEvent::UserUpserted(bot)).bot,
+            Some(crate::types::PersonBot {
+                voice: false,
+                modules: ["peer", "history", "webhook", "alpha", "zeta"]
+                    .map(str::to_owned)
+                    .to_vec(),
+                software: "Mumbot 0.6.0".into(),
+            })
+        );
+    }
+
+    #[test]
     fn channel_and_person_removals_pass_their_ids() {
         let connection = connected_to(1);
         assert_eq!(
@@ -1227,6 +1308,40 @@ mod tests {
         let mut connection = lock(connection);
         connection.channel_names.insert(1, "Lobby".into());
         connection.channel_names.insert(2, "Gaming".into());
+    }
+
+    #[test]
+    fn bots_make_no_activity() {
+        let connection = synced(user(5));
+        let mut bot = user(8);
+        bot.mumcord_bot = Some(mumcord_engine::mumcord::Bot {
+            name: "mumbot".into(),
+            product: "Mumbot".into(),
+            version: None,
+            modules: vec!["peer".into()],
+            voice: false,
+        });
+        let joined = translate(
+            &connection,
+            (Some(1), EngineEvent::UserUpserted(bot.clone())),
+        );
+        assert_eq!(activity(&joined), []);
+        bot.channel_id = 2;
+        let moved = translate(&connection, (Some(1), EngineEvent::UserUpserted(bot)));
+        assert_eq!(activity(&moved), []);
+        let left = translate(
+            &connection,
+            (
+                Some(1),
+                EngineEvent::UserRemoved {
+                    session: 8,
+                    actor: None,
+                    reason: None,
+                    ban: false,
+                },
+            ),
+        );
+        assert_eq!(activity(&left), []);
     }
 
     #[test]
@@ -1503,6 +1618,7 @@ mod tests {
         let settings = |private, mentions| AppSettings {
             language: None,
             link_previews: true,
+            preview_cache_days: Some(7),
             history_max_age_days: None,
             notify_private_messages: private,
             notify_mentions: mentions,
@@ -1518,5 +1634,51 @@ mod tests {
             &settings(false, false),
             &BridgeEvent::WhisperEnded
         ));
+    }
+
+    #[test]
+    fn connection_figures_name_a_bots_software_and_stay_with_their_server() {
+        let connection = synced(user(5));
+        let mut bot = user(6);
+        bot.mumcord_bot = Some(mumcord_engine::mumcord::Bot {
+            name: "mumbot".into(),
+            product: "Mumbot".into(),
+            version: Some("0.6.0".into()),
+            modules: Vec::new(),
+            voice: false,
+        });
+        translate(&connection, (Some(1), EngineEvent::UserUpserted(bot)));
+        let stats = mumcord_engine::UserStatsView {
+            session: 6,
+            ping_ms: Some(20.0),
+            client_release: Some("Mumcord 0.4.0".into()),
+            ..mumcord_engine::UserStatsView::default()
+        };
+        let events = translate(
+            &connection,
+            (Some(1), EngineEvent::UserStatsChanged(stats.clone())),
+        );
+        let [BridgeEvent::PersonConnectionChanged { info }] = events.as_slice() else {
+            panic!("expected the connection figures, got {events:?}");
+        };
+        assert_eq!(
+            (info.session, info.ping_ms, info.client.as_deref()),
+            (6, Some(20), Some("Mumbot 0.6.0"))
+        );
+        assert!(translate(&connection, (Some(2), EngineEvent::UserStatsChanged(stats))).is_empty());
+    }
+
+    #[test]
+    fn a_relay_change_asks_to_read_the_server_info_again() {
+        let connection = synced(user(5));
+        let relay = mumcord_engine::peer::RelayInfo::default();
+        assert_eq!(
+            translate(
+                &connection,
+                (Some(1), EngineEvent::RelayChanged(relay.clone()))
+            ),
+            [BridgeEvent::ServerInfoChanged]
+        );
+        assert!(translate(&connection, (Some(2), EngineEvent::RelayChanged(relay))).is_empty());
     }
 }

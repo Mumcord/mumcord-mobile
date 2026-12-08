@@ -127,6 +127,10 @@ final class VideoRenderer: @unchecked Sendable {
 /// background, or on its way there): the view stops listening then, a draw already under way
 /// submits nothing to the GPU, and the view takes the waiting picture itself when it is shown
 /// again. iOS ends an app that submits GPU work in the background.
+///
+/// The view of the opened stream also hands its pictures to the system's picture-in-picture
+/// window (`setPictureInPicture`, FR-5.76). While that window is shown, the view goes on taking
+/// pictures for it in the background, without drawing them.
 final class VideoLayerView: UIView {
     override class var layerClass: AnyClass { CAMetalLayer.self }
 
@@ -135,6 +139,8 @@ final class VideoLayerView: UIView {
     private var listening: (videoId: UInt64, router: VideoRouter)?
     private var active = UIApplication.shared.applicationState == .active
     private var observers: [NSObjectProtocol] = []
+    /// The system window this view feeds, and the layer over the picture it shows.
+    private var pictureInPicture: (owner: StreamPictureInPicture, view: PictureInPictureLayerView)?
 
     override init(frame: CGRect) {
         painter = VideoRenderer.shared.map { VideoPainter(renderer: $0) }
@@ -158,6 +164,9 @@ final class VideoLayerView: UIView {
             center.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
                 MainActor.assumeIsolated { self?.setActive(true) }
             },
+            center.addObserver(forName: StreamPictureInPicture.changed, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.updateListening() }
+            },
         ]
     }
 
@@ -178,9 +187,46 @@ final class VideoLayerView: UIView {
         updateListening()
     }
 
+    /// Feeds the system's picture-in-picture window of `owner` while the view is in a window;
+    /// nil for a view that does not (a tile).
+    func setPictureInPicture(_ owner: StreamPictureInPicture?) {
+        guard owner !== pictureInPicture?.owner else { return }
+        if let current = pictureInPicture {
+            current.owner.detach(current.view.displayLayer)
+            current.view.removeFromSuperview()
+            pictureInPicture = nil
+        }
+        if let owner {
+            let view = PictureInPictureLayerView(frame: bounds)
+            view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+            addSubview(view)
+            pictureInPicture = (owner, view)
+        }
+        followPictureInPicture()
+        updateListening()
+    }
+
     override func didMoveToWindow() {
         super.didMoveToWindow()
+        followPictureInPicture()
         updateListening()
+    }
+
+    /// Only a view in a window can open the system's window.
+    private func followPictureInPicture() {
+        guard let pictureInPicture else {
+            painter?.setFeed(nil)
+            return
+        }
+        if window != nil {
+            pictureInPicture.owner.attach(pictureInPicture.view.displayLayer)
+            painter?.setFeed(pictureInPicture.owner.feed)
+            // The new layer gets the last picture at once.
+            painter?.schedule(take: false)
+        } else {
+            pictureInPicture.owner.detach(pictureInPicture.view.displayLayer)
+            painter?.setFeed(nil)
+        }
     }
 
     override func layoutSubviews() {
@@ -201,7 +247,10 @@ final class VideoLayerView: UIView {
 
     private func updateListening() {
         guard let painter else { return }
-        let wanted = shown.flatMap { shown in window != nil && active ? shown : nil }
+        // In the system's window the pictures are still wanted, but not drawn here.
+        let feeding = pictureInPicture?.owner.active == true
+        painter.setDrawing(active)
+        let wanted = shown.flatMap { shown in window != nil && (active || feeding) ? shown : nil }
         if let listening, listening.videoId != wanted?.videoId || listening.router !== wanted?.router {
             listening.router.stop(videoId: listening.videoId, owner: self)
             self.listening = nil
@@ -235,8 +284,14 @@ private final class VideoPainter: @unchecked Sendable {
     weak var layer: CAMetalLayer?
 
     private let lock = NSLock()
-    /// The picture source; nil while nothing may be drawn.
+    /// The picture source; nil while no picture is taken.
     private var source: VideoSource?
+    /// Pictures may be drawn with the GPU (the app is active).
+    private var drawing = true
+    /// The system's picture-in-picture window also gets the pictures.
+    private var feed: PictureInPictureFeed?
+    /// The feed is new and gets the last picture first.
+    private var seedFeed = false
     /// The size of the layer's drawables in pixels, set by the view.
     private var size = CGSize.zero
     /// A redraw is on its way to the render queue.
@@ -259,6 +314,18 @@ private final class VideoPainter: @unchecked Sendable {
         lock.withLock { self.source = source }
     }
 
+    /// Once this returns with false, nothing more is submitted to the GPU.
+    func setDrawing(_ drawing: Bool) {
+        lock.withLock { self.drawing = drawing }
+    }
+
+    func setFeed(_ feed: PictureInPictureFeed?) {
+        lock.withLock {
+            if feed !== self.feed { seedFeed = feed != nil }
+            self.feed = feed
+        }
+    }
+
     func resize(to size: CGSize) {
         lock.withLock { self.size = size }
     }
@@ -275,11 +342,15 @@ private final class VideoPainter: @unchecked Sendable {
     }
 
     private func draw() {
-        let (source, take, size): (VideoSource?, Bool, CGSize) = lock.withLock {
-            pending = false
-            defer { self.take = false }
-            return (self.source, self.take, self.size)
-        }
+        let (source, take, size, drawing, feed, seed): (VideoSource?, Bool, CGSize, Bool, PictureInPictureFeed?, Bool) =
+            lock.withLock {
+                pending = false
+                defer {
+                    self.take = false
+                    seedFeed = false
+                }
+                return (self.source, self.take, self.size, self.drawing, self.feed, seedFeed)
+            }
         guard let source, let layer else { return }
         if size.width >= 1, size.height >= 1, layer.drawableSize != size {
             layer.drawableSize = size
@@ -287,10 +358,23 @@ private final class VideoPainter: @unchecked Sendable {
         let own = held.flatMap { source.isSame(as: $0.source) ? $0.picture : nil }
         let picture = source.pictures.picture(for: source.videoId, held: own)
         held = (source, picture)
-        if take, let frame = source.frames.acquire(videoId: source.videoId) {
-            upload(frame, into: picture)
+        let frame = take ? source.frames.acquire(videoId: source.videoId) : nil
+        if let feed {
+            if let frame {
+                feed.push(frame.planes)
+            } else if seed {
+                // A still screen share may not send the next picture for a long time: the window
+                // starts with the last one.
+                picture.withPlanes(feed.push)
+            }
+        }
+        if let frame {
+            // In the background the textures keep the picture from before; the next picture after
+            // the return replaces it.
+            if drawing { upload(frame, into: picture) }
             source.frames.release(token: frame.token)
         }
+        guard drawing else { return }
         render(picture, into: layer, for: source)
     }
 
@@ -366,7 +450,7 @@ private final class VideoPainter: @unchecked Sendable {
         // The view may have stopped drawing since the draw began (the app leaving the screen):
         // checked under the lock, so that nothing is submitted after `setSource(nil)` returned.
         let submitted: Bool = lock.withLock {
-            guard source.isSame(as: self.source) else { return false }
+            guard drawing, source.isSame(as: self.source) else { return false }
             buffer.present(drawable)
             buffer.commit()
             return true

@@ -37,6 +37,8 @@
     <string name="servers_empty_text">Add a Mumble server to start talking.</string>
     <string name="servers_find_more">Find more</string>
     <string name="servers_browse_public">Herkese açık sunuculara göz at</string>
+    <string name="servers_settings">Ayarlar</string>
+    <string name="servers_more_back">Back to the server list</string>
     <string name="public_title">Herkese açık sunucular</string>
     <string name="public_back">Back to the server list</string>
     <string name="public_loading">Liste yükleniyor…</string>
@@ -154,6 +156,14 @@
     <string name="channels_channel_here_suffix">, you are here</string>
     <string name="channels_channel_locked_suffix">, password protected</string>
     <string name="channels_locked">Password protected</string>
+    <string name="bots_title">Bu sunucudaki botlar (%1$d)</string>
+    <string name="bots_in_channel">Kanal: %1$s</string>
+    <string name="bot_badge">Bot</string>
+    <string name="mumcord_badge">Mumcord kullanıyor</string>
+    <string name="bot_module_peer">Aktarıcı</string>
+    <string name="bot_module_music">Müzik çalar</string>
+    <string name="bot_module_history">Sohbet geçmişi</string>
+    <string name="bot_module_webhook">Web kancaları</string>
     <string name="channels_collapse">Collapse %1$s</string>
     <string name="channels_expand">Genişlet: %1$s</string>
     <string name="channels_menu">Channel options</string>
@@ -199,7 +209,6 @@
     <string name="denied_title_channel">You cannot join %1$s</string>
     <string name="denied_text">You do not have permission for this.</string>
     <string name="denied_dismiss">Kapat</string>
-    <string name="hint_file_transfer">%1$s shared a file · available in the desktop app</string>
     <string name="hint_watch_together">%1$s started watch together · available in the desktop app</string>
     <string name="hint_plugin_content">%1$s shared plugin content · available in the desktop app</string>
     <string name="tab_channels">Kanallar</string>
@@ -295,6 +304,11 @@
     <string name="chat_gif_word">GIF</string>
     <string name="chat_image_open_action">Open image</string>
     <string name="chat_gif_add_action">Add to GIF favourites</string>
+    <string name="chat_preview_open">Tarayıcıda aç</string>
+    <string name="chat_preview_open_label">Tarayıcıda aç: %1$s</string>
+    <string name="chat_preview_play">Oynat: %1$s</string>
+    <string name="chat_preview_card">Bağlantı önizlemesi: %1$s</string>
+    <string name="chat_preview_dismiss">Önizlemeyi gizle</string>
     <string name="chat_truncated">This message was shortened.</string>
     <string name="chat_sending">Gönderiliyor…</string>
     <string name="chat_not_sent">Gönderilmedi.</string>
@@ -507,6 +521,12 @@
         <item quantity="other">%1$d gün</item>
     </plurals>
     <string name="settings_history_note">Older messages are deleted from this phone automatically. The server is not affected.</string>
+    <string name="settings_link_previews">Bağlantı önizlemelerini ve gömülü içerikleri göster</string>
+    <string name="settings_link_previews_sub">Mumcord önizlemeleri ve video oynatıcıları göstermek için bağlantılı sayfaları yükler; bu siteler IP adresini görür.</string>
+    <string name="settings_preview_cache">Önbellekteki önizlemeleri şu süreden sonra sil</string>
+    <string name="settings_preview_cache_note">Link previews, thumbnails and images from the web are kept on this phone so they load faster. Old ones are removed automatically.</string>
+    <string name="settings_preview_clear">Şimdi temizle</string>
+    <string name="settings_preview_cleared">Önbellek temizlendi, %1$s boşaltıldı.</string>
     <string name="settings_section_privacy">Gizlilik ve bağlantılar</string>
     <string name="settings_direct_connections">Diğer Mumcord kullanıcılarıyla doğrudan bağlantılara izin ver</string>
     <string name="settings_direct_connections_hint">Doğrudan bağlantılar daha hızlıdır ama diğer kişi IP adresini görebilir. Sen karar verene kadar Mumcord, biri ilk kez kullanılacağında sorar.</string>
@@ -681,6 +701,8 @@
     </plurals>
     <string name="camera_stop">Durdur</string>
     <string name="camera_stop_sharing">Stop camera</string>
+    <string name="camera_own_live">Your camera, live</string>
+    <string name="camera_own_paused">Your camera, paused</string>
     <string name="camera_stopped">Camera stopped.</string>
     <string name="camera_notice_dismiss">Kapat</string>
     <string name="camera_problem_not_connected">Sunucuya bağlı değilsin.</string>

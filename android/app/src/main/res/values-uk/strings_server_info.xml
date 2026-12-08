@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- Written by scripts/translations.py from Mumcord e7749000c062 (ui/src/locales/uk) and i18n/mobile/uk.json. Do not edit by hand. -->
+<resources>
+    <string name="server_menu">Server menu</string>
+    <string name="server_info_title">Інформація про сервер</string>
+    <string name="server_info_section_server">Сервер</string>
+    <string name="server_info_section_certificate">Сертифікат</string>
+    <string name="server_info_name">Назва</string>
+    <string name="server_info_address">Адреса</string>
+    <string name="server_info_version">Версія</string>
+    <string name="server_info_os">Операційна система</string>
+    <string name="server_info_none">—</string>
+    <string name="server_info_tls_status">Стан</string>
+    <string name="server_info_trusted_unchanged">Довірений, без змін</string>
+    <string name="server_info_not_trusted">Не довірений</string>
+    <string name="server_info_tls_issuer">Видавець сертифіката TLS</string>
+    <string name="server_info_tls_valid">Дійсний</string>
+    <string name="server_info_valid_range">з %1$s до %2$s</string>
+    <string name="server_info_sha256">SHA-256</string>
+    <string name="relay_mumbot">Mumbot</string>
+    <string name="relay_mumbot_version">Версія Mumbot</string>
+    <string name="relay_relay">Ретранслятор Mumpeer</string>
+    <string name="relay_mumpeer_version">Версія Mumpeer</string>
+    <string name="relay_no">Ні</string>
+    <string name="relay_yes_named">Так (%1$s)</string>
+    <string name="relay_available">Доступний</string>
+    <string name="relay_available_at">Доступний · %1$s</string>
+    <string name="relay_unavailable">Недоступний: %1$s</string>
+    <string name="relay_unavailable_plain">Недоступно</string>
+    <string name="relay_untrusted">Змінено, не довірений</string>
+    <string name="relay_reason_bot_left">Бот-ретранслятор залишив сервер.</string>
+    <string name="relay_reason_relay_down">Ретранслятор зараз недоступний (за повідомленням бота-ретранслятора).</string>
+    <string name="relay_reason_conflict">На цьому сервері оголошено два ретранслятори; жоден не використовується.</string>
+    <string name="relay_allows">Ретранслятор дозволяє</string>
+    <string name="relay_allows_images">Зображення</string>
+    <string name="relay_allows_files">Файли</string>
+    <string name="relay_allows_screen">Демонстрацію екрана</string>
+    <string name="relay_allows_cameras">Камери</string>
+    <string name="connection_info_title">Інформація про з’єднання</string>
+    <string name="connection_info_loading">Завантаження…</string>
+    <string name="connection_info_none">Інформація про з’єднання зараз недоступна.</string>
+    <string name="connection_info_ping">Пінг</string>
+    <string name="connection_info_ms">%1$d мс</string>
+    <string name="connection_info_loss">Втрата пакетів</string>
+    <string name="connection_info_late">Запізнілі пакети</string>
+    <string name="connection_info_loss_recent_minutes">Втрата пакетів (останні %1$d хв)</string>
+    <string name="connection_info_loss_recent_seconds">Втрата пакетів (останні %1$d с)</string>
+    <string name="connection_info_late_recent_minutes">Запізнілі пакети (останні %1$d хв)</string>
+    <string name="connection_info_late_recent_seconds">Запізнілі пакети (останні %1$d с)</string>
+    <string name="connection_info_percent">%1$s %%</string>
+    <string name="connection_info_bandwidth">Пропускна здатність</string>
+    <string name="connection_info_kbps">%1$d кбіт/с</string>
+    <string name="connection_info_transport">Транспорт голосу</string>
+    <string name="connection_info_client">Клієнт</string>
+    <string name="connection_info_os">Операційна система</string>
+</resources>

@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- Written by scripts/translations.py from Mumcord e7749000c062 (ui/src/locales/mt) and i18n/mobile/mt.json. Do not edit by hand. -->
+<resources>
+    <string name="server_menu">Server menu</string>
+    <string name="server_info_title">Informazzjoni dwar is-server</string>
+    <string name="server_info_section_server">Server</string>
+    <string name="server_info_section_certificate">Ċertifikat</string>
+    <string name="server_info_name">Isem</string>
+    <string name="server_info_address">Indirizz</string>
+    <string name="server_info_version">Verżjoni</string>
+    <string name="server_info_os">Sistema operattiva</string>
+    <string name="server_info_none">—</string>
+    <string name="server_info_tls_status">Stat</string>
+    <string name="server_info_trusted_unchanged">Fdat, bla bidla</string>
+    <string name="server_info_not_trusted">Mhux fdat</string>
+    <string name="server_info_tls_issuer">Emittent taċ-ċertifikat TLS</string>
+    <string name="server_info_tls_valid">Validu</string>
+    <string name="server_info_valid_range">%1$s sa %2$s</string>
+    <string name="server_info_sha256">SHA-256</string>
+    <string name="relay_mumbot">Mumbot</string>
+    <string name="relay_mumbot_version">Verżjoni ta\' Mumbot</string>
+    <string name="relay_relay">Relay Mumpeer</string>
+    <string name="relay_mumpeer_version">Verżjoni ta\' Mumpeer</string>
+    <string name="relay_no">Le</string>
+    <string name="relay_yes_named">Iva (%1$s)</string>
+    <string name="relay_available">Disponibbli</string>
+    <string name="relay_available_at">Disponibbli · %1$s</string>
+    <string name="relay_unavailable">Mhux disponibbli: %1$s</string>
+    <string name="relay_unavailable_plain">Mhux disponibbli</string>
+    <string name="relay_untrusted">Inbidel, mhux fdat</string>
+    <string name="relay_reason_bot_left">Il-bot tar-relay ħalla s-server.</string>
+    <string name="relay_reason_relay_down">Ir-relay ma jistax jintlaħaq bħalissa (irrappurtat mill-bot tar-relay).</string>
+    <string name="relay_reason_conflict">Fuq dan is-server hemm żewġ relays imħabbra; ebda wieħed ma jintuża.</string>
+    <string name="relay_allows">Ir-relay jippermetti</string>
+    <string name="relay_allows_images">Stampi</string>
+    <string name="relay_allows_files">Fajls</string>
+    <string name="relay_allows_screen">Qsim tal-iskrin</string>
+    <string name="relay_allows_cameras">Kameras</string>
+    <string name="connection_info_title">Informazzjoni dwar il-konnessjoni</string>
+    <string name="connection_info_loading">Qed jitgħabba…</string>
+    <string name="connection_info_none">L-info tal-konnessjoni mhix disponibbli bħalissa.</string>
+    <string name="connection_info_ping">Ping</string>
+    <string name="connection_info_ms">%1$d ms</string>
+    <string name="connection_info_loss">Telf ta\' pakketti</string>
+    <string name="connection_info_late">Pakketti tard</string>
+    <string name="connection_info_loss_recent_minutes">Telf ta\' pakketti (l-aħħar %1$d min)</string>
+    <string name="connection_info_loss_recent_seconds">Telf ta\' pakketti (l-aħħar %1$d sek)</string>
+    <string name="connection_info_late_recent_minutes">Pakketti tard (l-aħħar %1$d min)</string>
+    <string name="connection_info_late_recent_seconds">Pakketti tard (l-aħħar %1$d sek)</string>
+    <string name="connection_info_percent">%1$s %%</string>
+    <string name="connection_info_bandwidth">Wisa\' tal-banda</string>
+    <string name="connection_info_kbps">%1$d kbit/s</string>
+    <string name="connection_info_transport">Trasport tal-vuċi</string>
+    <string name="connection_info_client">Klijent</string>
+    <string name="connection_info_os">Sistema operattiva</string>
+</resources>

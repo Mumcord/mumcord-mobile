@@ -77,6 +77,9 @@ final class FakeEngine: EngineClient, @unchecked Sendable {
     private var _mentionNames: [MentionCandidate] = []
     private var _chatImages: [String: ImageData] = [:]
     private var _remoteImages: [String: ImageData] = [:]
+    private var _linkPreviews: [String: LinkPreview] = [:]
+    private var _dismissedPreviews: [String] = []
+    private var _previewCacheBytes: UInt64 = 0
     private var _openChatCalls: [ChatId?] = []
     private var _markReadCalls: [ChatId] = []
     private var _pageFailure: BridgeError?
@@ -136,6 +139,10 @@ final class FakeEngine: EngineClient, @unchecked Sendable {
     private var nextServerId: Int64
     /// The user's profile and the themes, kept apart (`FakeEngine+ProfileThemes.swift`).
     let profileThemes = FakeProfileThemes()
+    /// The server info and the connection figures (FR-5.134).
+    let serverInfoPart = FakeServerInfo()
+    /// The shared files and downloads (`FakeEngine+Files.swift`).
+    let files = FakeFiles()
 
     init(
         listener: EngineListener,
@@ -782,6 +789,17 @@ final class FakeEngine: EngineClient, @unchecked Sendable {
     var markReadCalls: [ChatId] { locked { _markReadCalls } }
     /// What every request for a picture from the web said about loading media.
     var loadMediaCalls: [Bool] { locked { _loadMediaCalls } }
+    /// The preview cards of web links, by address.
+    var linkPreviews: [String: LinkPreview] {
+        get { locked { _linkPreviews } }
+        set { locked { _linkPreviews = newValue } }
+    }
+    /// "message id url" of each hidden card, in order.
+    var dismissedPreviews: [String] { locked { _dismissedPreviews } }
+    var previewCacheBytes: UInt64 {
+        get { locked { _previewCacheBytes } }
+        set { locked { _previewCacheBytes = newValue } }
+    }
 
     static func imageKey(messageId: String, imageId: String) -> String {
         "\(messageId)/\(imageId)"
@@ -923,6 +941,24 @@ final class FakeEngine: EngineClient, @unchecked Sendable {
         }
     }
 
+    /// One offer message per chip, as the engine posts them; each chip reports itself sent.
+    func sendFiles(chat: ChatId, chipIds: [UInt64]) async throws -> [ChatMessage] {
+        if let failure = sendFailure { throw failure }
+        let sent = files.take(chipIds)
+        for (id, name) in sent {
+            emit(.fileChipChanged(chip: FileChip(id: id, name: name, size: 1000, state: .sent)))
+        }
+        return locked {
+            sent.map { id, name in
+                var message = appendOwn(chat, messageContent("shared a file"))
+                message.file = fileCard(shareId: "share-\(id)", name: name, size: 1000, senderName: message.senderName, own: true)
+                _messages[chat]?.removeLast()
+                _messages[chat, default: []].append(message)
+                return message
+            }
+        }
+    }
+
     func sendGifFavourite(chat: ChatId, url: String) async throws -> ChatMessage {
         try locked {
             if let failure = _sendFailure { throw failure }
@@ -962,6 +998,21 @@ final class FakeEngine: EngineClient, @unchecked Sendable {
         locked {
             _loadMediaCalls.append(loadMedia)
             return loadMedia ? _remoteImages[url] : nil
+        }
+    }
+
+    func linkPreview(url: String, loadMedia: Bool) async throws -> LinkPreview? {
+        locked { loadMedia ? _linkPreviews[url] : nil }
+    }
+
+    func dismissLinkPreview(messageId: String, url: String) async throws {
+        locked { _dismissedPreviews.append("\(messageId) \(url)") }
+    }
+
+    func clearLinkPreviewCache() async throws -> UInt64 {
+        locked {
+            defer { _previewCacheBytes = 0 }
+            return _previewCacheBytes
         }
     }
 
@@ -1420,6 +1471,7 @@ final class FakeEngine: EngineClient, @unchecked Sendable {
     private var _cameraViewers: UInt32 = 0
     private var _captureFailures: [CaptureFailure] = []
     private var _ownCameraState = OwnCameraState.off
+    private var _cameraPaused = false
 
     /// The camera the app gave the engine; nil before it gave one.
     var appCamera: CameraCapture? { locked { _appCamera } }
@@ -1440,13 +1492,16 @@ final class FakeEngine: EngineClient, @unchecked Sendable {
     var captureFailures: [CaptureFailure] { locked { _captureFailures } }
     /// The own camera's state as last reported.
     var ownCameraState: OwnCameraState { locked { _ownCameraState } }
+    /// Whether viewers were last told that the camera is paused.
+    var cameraPaused: Bool { locked { _cameraPaused } }
 
     private func emitCamera(_ state: OwnCameraState, _ problem: CameraProblem? = nil) {
-        let viewers: UInt32 = locked {
+        let (viewers, paused): (UInt32, Bool) = locked {
             _ownCameraState = state
-            return state == .sharing ? _cameraViewers : 0
+            if state == .off { _cameraPaused = false }
+            return (state == .sharing ? _cameraViewers : 0, _cameraPaused)
         }
-        emit(.ownCameraChanged(camera: OwnCamera(state: state, problem: problem, viewers: viewers, paused: false)))
+        emit(.ownCameraChanged(camera: OwnCamera(state: state, problem: problem, viewers: viewers, paused: paused)))
     }
 
     func setCameraCapture(capture: CameraCapture?) {
@@ -1478,6 +1533,15 @@ final class FakeEngine: EngineClient, @unchecked Sendable {
     func stopCamera() async throws {
         appCamera?.stop()
         emitCamera(.off)
+    }
+
+    func setCameraPaused(paused: Bool) {
+        let state: OwnCameraState? = locked {
+            guard _ownCameraState != .off, _cameraPaused != paused else { return nil }
+            _cameraPaused = paused
+            return _ownCameraState
+        }
+        if let state { emitCamera(state) }
     }
 
     func cameraCaptureFailed(failure: CaptureFailure) {

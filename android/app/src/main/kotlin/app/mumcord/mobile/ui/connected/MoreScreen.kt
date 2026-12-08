@@ -57,8 +57,13 @@ const val MORE_ABOUT_TEST_TAG = "more-about"
 /**
  * The More tab (mockup `15-more`): the user's own profile with "Edit profile", the activity log,
  * the identities, the themes, the blocked people (not in the mockup; it has no other place),
- * the settings, "About Mumcord" with the app version, and leaving the server. Left out until
- * its feature exists: "Server information".
+ * the settings, "About Mumcord" with the app version, and leaving the server. The mockup's
+ * "Server information" lives in the server menu of the Channels tab instead (decision D-19).
+ *
+ * Without a connection (`state.connected` false) it is the screen behind the server list's
+ * settings icon, with a back button ([onBack]) and only the identities, the themes, the settings
+ * and About: the profile, the activity log and Disconnect belong to a server, and the blocked
+ * people are the ones of the identity used on the connection.
  */
 @Composable
 fun MoreScreen(
@@ -68,9 +73,20 @@ fun MoreScreen(
     onIdentities: () -> Unit,
     onDisconnect: () -> Unit,
     topInsets: WindowInsets,
+    /** Back to the server list; only without a connection. */
+    onBack: (() -> Unit)? = null,
 ) {
     Column(Modifier.fillMaxSize()) {
-        MumcordAppBar(title = stringResource(R.string.tab_more), large = true, windowInsets = topInsets)
+        if (onBack != null) {
+            MumcordAppBar(
+                title = stringResource(R.string.tab_more),
+                onBack = onBack,
+                backContentDescription = stringResource(R.string.servers_more_back),
+                windowInsets = topInsets,
+            )
+        } else {
+            MumcordAppBar(title = stringResource(R.string.tab_more), large = true, windowInsets = topInsets)
+        }
         Column(Modifier.verticalScroll(rememberScrollState())) {
             Spacer(Modifier.height(MumcordSpace.s2))
             state.profile?.let { profile ->
@@ -78,25 +94,11 @@ fun MoreScreen(
                 Spacer(Modifier.height(MumcordSpace.s3))
             }
             MumcordList {
-                val badge = state.activityBadge
-                val title = stringResource(R.string.more_activity)
-                val description = if (badge > 0) pluralStringResource(R.plurals.more_activity_new, badge, badge) else title
-                MumcordListRow(
-                    title = title,
-                    icon = MumcordIcons.Activity,
-                    trailing = {
-                        if (badge > 0) MumcordBadge(badgeText(badge))
-                        Chevron()
-                    },
-                    onClick = actions::openActivity,
-                    modifier = Modifier
-                        .testTag(MORE_ACTIVITY_TEST_TAG)
-                        .semantics(mergeDescendants = true) { contentDescription = description },
-                )
+                if (state.connected) ActivityRow(state.activityBadge, actions::openActivity)
                 MumcordListRow(
                     title = stringResource(R.string.identities_title),
                     icon = MumcordIcons.Key,
-                    divider = true,
+                    divider = state.connected,
                     trailing = { Chevron() },
                     onClick = onIdentities,
                     modifier = Modifier.testTag(MORE_IDENTITIES_TEST_TAG),
@@ -112,14 +114,16 @@ fun MoreScreen(
                     onClick = actions::openThemes,
                     modifier = Modifier.testTag(MORE_THEMES_TEST_TAG),
                 )
-                MumcordListRow(
-                    title = stringResource(R.string.more_blocked),
-                    icon = MumcordIcons.Shield,
-                    divider = true,
-                    trailing = { Chevron() },
-                    onClick = onBlocked,
-                    modifier = Modifier.testTag(MORE_BLOCKED_TEST_TAG),
-                )
+                if (state.connected) {
+                    MumcordListRow(
+                        title = stringResource(R.string.more_blocked),
+                        icon = MumcordIcons.Shield,
+                        divider = true,
+                        trailing = { Chevron() },
+                        onClick = onBlocked,
+                        modifier = Modifier.testTag(MORE_BLOCKED_TEST_TAG),
+                    )
+                }
                 MumcordListRow(
                     title = stringResource(R.string.settings_title),
                     icon = MumcordIcons.Settings,
@@ -142,18 +146,39 @@ fun MoreScreen(
                     modifier = Modifier.testTag(MORE_ABOUT_TEST_TAG),
                 )
             }
-            Spacer(Modifier.height(MumcordSpace.s3))
-            MumcordList {
-                MumcordListRow(
-                    title = stringResource(R.string.more_disconnect, state.serverName),
-                    icon = MumcordIcons.PhoneOff,
-                    danger = true,
-                    onClick = onDisconnect,
-                    modifier = Modifier.testTag(MORE_DISCONNECT_TEST_TAG),
-                )
+            if (state.connected) {
+                Spacer(Modifier.height(MumcordSpace.s3))
+                MumcordList {
+                    MumcordListRow(
+                        title = stringResource(R.string.more_disconnect, state.serverName),
+                        icon = MumcordIcons.PhoneOff,
+                        danger = true,
+                        onClick = onDisconnect,
+                        modifier = Modifier.testTag(MORE_DISCONNECT_TEST_TAG),
+                    )
+                }
             }
         }
     }
+}
+
+@Composable
+private fun ActivityRow(badge: Int, onClick: () -> Unit) {
+    val title = stringResource(R.string.more_activity)
+    // The number alone says nothing to TalkBack; the description says what it counts.
+    val description = if (badge > 0) pluralStringResource(R.plurals.more_activity_new, badge, badge) else title
+    MumcordListRow(
+        title = title,
+        icon = MumcordIcons.Activity,
+        trailing = {
+            if (badge > 0) MumcordBadge(badgeText(badge))
+            Chevron()
+        },
+        onClick = onClick,
+        modifier = Modifier
+            .testTag(MORE_ACTIVITY_TEST_TAG)
+            .semantics(mergeDescendants = true) { contentDescription = description },
+    )
 }
 
 @Composable
