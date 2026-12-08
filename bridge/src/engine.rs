@@ -10,7 +10,7 @@ use std::sync::{Arc, Mutex};
 
 use mumcord_audio::io::{ExternalCapture, ExternalPlayback};
 use mumcord_engine::screen_share::wire::Codec;
-use mumcord_engine::store::CameraShow;
+use mumcord_engine::store::{CameraShow, FilesMaxSize, Settings};
 use mumcord_engine::{
     Engine, PasswordChange, QueryOutcome, SecretStore, ServerFields, ServerId, ServerQueries,
 };
@@ -189,7 +189,7 @@ impl MumcordEngine {
             scope
                 .spawn(|| {
                     handle.block_on(async {
-                        fetch_cameras_on_request(&engine).await?;
+                        apply_phone_settings(&engine).await?;
                         Ok::<_, BridgeError>((
                             saved_servers(&engine).await?,
                             identities::list(&engine).await?,
@@ -783,15 +783,24 @@ fn unknown_server() -> BridgeError {
     }
 }
 
-/// The camera room opens when the user watches a camera (AC-5.23), not by itself when the first
-/// camera turns on, as the desktop's default does.
-async fn fetch_cameras_on_request(engine: &Engine) -> Result<(), BridgeError> {
+/// Saves the engine settings the phones fix in place of the desktop's defaults.
+async fn apply_phone_settings(engine: &Engine) -> Result<(), BridgeError> {
     let mut settings = engine.settings()?;
-    if settings.camera_show != CameraShow::OnOpen {
-        settings.camera_show = CameraShow::OnOpen;
+    if phone_settings(&mut settings) {
         engine.update_settings(settings).await?;
     }
     Ok(())
+}
+
+/// The camera room opens when the user watches a camera (AC-5.23), not by itself when the first
+/// camera turns on, as the desktop's default does. Received files may be as large as a file can
+/// be shared, 2 GiB (FR-7.12); the phones have no setting for a lower limit, and the desktop's
+/// default of 1 GiB would refuse files a phone can send. True when something changed.
+fn phone_settings(settings: &mut Settings) -> bool {
+    let before = (settings.camera_show, settings.files_max_size);
+    settings.camera_show = CameraShow::OnOpen;
+    settings.files_max_size = FilesMaxSize::G2;
+    before != (settings.camera_show, settings.files_max_size)
 }
 
 pub(crate) fn connected_server(connection: &SharedConnection) -> Result<ServerId, BridgeError> {
@@ -887,4 +896,25 @@ async fn saved_server(
         })
         .await?;
     Ok(added.id)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn phones_open_cameras_on_request_and_receive_files_up_to_2_gib() {
+        let mut settings = Settings::default();
+        assert!(
+            phone_settings(&mut settings),
+            "the desktop's defaults are changed"
+        );
+        assert_eq!(settings.camera_show, CameraShow::OnOpen);
+        assert_eq!(settings.files_max_size, FilesMaxSize::G2);
+        assert_eq!(settings.files_max_size.bytes(), crate::files::MAX_FILE_SIZE);
+        assert!(
+            !phone_settings(&mut settings),
+            "nothing to save the second time"
+        );
+    }
 }
