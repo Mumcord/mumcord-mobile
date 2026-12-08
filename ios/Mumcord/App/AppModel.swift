@@ -23,6 +23,8 @@ final class AppModel {
     @ObservationIgnored let call: VoiceCall?
     /// The look at a server's address before its connection starts.
     @ObservationIgnored private var addressCheck: Task<Void, Never>?
+    /// The last command naming whose connection info is watched; the next one waits for it.
+    @ObservationIgnored var connectionWatch: Task<Void, Never>?
     /// The microphone level, 0 to 100. An object of its own: it changes up to 20 times a
     /// second, and only the level meter reads it.
     @ObservationIgnored let inputLevel = InputLevel()

@@ -77,14 +77,24 @@ extension AppModel {
     func openConnectionInfo() {
         guard let session = connectedLocal.personSession, !connectedLocal.connectionInfoOpen else { return }
         connectedLocal.connectionInfoOpen = true
-        Task { await store.watchPersonConnection(session) }
+        watchConnection(session)
     }
 
     /// Closes the connection info, which stops asking the server for the person's figures.
     private func closeConnectionInfo() {
         guard connectedLocal.connectionInfoOpen else { return }
         connectedLocal.connectionInfoOpen = false
-        Task { await store.watchPersonConnection(nil) }
+        watchConnection(nil)
+    }
+
+    /// Names the watched person to the engine in the order asked: a close right after an open
+    /// must not overtake it, or the server would be asked on with nothing open.
+    private func watchConnection(_ session: UInt32?) {
+        let previous = connectionWatch
+        connectionWatch = Task { [store] in
+            await previous?.value
+            await store.watchPersonConnection(session)
+        }
     }
 
     func openSearch() {
