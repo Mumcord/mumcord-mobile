@@ -16,17 +16,17 @@ const val BITRATE_MIN_KBPS: UInt = 16u
 /** Opus' own limit: the range while no server tells a lower maximum, and "Max" of a channel profile. */
 const val BITRATE_OPUS_MAX_KBPS: UInt = 510u
 
-/** Bitrate cap of the "Music" preset, as on the desktop. */
-const val MUSIC_PRESET_KBPS: UInt = 256u
-
 /** From this share of the server limit the bandwidth meter warns, as on the desktop. */
 const val BANDWIDTH_WARNING_PERMILLE: UInt = 800u
 
-/** The quick presets of "Audio for this channel", as on the desktop. */
+/**
+ * The quick presets of "Audio for this channel", as on the desktop, except that "Music" caps
+ * the bitrate at "Max" as mockup `23-channel-audio` shows, not at the desktop's 256 kbit/s.
+ */
 enum class ChannelAudioPreset(val profile: ChannelAudioProfile) {
     /** Everything follows the global settings. */
     Voice(ChannelAudioProfile(musicQuality = null, lowLatency = null, bitrateKbps = null)),
-    Music(ChannelAudioProfile(musicQuality = true, lowLatency = null, bitrateKbps = MUSIC_PRESET_KBPS)),
+    Music(ChannelAudioProfile(musicQuality = true, lowLatency = null, bitrateKbps = BITRATE_OPUS_MAX_KBPS)),
     Jam(ChannelAudioProfile(musicQuality = null, lowLatency = true, bitrateKbps = null)),
     ;
 

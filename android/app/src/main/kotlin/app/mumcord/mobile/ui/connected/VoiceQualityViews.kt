@@ -572,7 +572,7 @@ private fun PresetCard(preset: ChannelAudioPreset, selected: Boolean, onClick: (
     val (name, hint) = when (preset) {
         ChannelAudioPreset.Voice -> stringResource(R.string.channel_audio_preset_voice) to stringResource(R.string.channel_audio_preset_voice_sub)
         ChannelAudioPreset.Music -> stringResource(R.string.channel_audio_preset_music) to
-            stringResource(R.string.channel_audio_preset_music_sub, MUSIC_PRESET_KBPS.toInt())
+            stringResource(R.string.channel_audio_preset_music_sub)
         ChannelAudioPreset.Jam -> stringResource(R.string.channel_audio_preset_jam) to stringResource(R.string.channel_audio_preset_jam_sub)
     }
     Column(

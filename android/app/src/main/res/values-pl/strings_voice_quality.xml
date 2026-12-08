@@ -44,7 +44,7 @@
     <string name="channel_audio_preset_voice">Głos</string>
     <string name="channel_audio_preset_voice_sub">Domyślne</string>
     <string name="channel_audio_preset_music">Muzyka</string>
-    <string name="channel_audio_preset_music_sub">Jakość + %1$d kbit/s</string>
+    <string name="channel_audio_preset_music_sub">Quality + Max</string>
     <string name="channel_audio_preset_jam">Jam</string>
     <string name="channel_audio_preset_jam_sub">Niskie opóźnienie</string>
     <string name="channel_audio_music_sub">Koder dostrojony do muzyki; tłumienie szumów wyłączone.</string>

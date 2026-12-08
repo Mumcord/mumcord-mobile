@@ -44,7 +44,7 @@
     <string name="channel_audio_preset_voice">ghogh</string>
     <string name="channel_audio_preset_voice_sub">motlh</string>
     <string name="channel_audio_preset_music">QoQ</string>
-    <string name="channel_audio_preset_music_sub">pov + %1$d kbit/s</string>
+    <string name="channel_audio_preset_music_sub">Quality + Max</string>
     <string name="channel_audio_preset_jam">QoQ ghom</string>
     <string name="channel_audio_preset_jam_sub">mIm mach</string>
     <string name="channel_audio_music_sub">QoQvaD ngoqwI\' lanlu\'; chuS jey chu\'Ha\'lu\'.</string>

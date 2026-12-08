@@ -44,7 +44,7 @@
     <string name="channel_audio_preset_voice">वॉइस</string>
     <string name="channel_audio_preset_voice_sub">डिफ़ॉल्ट</string>
     <string name="channel_audio_preset_music">म्यूज़िक</string>
-    <string name="channel_audio_preset_music_sub">क्वालिटी + %1$d kbit/s</string>
+    <string name="channel_audio_preset_music_sub">Quality + Max</string>
     <string name="channel_audio_preset_jam">जैम</string>
     <string name="channel_audio_preset_jam_sub">लो लेटेंसी</string>
     <string name="channel_audio_music_sub">म्यूज़िक के लिए ट्यून किया गया एन्कोडर; नॉइज़ सप्रेशन बंद।</string>

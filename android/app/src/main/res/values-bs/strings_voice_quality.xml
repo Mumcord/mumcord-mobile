@@ -44,7 +44,7 @@
     <string name="channel_audio_preset_voice">Glas</string>
     <string name="channel_audio_preset_voice_sub">Zadano</string>
     <string name="channel_audio_preset_music">Muzika</string>
-    <string name="channel_audio_preset_music_sub">Kvalitet + %1$d kbit/s</string>
+    <string name="channel_audio_preset_music_sub">Quality + Max</string>
     <string name="channel_audio_preset_jam">Jam</string>
     <string name="channel_audio_preset_jam_sub">Nisko kašnjenje</string>
     <string name="channel_audio_music_sub">Koder prilagođen muzici; potiskivanje šuma isključeno.</string>
