@@ -185,7 +185,9 @@ struct AbuseReport: Equatable, Encodable, Sendable {
     /// The JSON body as it is sent.
     func body() throws -> Data {
         let encoder = JSONEncoder()
-        encoder.outputFormatting = [.withoutEscapingSlashes]
+        // Sorted, because the encoder does not keep the order of the keys: the same report must
+        // always give the same bytes.
+        encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
         return try encoder.encode(self)
     }
 
