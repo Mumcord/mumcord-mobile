@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- Written by scripts/translations.py from Mumcord 1420572d0528 (ui/src/locales/ko) and i18n/mobile/ko.json. Do not edit by hand. -->
+<resources>
+    <string name="reactions_react">반응 추가</string>
+    <string name="reactions_quick_row">빠른 반응</string>
+    <string name="reactions_more">반응 더 보기</string>
+    <string name="reactions_view">반응 보기</string>
+    <string name="reactions_title">반응</string>
+    <string name="reactions_you">나</string>
+    <string name="reactions_from_history">일부 반응은 %1$s 님의 기록에서 가져왔습니다.</string>
+    <string name="reactions_from_history_many">일부 반응은 %1$s 님과 다른 사람들의 기록에서 가져왔습니다.</string>
+    <string name="reactions_not_connected">연결되어 있지 않습니다.</string>
+    <string name="reactions_message_full">이 메시지에는 이미 20가지 반응이 있습니다.</string>
+    <string name="reactions_person_full">메시지 하나에 최대 10가지 반응을 사용할 수 있습니다.</string>
+    <string name="reactions_show_more">반응 더 표시 (%1$d)</string>
+    <string name="reactions_show_fewer">간단히 보기</string>
+    <string name="reactions_added">반응을 추가했습니다</string>
+    <string name="reactions_removed">반응을 취소했습니다</string>
+    <string name="reactions_failed">반응을 저장하지 못했습니다.</string>
+    <string name="reactions_add_own">Add your reaction</string>
+    <string name="reactions_remove_own">Remove your reaction</string>
+    <plurals name="reactions_chip">
+        <item quantity="other">%1$s, %2$d reactions</item>
+    </plurals>
+    <plurals name="reactions_chip_own">
+        <item quantity="other">%1$s, %2$d reactions, including you</item>
+    </plurals>
+    <string name="emoji_search">이모지 검색</string>
+    <string name="emoji_search_results">검색 결과</string>
+    <string name="emoji_no_results">이모지를 찾을 수 없습니다</string>
+    <string name="emoji_skin_tone">피부색</string>
+    <string name="emoji_no_skin_tone">피부색 없음</string>
+    <string name="emoji_category_recent">최근 사용</string>
+    <string name="emoji_category_smileys">스마일리 및 감정</string>
+    <string name="emoji_category_people">사람 및 신체</string>
+    <string name="emoji_category_animals">동물 및 자연</string>
+    <string name="emoji_category_food">음식 및 음료</string>
+    <string name="emoji_category_activities">활동</string>
+    <string name="emoji_category_travel">여행 및 장소</string>
+    <string name="emoji_category_objects">사물</string>
+    <string name="emoji_category_symbols">기호</string>
+    <string name="emoji_category_flags">깃발</string>
+</resources>

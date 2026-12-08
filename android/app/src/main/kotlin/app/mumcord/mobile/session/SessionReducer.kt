@@ -99,6 +99,7 @@ fun SessionState.fold(event: BridgeEvent): SessionState = when (event) {
     is BridgeEvent.BlockedPeopleChanged,
     is BridgeEvent.ChatMessageReceived,
     is BridgeEvent.ChatMessageChanged,
+    is BridgeEvent.ChatReactionsChanged,
     is BridgeEvent.ChatNotification,
     is BridgeEvent.ChatUnreadChanged,
     is BridgeEvent.MessageRequestsChanged,

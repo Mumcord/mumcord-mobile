@@ -469,5 +469,11 @@
   "file_gone": "Die Datei ist nicht mehr auf diesem Telefon",
   "file_no_viewer": "Keine App auf diesem Telefon kann diese Datei öffnen",
   "file_saved": "Datei gespeichert",
-  "file_not_saved": "Die Datei konnte nicht gespeichert werden"
+  "file_not_saved": "Die Datei konnte nicht gespeichert werden",
+  "reactions_add_own": "Deine Reaktion hinzufügen",
+  "reactions_remove_own": "Deine Reaktion entfernen",
+  "reactions_chip_one": "{{arg1}}, {{arg2}} Reaktion",
+  "reactions_chip_other": "{{arg1}}, {{arg2}} Reaktionen",
+  "reactions_chip_own_one": "{{arg1}}, {{arg2}} Reaktion, auch von dir",
+  "reactions_chip_own_other": "{{arg1}}, {{arg2}} Reaktionen, auch von dir"
 }

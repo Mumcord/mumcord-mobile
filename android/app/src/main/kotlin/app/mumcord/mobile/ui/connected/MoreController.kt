@@ -7,6 +7,8 @@ import app.mumcord.mobile.bridge.DirectConnections
 import app.mumcord.mobile.bridge.MobileSettings
 import app.mumcord.mobile.bridge.TalkMode
 import app.mumcord.mobile.session.AppLanguages
+import app.mumcord.mobile.session.EmojiData
+import app.mumcord.mobile.session.currentEmojiLanguage
 import app.mumcord.mobile.session.MessageNotificationSettings
 import app.mumcord.mobile.session.Outcome
 import app.mumcord.mobile.session.SessionRepository
@@ -15,7 +17,9 @@ import app.mumcord.mobile.ui.about.AboutController
 import app.mumcord.mobile.ui.crash.CrashController
 import app.mumcord.mobile.ui.profile.ProfileController
 import app.mumcord.mobile.ui.themes.ThemesController
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -27,6 +31,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * What the user does on the More tab: the activity log and the settings. Every setting is
@@ -42,6 +47,9 @@ class MoreController(
     /** The saved crash reports under About (FR-5.103); the app shares them with the server list's notice. */
     val crashes: CrashController = CrashController(CrashSource.None, scope),
     private val languages: AppLanguages = AppLanguages.PhoneOnly,
+    /** The names of the skin tones, read off the main thread on [emojiDispatcher]. */
+    private val emojiData: EmojiData = EmojiData.Bridge,
+    private val emojiDispatcher: CoroutineDispatcher = Dispatchers.Default,
 ) {
     /** Whether the settings offer a language; on Android 12 the app follows the phone's. */
     val languageChoice: Boolean = languages.available
@@ -120,7 +128,20 @@ class MoreController(
         }
     }
 
-    fun openSheet(sheet: SettingsSheet) = mutableLocal.update { it.copy(sheet = sheet) }
+    fun openSheet(sheet: SettingsSheet) {
+        mutableLocal.update { it.copy(sheet = sheet) }
+        if (sheet != SettingsSheet.SkinTone) return
+        scope.launch {
+            val names = withContext(emojiDispatcher) { emojiData.toneNames(currentEmojiLanguage()) }
+            mutableLocal.update { it.copy(toneNames = names) }
+        }
+    }
+
+    /** The skin tone of emoji in reactions and the picker, 0 (none) to 5 (FR-5.123). */
+    fun selectSkinTone(tone: Int) {
+        closeSheet()
+        changeApp { it.copy(emojiSkinTone = tone.toUByte()) }
+    }
 
     fun closeSheet() = mutableLocal.update { it.copy(sheet = null) }
 

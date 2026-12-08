@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- Written by scripts/translations.py from Mumcord 1420572d0528 (ui/src/locales/hi) and i18n/mobile/hi.json. Do not edit by hand. -->
+<resources>
+    <string name="reactions_react">रिएक्शन जोड़ें</string>
+    <string name="reactions_quick_row">झटपट रिएक्शन</string>
+    <string name="reactions_more">और रिएक्शन</string>
+    <string name="reactions_view">रिएक्शन देखें</string>
+    <string name="reactions_title">रिएक्शन</string>
+    <string name="reactions_you">आप</string>
+    <string name="reactions_from_history">कुछ रिएक्शन %1$s की हिस्ट्री से हैं।</string>
+    <string name="reactions_from_history_many">कुछ रिएक्शन %1$s और अन्य लोगों की हिस्ट्री से हैं।</string>
+    <string name="reactions_not_connected">आप कनेक्ट नहीं हैं।</string>
+    <string name="reactions_message_full">इस संदेश पर पहले से 20 अलग-अलग रिएक्शन हैं।</string>
+    <string name="reactions_person_full">आप एक संदेश पर ज़्यादा से ज़्यादा 10 अलग-अलग रिएक्शन दे सकते हैं।</string>
+    <string name="reactions_show_more">और रिएक्शन दिखाएँ (%1$d)</string>
+    <string name="reactions_show_fewer">कम दिखाएँ</string>
+    <string name="reactions_added">रिएक्शन जोड़ा गया</string>
+    <string name="reactions_removed">रिएक्शन हटाया गया</string>
+    <string name="reactions_failed">रिएक्शन सेव नहीं हो सका।</string>
+    <string name="reactions_add_own">Add your reaction</string>
+    <string name="reactions_remove_own">Remove your reaction</string>
+    <plurals name="reactions_chip">
+        <item quantity="one">%1$s, %2$d reaction</item>
+        <item quantity="other">%1$s, %2$d reactions</item>
+    </plurals>
+    <plurals name="reactions_chip_own">
+        <item quantity="one">%1$s, %2$d reaction, including you</item>
+        <item quantity="other">%1$s, %2$d reactions, including you</item>
+    </plurals>
+    <string name="emoji_search">इमोजी खोजें</string>
+    <string name="emoji_search_results">खोज परिणाम</string>
+    <string name="emoji_no_results">कोई इमोजी नहीं मिला</string>
+    <string name="emoji_skin_tone">त्वचा का रंग</string>
+    <string name="emoji_no_skin_tone">कोई त्वचा रंग नहीं</string>
+    <string name="emoji_category_recent">हाल ही में उपयोग किए गए</string>
+    <string name="emoji_category_smileys">स्माइली और भावनाएँ</string>
+    <string name="emoji_category_people">लोग और शरीर</string>
+    <string name="emoji_category_animals">जानवर और प्रकृति</string>
+    <string name="emoji_category_food">खाना-पीना</string>
+    <string name="emoji_category_activities">गतिविधियाँ</string>
+    <string name="emoji_category_travel">यात्रा और स्थान</string>
+    <string name="emoji_category_objects">वस्तुएँ</string>
+    <string name="emoji_category_symbols">प्रतीक</string>
+    <string name="emoji_category_flags">झंडे</string>
+</resources>

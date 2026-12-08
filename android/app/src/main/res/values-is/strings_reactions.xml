@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- Written by scripts/translations.py from Mumcord 1420572d0528 (ui/src/locales/is) and i18n/mobile/is.json. Do not edit by hand. -->
+<resources>
+    <string name="reactions_react">Bæta við viðbragði</string>
+    <string name="reactions_quick_row">Flýtiviðbrögð</string>
+    <string name="reactions_more">Fleiri viðbrögð</string>
+    <string name="reactions_view">Skoða viðbrögð</string>
+    <string name="reactions_title">Viðbrögð</string>
+    <string name="reactions_you">Þú</string>
+    <string name="reactions_from_history">Sum viðbrögð koma úr ferli %1$s.</string>
+    <string name="reactions_from_history_many">Sum viðbrögð koma úr ferli %1$s og annarra.</string>
+    <string name="reactions_not_connected">Þú ert ekki tengd/ur.</string>
+    <string name="reactions_message_full">Þessi skilaboð eru þegar með 20 mismunandi viðbrögð.</string>
+    <string name="reactions_person_full">Þú getur notað allt að 10 mismunandi viðbrögð á ein skilaboð.</string>
+    <string name="reactions_show_more">Sýna fleiri viðbrögð (%1$d)</string>
+    <string name="reactions_show_fewer">Sýna færri</string>
+    <string name="reactions_added">Viðbragði bætt við</string>
+    <string name="reactions_removed">Viðbragð fjarlægt</string>
+    <string name="reactions_failed">Ekki tókst að vista viðbragðið.</string>
+    <string name="reactions_add_own">Add your reaction</string>
+    <string name="reactions_remove_own">Remove your reaction</string>
+    <plurals name="reactions_chip">
+        <item quantity="one">%1$s, %2$d reaction</item>
+        <item quantity="other">%1$s, %2$d reactions</item>
+    </plurals>
+    <plurals name="reactions_chip_own">
+        <item quantity="one">%1$s, %2$d reaction, including you</item>
+        <item quantity="other">%1$s, %2$d reactions, including you</item>
+    </plurals>
+    <string name="emoji_search">Leita að tjákni</string>
+    <string name="emoji_search_results">Leitarniðurstöður</string>
+    <string name="emoji_no_results">Ekkert tjákn fannst</string>
+    <string name="emoji_skin_tone">Húðlitur</string>
+    <string name="emoji_no_skin_tone">Enginn húðlitur</string>
+    <string name="emoji_category_recent">Nýlega notað</string>
+    <string name="emoji_category_smileys">Broskallar og tilfinningar</string>
+    <string name="emoji_category_people">Fólk og líkami</string>
+    <string name="emoji_category_animals">Dýr og náttúra</string>
+    <string name="emoji_category_food">Matur og drykkur</string>
+    <string name="emoji_category_activities">Afþreying</string>
+    <string name="emoji_category_travel">Ferðalög og staðir</string>
+    <string name="emoji_category_objects">Hlutir</string>
+    <string name="emoji_category_symbols">Tákn</string>
+    <string name="emoji_category_flags">Fánar</string>
+</resources>

@@ -27,7 +27,7 @@ import app.mumcord.mobile.ui.themes.themesUiState
 enum class MorePage { Main, Activity, Settings, EditProfile, Themes, About, Licences, CrashReports }
 
 /** The choices of the settings that open a sheet. */
-enum class SettingsSheet { TalkMode, DefaultOutput, HistoryAge, PreviewCache, Language }
+enum class SettingsSheet { TalkMode, DefaultOutput, HistoryAge, PreviewCache, Language, SkinTone }
 
 /** The days after which chat history is deleted, as the desktop app offers them; null keeps it. */
 val HISTORY_AGE_DAYS: List<UInt?> = listOf(null, 7u, 30u, 90u, 365u)
@@ -45,6 +45,8 @@ data class MoreLocal(
     val noiseSuppression: Boolean? = null,
     /** The bytes "Clear now" freed, said under it until the settings close. */
     val previewCacheCleared: ULong? = null,
+    /** The names of skin tone 1 … 5, read when their choice first opens. */
+    val toneNames: List<String> = emptyList(),
 )
 
 /** The settings screen (mockup `16-settings`). */
@@ -66,6 +68,8 @@ data class SettingsUiState(
     val previewCacheCleared: ULong? = null,
     /** Whether the language row is shown; on Android 12 the app follows the phone's language. */
     val languageChoice: Boolean = false,
+    /** The names of skin tone 1 … 5 for their choice; empty until read. */
+    val toneNames: List<String> = emptyList(),
 ) {
     /**
      * The switch is on only after the user said yes, as on the desktop: while undecided it is off
@@ -149,6 +153,7 @@ fun moreUiState(
             sheet = local.sheet,
             previewCacheCleared = local.previewCacheCleared,
             languageChoice = languageChoice,
+            toneNames = local.toneNames,
         )
     } else {
         null

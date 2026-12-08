@@ -85,6 +85,10 @@ import app.mumcord.mobile.bridge.PublicServer
 import app.mumcord.mobile.bridge.PublicServerPage
 import app.mumcord.mobile.bridge.PublicServerQuery
 import app.mumcord.mobile.bridge.TransferScan
+import app.mumcord.mobile.bridge.EmojiInfo
+import app.mumcord.mobile.bridge.EmojiPicks
+import app.mumcord.mobile.bridge.Reaction
+import app.mumcord.mobile.bridge.Reactor
 import app.mumcord.mobile.bridge.ServerState
 import app.mumcord.mobile.bridge.TalkMode
 import kotlinx.coroutines.CompletableDeferred
@@ -845,6 +849,47 @@ class FakeEngine(
         emit(BridgeEvent.ChatMessageChanged(message))
         return message
     }
+
+    // ----- reactions -----
+
+    /** The user's name in reactions. */
+    var reactorName = "Lea"
+
+    /** Set to make reacting fail. */
+    @Volatile
+    var reactFailure: BridgeException? = null
+
+    /** Every reaction command, as (message id, emoji, add). */
+    val reactCalls = CopyOnWriteArrayList<Triple<String, String, Boolean>>()
+
+    /** The quick row and "Recently used" the picker gets; the desktop's defaults to begin with. */
+    var emojiPicks = EmojiPicks(quick = FAKE_EMOJI.take(6), recent = emptyList())
+
+    override suspend fun reactToMessage(messageId: String, emoji: String, add: Boolean): List<Reaction> {
+        reactFailure?.let { throw it }
+        reactCalls += Triple(messageId, emoji, add)
+        val (chat, message) = messages.entries.firstNotNullOfOrNull { (chat, list) ->
+            list.firstOrNull { it.id == messageId }?.let { chat to it }
+        } ?: throw BridgeException.NotFound("unknown message")
+        val others = message.reactions.map { chip ->
+            if (chip.emoji != emoji || !chip.own) chip else chip.copy(count = chip.count - 1u, own = false, reactors = chip.reactors.filterNot { it.own })
+        }.filter { it.count > 0u }
+        val reactions = if (!add) {
+            others
+        } else if (others.any { it.emoji == emoji }) {
+            others.map { if (it.emoji == emoji) it.copy(count = it.count + 1u, own = true, reactors = listOf(Reactor(reactorName, true)) + it.reactors) else it }
+        } else {
+            others + Reaction(emoji, 1u, true, listOf(Reactor(reactorName, true)), emptyList())
+        }
+        messages[chat]?.replaceAll { if (it.id == messageId) it.copy(reactions = reactions) else it }
+        emit(BridgeEvent.ChatReactionsChanged(messageId, reactions))
+        return reactions
+    }
+
+    override suspend fun emojiPicks(language: String): EmojiPicks = emojiPicks
+
+    override suspend fun searchEmoji(query: String, language: String, limit: UInt): List<EmojiInfo> =
+        FAKE_EMOJI.filter { it.name.contains(query, ignoreCase = true) || it.shortcode.startsWith(query.lowercase()) }
 
     override suspend fun sendImage(chat: ChatId, bytes: ByteArray, mime: String): ChatMessage {
         sendFailure?.let { throw it }

@@ -26,6 +26,7 @@ import app.mumcord.mobile.session.InMemoryMessageNotificationSettings
 import app.mumcord.mobile.session.MessageNotificationSettings
 import app.mumcord.mobile.session.Outcome
 import app.mumcord.mobile.session.OutputAccess
+import app.mumcord.mobile.session.EmojiData
 import app.mumcord.mobile.session.SessionRepository
 import app.mumcord.mobile.session.SessionState
 import app.mumcord.mobile.session.setServerTheme
@@ -137,6 +138,8 @@ class AppViewModel(
     fileCopier: FileCopier = FileCopier { _, _ -> false },
     /** Whether the phone is on mobile data; file downloads and shares say so. */
     onMobileData: Flow<Boolean> = flowOf(false),
+    /** The emoji of reactions and the picker; read on [io]. */
+    emojiData: EmojiData = EmojiData.Bridge,
 ) : ViewModel() {
     private val local = MutableStateFlow(
         AppUiState(
@@ -260,6 +263,8 @@ class AppViewModel(
         editWindowMs = { TestSettings.editWindowMs },
         copier = fileCopier,
         mobileData = onMobileData,
+        emojiData = emojiData,
+        emojiDispatcher = io,
     )
 
     /** Its own flow: a busy chat does not rebuild the channel list, and the other way round. */
@@ -312,6 +317,8 @@ class AppViewModel(
         AboutController(appInfo, updates, repository, notices, viewModelScope, io = io),
         crashes,
         languages,
+        emojiData,
+        io,
     )
 
     /** "Version X is available" on the server list (FR-5.101); null when there is nothing to offer. */
@@ -374,6 +381,8 @@ class AppViewModel(
         scope = viewModelScope,
         editWindowMs = { TestSettings.editWindowMs },
         keepDraft = false,
+        emojiData = emojiData,
+        emojiDispatcher = io,
     )
 
     val conversationState: StateFlow<ChatUiState?> =

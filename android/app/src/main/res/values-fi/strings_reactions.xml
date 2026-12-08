@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- Written by scripts/translations.py from Mumcord 1420572d0528 (ui/src/locales/fi) and i18n/mobile/fi.json. Do not edit by hand. -->
+<resources>
+    <string name="reactions_react">Lisää reaktio</string>
+    <string name="reactions_quick_row">Pikareaktiot</string>
+    <string name="reactions_more">Lisää reaktioita</string>
+    <string name="reactions_view">Näytä reaktiot</string>
+    <string name="reactions_title">Reaktiot</string>
+    <string name="reactions_you">Sinä</string>
+    <string name="reactions_from_history">Osa reaktioista on käyttäjän %1$s historiasta.</string>
+    <string name="reactions_from_history_many">Osa reaktioista on käyttäjän %1$s ja muiden historiasta.</string>
+    <string name="reactions_not_connected">Et ole yhteydessä.</string>
+    <string name="reactions_message_full">Tällä viestillä on jo 20 eri reaktiota.</string>
+    <string name="reactions_person_full">Voit käyttää enintään 10 eri reaktiota yhdessä viestissä.</string>
+    <string name="reactions_show_more">Näytä lisää reaktioita (%1$d)</string>
+    <string name="reactions_show_fewer">Näytä vähemmän</string>
+    <string name="reactions_added">Reaktio lisätty</string>
+    <string name="reactions_removed">Reaktio poistettu</string>
+    <string name="reactions_failed">Reaktiota ei voitu tallentaa.</string>
+    <string name="reactions_add_own">Add your reaction</string>
+    <string name="reactions_remove_own">Remove your reaction</string>
+    <plurals name="reactions_chip">
+        <item quantity="one">%1$s, %2$d reaction</item>
+        <item quantity="other">%1$s, %2$d reactions</item>
+    </plurals>
+    <plurals name="reactions_chip_own">
+        <item quantity="one">%1$s, %2$d reaction, including you</item>
+        <item quantity="other">%1$s, %2$d reactions, including you</item>
+    </plurals>
+    <string name="emoji_search">Hae emojia</string>
+    <string name="emoji_search_results">Hakutulokset</string>
+    <string name="emoji_no_results">Emojeja ei löytynyt</string>
+    <string name="emoji_skin_tone">Ihonväri</string>
+    <string name="emoji_no_skin_tone">Ei ihonväriä</string>
+    <string name="emoji_category_recent">Viimeksi käytetyt</string>
+    <string name="emoji_category_smileys">Hymiöt ja tunteet</string>
+    <string name="emoji_category_people">Ihmiset ja keho</string>
+    <string name="emoji_category_animals">Eläimet ja luonto</string>
+    <string name="emoji_category_food">Ruoka ja juoma</string>
+    <string name="emoji_category_activities">Toiminta</string>
+    <string name="emoji_category_travel">Matkailu ja paikat</string>
+    <string name="emoji_category_objects">Esineet</string>
+    <string name="emoji_category_symbols">Symbolit</string>
+    <string name="emoji_category_flags">Liput</string>
+</resources>

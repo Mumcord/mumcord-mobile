@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- Written by scripts/translations.py from Mumcord 1420572d0528 (ui/src/locales/pl) and i18n/mobile/pl.json. Do not edit by hand. -->
+<resources>
+    <string name="reactions_react">Dodaj reakcję</string>
+    <string name="reactions_quick_row">Szybkie reakcje</string>
+    <string name="reactions_more">Więcej reakcji</string>
+    <string name="reactions_view">Pokaż reakcje</string>
+    <string name="reactions_title">Reakcje</string>
+    <string name="reactions_you">Ty</string>
+    <string name="reactions_from_history">Niektóre reakcje pochodzą z historii użytkownika %1$s.</string>
+    <string name="reactions_from_history_many">Niektóre reakcje pochodzą z historii użytkownika %1$s i innych.</string>
+    <string name="reactions_not_connected">Nie masz połączenia.</string>
+    <string name="reactions_message_full">Ta wiadomość ma już 20 różnych reakcji.</string>
+    <string name="reactions_person_full">Możesz użyć do 10 różnych reakcji na jednej wiadomości.</string>
+    <string name="reactions_show_more">Pokaż więcej reakcji (%1$d)</string>
+    <string name="reactions_show_fewer">Pokaż mniej</string>
+    <string name="reactions_added">Dodano reakcję</string>
+    <string name="reactions_removed">Usunięto reakcję</string>
+    <string name="reactions_failed">Nie udało się zapisać reakcji.</string>
+    <string name="reactions_add_own">Add your reaction</string>
+    <string name="reactions_remove_own">Remove your reaction</string>
+    <plurals name="reactions_chip">
+        <item quantity="one">%1$s, %2$d reaction</item>
+        <item quantity="few">%1$s, %2$d reactions</item>
+        <item quantity="many">%1$s, %2$d reactions</item>
+        <item quantity="other">%1$s, %2$d reactions</item>
+    </plurals>
+    <plurals name="reactions_chip_own">
+        <item quantity="one">%1$s, %2$d reaction, including you</item>
+        <item quantity="few">%1$s, %2$d reactions, including you</item>
+        <item quantity="many">%1$s, %2$d reactions, including you</item>
+        <item quantity="other">%1$s, %2$d reactions, including you</item>
+    </plurals>
+    <string name="emoji_search">Szukaj emoji</string>
+    <string name="emoji_search_results">Wyniki wyszukiwania</string>
+    <string name="emoji_no_results">Nie znaleziono emoji</string>
+    <string name="emoji_skin_tone">Odcień skóry</string>
+    <string name="emoji_no_skin_tone">Bez odcienia skóry</string>
+    <string name="emoji_category_recent">Ostatnio używane</string>
+    <string name="emoji_category_smileys">Buźki i emocje</string>
+    <string name="emoji_category_people">Ludzie i ciało</string>
+    <string name="emoji_category_animals">Zwierzęta i natura</string>
+    <string name="emoji_category_food">Jedzenie i picie</string>
+    <string name="emoji_category_activities">Aktywności</string>
+    <string name="emoji_category_travel">Podróże i miejsca</string>
+    <string name="emoji_category_objects">Przedmioty</string>
+    <string name="emoji_category_symbols">Symbole</string>
+    <string name="emoji_category_flags">Flagi</string>
+</resources>

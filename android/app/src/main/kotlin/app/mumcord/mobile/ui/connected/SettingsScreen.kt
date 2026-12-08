@@ -22,6 +22,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.mumcord.mobile.R
+import app.mumcord.mobile.ui.chat.SKIN_TONE_SWATCHES
 import app.mumcord.mobile.bridge.DefaultOutput
 import app.mumcord.mobile.design.components.MumcordAppBar
 import app.mumcord.mobile.design.components.MumcordIcon
@@ -43,6 +44,7 @@ import kotlinx.coroutines.flow.StateFlow
 
 const val SETTINGS_SCREEN_TEST_TAG = "settings"
 const val SETTINGS_TALK_MODE_TEST_TAG = "settings-talk-mode"
+const val SETTINGS_SKIN_TONE_TEST_TAG = "settings-skin-tone"
 const val SETTINGS_NOISE_TEST_TAG = "settings-noise-suppression"
 const val SETTINGS_LEVEL_TEST_TAG = "settings-input-level"
 const val SETTINGS_OUTPUT_TEST_TAG = "settings-default-output"
@@ -112,6 +114,14 @@ fun SettingsScreen(
                     icon = MumcordIcons.Trash,
                     onClick = { actions.openSheet(SettingsSheet.HistoryAge) },
                     testTag = SETTINGS_HISTORY_TEST_TAG,
+                )
+                ValueRow(
+                    title = stringResource(R.string.emoji_skin_tone),
+                    value = SKIN_TONE_SWATCHES[state.app.emojiSkinTone.toInt().coerceIn(SKIN_TONE_SWATCHES.indices)],
+                    icon = MumcordIcons.Smile,
+                    onClick = { actions.openSheet(SettingsSheet.SkinTone) },
+                    testTag = SETTINGS_SKIN_TONE_TEST_TAG,
+                    divider = true,
                 )
                 LinkPreviewRows(state, actions)
             }
@@ -424,6 +434,20 @@ fun SettingsSheetHost(
             topInsets = topInsets,
             bottomInsets = bottomInsets,
         )
+        SettingsSheet.SkinTone -> {
+            val none = stringResource(R.string.emoji_no_skin_tone)
+            ChoiceSheet(
+                title = stringResource(R.string.emoji_skin_tone),
+                options = SKIN_TONE_SWATCHES.mapIndexed { tone, swatch ->
+                    val name = if (tone == 0) none else state.toneNames.getOrNull(tone - 1).orEmpty()
+                    Choice("$swatch  $name", MumcordIcons.Smile, tone == state.app.emojiSkinTone.toInt())
+                },
+                onSelect = { actions.selectSkinTone(it) },
+                onDismiss = actions::closeSheet,
+                topInsets = topInsets,
+                bottomInsets = bottomInsets,
+            )
+        }
         SettingsSheet.Language -> {
             val languages = remember { listOf(null) + languagesByEndonym() }
             ChoiceSheet(

@@ -44,6 +44,7 @@ import app.mumcord.mobile.ui.connected.ConnectedTab
 import app.mumcord.mobile.ui.connected.MoreExtras
 import app.mumcord.mobile.ui.connected.MoreLocal
 import app.mumcord.mobile.ui.connected.MorePage
+import app.mumcord.mobile.session.FakeEmojiData
 import app.mumcord.mobile.ui.connected.SettingsSheet
 import app.mumcord.mobile.ui.connected.ServerListMoreScreen
 import app.mumcord.mobile.ui.connected.SettingsSheetHost
@@ -322,6 +323,18 @@ class MoreScreenshotTest {
     @Config(qualifiers = "de-w390dp-h1850dp-xhdpi")
     @Test
     fun settingsGermanLight() = settingsGerman(dark = false)
+
+    // The skin tone of emoji (FR-5.123): one choice for the whole app. No mockup.
+    private fun skinToneSheet(dark: Boolean) = capture(
+        "android-settings-skin-tone-sheet",
+        dark,
+        settings.copy(sheet = SettingsSheet.SkinTone, toneNames = FakeEmojiData.toneNames("en")),
+        session().let { it.copy(appSettings = it.appSettings?.copy(emojiSkinTone = 3u)) },
+    )
+
+    @Test fun skinToneSheetDark() = skinToneSheet(dark = true)
+
+    @Test fun skinToneSheetLight() = skinToneSheet(dark = false)
 
     // The three talk modes of the settings (FR-5.20), "Always on" chosen (FR-5.120). No mockup.
     private fun talkModeSheet(dark: Boolean) = capture(

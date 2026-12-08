@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- Reactions and the emoji picker (FR-5.122, FR-5.123). Texts that equal the desktop's take its translations. -->
+<resources>
+    <string name="reactions_react">Add reaction</string>
+    <string name="reactions_quick_row">Quick reactions</string>
+    <string name="reactions_more">More reactions</string>
+    <string name="reactions_view">View reactions</string>
+    <string name="reactions_title">Reactions</string>
+    <string name="reactions_you">You</string>
+    <string name="reactions_from_history">Some reactions are from %1$s\'s history.</string>
+    <string name="reactions_from_history_many">Some reactions are from %1$s\'s history and others.</string>
+    <string name="reactions_not_connected">You are not connected.</string>
+    <string name="reactions_message_full">This message already has 20 different reactions.</string>
+    <string name="reactions_person_full">You can use up to 10 different reactions on one message.</string>
+    <string name="reactions_show_more">Show more reactions (%1$d)</string>
+    <string name="reactions_show_fewer">Show fewer</string>
+    <string name="reactions_added">Reaction added</string>
+    <string name="reactions_removed">Reaction removed</string>
+    <string name="reactions_failed">The reaction could not be saved.</string>
+    <string name="reactions_add_own">Add your reaction</string>
+    <string name="reactions_remove_own">Remove your reaction</string>
+    <!-- A reaction chip for screen readers: the emoji's name and how many reacted with it. -->
+    <plurals name="reactions_chip">
+        <item quantity="one">%1$s, %2$d reaction</item>
+        <item quantity="other">%1$s, %2$d reactions</item>
+    </plurals>
+    <plurals name="reactions_chip_own">
+        <item quantity="one">%1$s, %2$d reaction, including you</item>
+        <item quantity="other">%1$s, %2$d reactions, including you</item>
+    </plurals>
+    <string name="emoji_search">Search emoji</string>
+    <string name="emoji_search_results">Search results</string>
+    <string name="emoji_no_results">No emoji found</string>
+    <string name="emoji_skin_tone">Skin tone</string>
+    <string name="emoji_no_skin_tone">No skin tone</string>
+    <string name="emoji_category_recent">Recently used</string>
+    <string name="emoji_category_smileys">Smileys &amp; emotion</string>
+    <string name="emoji_category_people">People &amp; body</string>
+    <string name="emoji_category_animals">Animals &amp; nature</string>
+    <string name="emoji_category_food">Food &amp; drink</string>
+    <string name="emoji_category_activities">Activities</string>
+    <string name="emoji_category_travel">Travel &amp; places</string>
+    <string name="emoji_category_objects">Objects</string>
+    <string name="emoji_category_symbols">Symbols</string>
+    <string name="emoji_category_flags">Flags</string>
+</resources>

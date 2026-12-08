@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- Written by scripts/translations.py from Mumcord 1420572d0528 (ui/src/locales/zh) and i18n/mobile/zh.json. Do not edit by hand. -->
+<resources>
+    <string name="reactions_react">添加回应</string>
+    <string name="reactions_quick_row">快速回应</string>
+    <string name="reactions_more">更多回应</string>
+    <string name="reactions_view">查看回应</string>
+    <string name="reactions_title">回应</string>
+    <string name="reactions_you">你</string>
+    <string name="reactions_from_history">部分回应来自 %1$s 的历史记录。</string>
+    <string name="reactions_from_history_many">部分回应来自 %1$s 和其他人的历史记录。</string>
+    <string name="reactions_not_connected">你未连接。</string>
+    <string name="reactions_message_full">此消息已有 20 种不同的回应。</string>
+    <string name="reactions_person_full">每条消息最多可以使用 10 种不同的回应。</string>
+    <string name="reactions_show_more">显示更多回应（%1$d）</string>
+    <string name="reactions_show_fewer">收起</string>
+    <string name="reactions_added">已添加回应</string>
+    <string name="reactions_removed">已移除回应</string>
+    <string name="reactions_failed">无法保存回应。</string>
+    <string name="reactions_add_own">Add your reaction</string>
+    <string name="reactions_remove_own">Remove your reaction</string>
+    <plurals name="reactions_chip">
+        <item quantity="other">%1$s, %2$d reactions</item>
+    </plurals>
+    <plurals name="reactions_chip_own">
+        <item quantity="other">%1$s, %2$d reactions, including you</item>
+    </plurals>
+    <string name="emoji_search">搜索表情符号</string>
+    <string name="emoji_search_results">搜索结果</string>
+    <string name="emoji_no_results">未找到表情符号</string>
+    <string name="emoji_skin_tone">肤色</string>
+    <string name="emoji_no_skin_tone">无肤色</string>
+    <string name="emoji_category_recent">最近使用</string>
+    <string name="emoji_category_smileys">笑脸和情感</string>
+    <string name="emoji_category_people">人物和身体</string>
+    <string name="emoji_category_animals">动物和自然</string>
+    <string name="emoji_category_food">食物和饮料</string>
+    <string name="emoji_category_activities">活动</string>
+    <string name="emoji_category_travel">旅行和地点</string>
+    <string name="emoji_category_objects">物品</string>
+    <string name="emoji_category_symbols">符号</string>
+    <string name="emoji_category_flags">旗帜</string>
+</resources>

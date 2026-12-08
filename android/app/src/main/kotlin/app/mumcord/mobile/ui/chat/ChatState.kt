@@ -8,12 +8,15 @@ import app.mumcord.mobile.bridge.ChatLimits
 import app.mumcord.mobile.bridge.ChatMessage
 import app.mumcord.mobile.bridge.ChatPage
 import app.mumcord.mobile.bridge.EditOffer
+import app.mumcord.mobile.bridge.EmojiCatalog
+import app.mumcord.mobile.bridge.EmojiInfo
 import app.mumcord.mobile.bridge.FileCard
 import app.mumcord.mobile.bridge.FileSharingUnavailable
 import app.mumcord.mobile.bridge.GifFavourite
 import app.mumcord.mobile.bridge.MentionCandidate
 import app.mumcord.mobile.bridge.ReplyQuote
 import app.mumcord.mobile.bridge.SafeLink
+import app.mumcord.mobile.session.ConnectionPhase
 import app.mumcord.mobile.session.ServerModel
 import app.mumcord.mobile.session.SessionState
 import app.mumcord.mobile.session.UnsupportedHint
@@ -81,6 +84,9 @@ enum class ChatNotice {
     NoFileViewer,
     FileSaved,
     FileNotSaved,
+    ReactionFailed,
+    ReactionMessageFull,
+    ReactionPersonFull,
 }
 
 /** The own message whose text is in the message field for editing. */
@@ -109,7 +115,7 @@ enum class EditAction {
 data class MessageActions(val messageId: String, val edit: EditAction)
 
 /** What the user just did to an own message, said to a screen reader. */
-enum class ChatAnnouncement { Edited, Deleted, EditNotSent, NotDeletedYet }
+enum class ChatAnnouncement { Edited, Deleted, EditNotSent, NotDeletedYet, ReactionAdded, ReactionRemoved }
 
 /**
  * Everything the chat screen remembers about the chat that is open. It is replaced when
@@ -171,6 +177,14 @@ data class ChatLocal(
     val fileRequest: FileRequest? = null,
     /** The phone is on mobile data: sizes come with a note. */
     val onMobileData: Boolean = false,
+    /** The emoji of the quick row and the picker, read when they first open. */
+    val emoji: EmojiLocal = EmojiLocal(),
+    /** The emoji picker, open for a reaction. */
+    val picker: EmojiPickerLocal? = null,
+    /** The id of the message whose "View reactions" sheet is open. */
+    val reactionsOf: String? = null,
+    /** The messages whose chips beyond the first ten are shown. */
+    val expandedChips: Set<String> = emptySet(),
 )
 
 /** The first page of a chat arrived. */
@@ -250,6 +264,8 @@ fun ChatLocal.changed(message: ChatMessage): ChatLocal {
     if (!message.deleted) return replaced
     val closed = replaced.copy(
         actions = actions?.takeUnless { it.messageId == message.id },
+        picker = picker?.takeUnless { it.messageId == message.id },
+        reactionsOf = reactionsOf.takeUnless { it == message.id },
         deleteAsk = deleteAsk.takeUnless { it == message.id },
         reply = reply?.takeUnless { it.messageId == message.id },
     )
@@ -314,6 +330,8 @@ sealed interface ChatRow {
         val showHeader: Boolean,
         val editing: Boolean = false,
         val original: ReplyOriginal? = null,
+        /** The reaction chips under the message; null when it has none. */
+        val reactions: ReactionRow? = null,
     ) : ChatRow {
         override val key = "message-${message.id}"
     }
@@ -349,6 +367,9 @@ fun chatRows(
     hints: List<UnsupportedHint>,
     zone: ZoneId,
     editingId: String? = null,
+    emojiNames: Map<String, String> = emptyMap(),
+    expandedChips: Set<String> = emptySet(),
+    connected: Boolean = true,
 ): List<ChatRow> = buildList {
     // An edited or deleted message keeps the keys of what replies quoted from it before.
     val changed = buildMap { for (message in messages) message.quoteKeys.forEach { put(it, message) } }
@@ -364,7 +385,15 @@ fun chatRows(
         val original = message.replyKey?.let(changed::get)?.let {
             if (it.deleted) ReplyOriginal.Deleted else ReplyOriginal.Edited(it.quote.snippet)
         }
-        add(ChatRow.Message(message, showHeader = !grouped, editing = message.id == editingId, original = original))
+        add(
+            ChatRow.Message(
+                message,
+                showHeader = !grouped,
+                editing = message.id == editingId,
+                original = original,
+                reactions = reactionRow(message, emojiNames, message.id in expandedChips, connected),
+            ),
+        )
         previous = message
     }
     pending.forEachIndexed { index, send ->
@@ -465,12 +494,39 @@ sealed interface ChatSheet {
 
     data class LinkWarning(val link: SafeLink) : ChatSheet
 
-    /** What can be done with [message]: reply, and for an own one edit and delete. */
-    data class MessageActions(val message: ChatMessage, val edit: EditAction) : ChatSheet
+    /**
+     * What can be done with [message]: the quick row of reactions ([quick], empty when the
+     * message cannot get one now), "View reactions", reply, and for an own one edit and delete.
+     */
+    data class MessageActions(
+        val message: ChatMessage,
+        val edit: EditAction,
+        val quick: List<QuickEmoji> = emptyList(),
+    ) : ChatSheet
+
+    /**
+     * The emoji picker for a reaction to [message] (FR-5.123): "Recently used" and the
+     * categories, or the [results] of a search for [query]; every emoji with skin tone [tone].
+     */
+    data class EmojiPicker(
+        val message: ChatMessage,
+        val query: String,
+        val results: List<EmojiInfo>?,
+        val recent: List<EmojiInfo>,
+        val catalog: EmojiCatalog?,
+        val tone: Int,
+        val toneNames: List<String>,
+    ) : ChatSheet
+
+    /** Who reacted to [message] with which emoji ("View reactions"). */
+    data class Reactions(val message: ChatMessage, val names: Map<String, String>) : ChatSheet
 
     /** The question before [message] is deleted; [busy] while the deletion is on its way. */
     data class DeleteMessage(val message: ChatMessage, val busy: Boolean) : ChatSheet
 }
+
+/** An emoji of the quick row: with the skin tone, its name, and whether the user reacted with it. */
+data class QuickEmoji(val emoji: String, val name: String, val own: Boolean, val blocked: ReactionBlock?)
 
 /** The other person of a private conversation; [online] while they are on the server. */
 data class ChatPeer(val online: Boolean)
@@ -514,6 +570,8 @@ data class ChatUiState(
     val attached: List<AttachedFile> = emptyList(),
     val fileRequest: FileRequest? = null,
     val onMobileData: Boolean = false,
+    /** The server is connected: reactions can be added and taken back. */
+    val connected: Boolean = true,
 ) {
     /** Nothing was ever written here, and nothing is on its way. */
     val empty: Boolean
@@ -584,6 +642,10 @@ private fun chatUiState(
     val edit = local.edit
     val deleteAsk = local.deleteAsk?.let { id -> local.messages.firstOrNull { it.id == id } }
     val actionsOf = local.actions?.let { open -> local.messages.firstOrNull { it.id == open.messageId }?.to(open.edit) }
+    val connected = session.phase == ConnectionPhase.Connected
+    val tone = session.appSettings?.emojiSkinTone?.toInt() ?: 0
+    val pickerOf = local.picker?.let { open -> local.messages.firstOrNull { it.id == open.messageId }?.to(open) }
+    val reactionsOf = local.reactionsOf?.let { id -> local.messages.firstOrNull { it.id == id } }
     val downloadAsk = local.downloadAsk?.let { local.messages.cardOf(it) }
     val openAsk = local.openAsk?.let { local.messages.cardOf(it) }
     val filesReady = edit == null && local.attached.any { it.ready } && local.attached.none { it.phase == AttachPhase.Copying }
@@ -593,7 +655,16 @@ private fun chatUiState(
         people = people,
         serverName = serverName,
         selfName = server.people[server.selfSession]?.name.orEmpty(),
-        rows = chatRows(local.messages, local.pending, session.hints, zone, edit?.messageId),
+        rows = chatRows(
+            local.messages,
+            local.pending,
+            session.hints,
+            zone,
+            edit?.messageId,
+            local.emoji.names,
+            local.expandedChips,
+            connected,
+        ),
         loading = local.loading,
         loadingOlder = local.loadingOlder,
         loadFailed = local.loadFailed,
@@ -618,7 +689,21 @@ private fun chatUiState(
         sheet = when {
             linkWarning != null -> ChatSheet.LinkWarning(linkWarning)
             deleteAsk != null -> ChatSheet.DeleteMessage(deleteAsk, local.deleting)
-            actionsOf != null -> ChatSheet.MessageActions(actionsOf.first, actionsOf.second)
+            pickerOf != null -> ChatSheet.EmojiPicker(
+                message = pickerOf.first,
+                query = pickerOf.second.query,
+                results = pickerOf.second.results,
+                recent = local.emoji.recent,
+                catalog = local.emoji.catalog,
+                tone = tone,
+                toneNames = local.emoji.toneNames,
+            )
+            reactionsOf != null -> ChatSheet.Reactions(reactionsOf, local.emoji.names)
+            actionsOf != null -> ChatSheet.MessageActions(
+                actionsOf.first,
+                actionsOf.second,
+                quick = if (connected && actionsOf.first.canReact) quickRow(actionsOf.first, local.emoji, tone) else emptyList(),
+            )
             local.sheet == ChatSheetKind.Gifs -> ChatSheet.Gifs(local.gifs)
             downloadAsk != null -> ChatSheet.DownloadFile(downloadAsk, local.onMobileData)
             openAsk != null -> ChatSheet.OpenRiskyFile(openAsk)
@@ -636,7 +721,20 @@ private fun chatUiState(
         attached = local.attached,
         fileRequest = local.fileRequest,
         onMobileData = local.onMobileData,
+        connected = connected,
     )
+}
+
+private fun quickRow(message: ChatMessage, emoji: EmojiLocal, tone: Int): List<QuickEmoji> =
+    emoji.quick.map { info ->
+        val toned = info.toned(tone)
+        QuickEmoji(toned, emojiLabel(info, tone, emoji.toneNames), message.reactedWith(toned), reactionBlock(message.reactions, toned))
+    }
+
+/** The name of [info] with skin tone [tone], as the screen reader says it ("thumbs up: medium skin tone"). */
+fun emojiLabel(info: EmojiInfo, tone: Int, toneNames: List<String>): String {
+    val toneName = toneNames.getOrNull(tone - 1)
+    return if (toneName != null && info.tones.isNotEmpty()) "${info.name}: $toneName" else info.name
 }
 
 /**

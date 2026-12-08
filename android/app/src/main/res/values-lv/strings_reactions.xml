@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- Written by scripts/translations.py from Mumcord 1420572d0528 (ui/src/locales/lv) and i18n/mobile/lv.json. Do not edit by hand. -->
+<resources>
+    <string name="reactions_react">Pievienot reakciju</string>
+    <string name="reactions_quick_row">Ātrās reakcijas</string>
+    <string name="reactions_more">Vairāk reakciju</string>
+    <string name="reactions_view">Skatīt reakcijas</string>
+    <string name="reactions_title">Reakcijas</string>
+    <string name="reactions_you">Tu</string>
+    <string name="reactions_from_history">Dažas reakcijas ir no %1$s vēstures.</string>
+    <string name="reactions_from_history_many">Dažas reakcijas ir no %1$s un citu vēstures.</string>
+    <string name="reactions_not_connected">Tu neesi savienots.</string>
+    <string name="reactions_message_full">Šim ziņojumam jau ir 20 dažādas reakcijas.</string>
+    <string name="reactions_person_full">Vienam ziņojumam vari izmantot līdz 10 dažādām reakcijām.</string>
+    <string name="reactions_show_more">Rādīt vairāk reakciju (%1$d)</string>
+    <string name="reactions_show_fewer">Rādīt mazāk</string>
+    <string name="reactions_added">Reakcija pievienota</string>
+    <string name="reactions_removed">Reakcija noņemta</string>
+    <string name="reactions_failed">Reakciju neizdevās saglabāt.</string>
+    <string name="reactions_add_own">Add your reaction</string>
+    <string name="reactions_remove_own">Remove your reaction</string>
+    <plurals name="reactions_chip">
+        <item quantity="zero">%1$s, %2$d reactions</item>
+        <item quantity="one">%1$s, %2$d reaction</item>
+        <item quantity="other">%1$s, %2$d reactions</item>
+    </plurals>
+    <plurals name="reactions_chip_own">
+        <item quantity="zero">%1$s, %2$d reactions, including you</item>
+        <item quantity="one">%1$s, %2$d reaction, including you</item>
+        <item quantity="other">%1$s, %2$d reactions, including you</item>
+    </plurals>
+    <string name="emoji_search">Meklēt emocijzīmes</string>
+    <string name="emoji_search_results">Meklēšanas rezultāti</string>
+    <string name="emoji_no_results">Nav atrasta neviena emocijzīme</string>
+    <string name="emoji_skin_tone">Ādas tonis</string>
+    <string name="emoji_no_skin_tone">Bez ādas toņa</string>
+    <string name="emoji_category_recent">Nesen izmantotās</string>
+    <string name="emoji_category_smileys">Smaidiņi un emocijas</string>
+    <string name="emoji_category_people">Cilvēki un ķermenis</string>
+    <string name="emoji_category_animals">Dzīvnieki un daba</string>
+    <string name="emoji_category_food">Ēdieni un dzērieni</string>
+    <string name="emoji_category_activities">Aktivitātes</string>
+    <string name="emoji_category_travel">Ceļojumi un vietas</string>
+    <string name="emoji_category_objects">Objekti</string>
+    <string name="emoji_category_symbols">Simboli</string>
+    <string name="emoji_category_flags">Karogi</string>
+</resources>

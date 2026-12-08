@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- Written by scripts/translations.py from Mumcord 1420572d0528 (ui/src/locales/cs) and i18n/mobile/cs.json. Do not edit by hand. -->
+<resources>
+    <string name="reactions_react">Přidat reakci</string>
+    <string name="reactions_quick_row">Rychlé reakce</string>
+    <string name="reactions_more">Další reakce</string>
+    <string name="reactions_view">Zobrazit reakce</string>
+    <string name="reactions_title">Reakce</string>
+    <string name="reactions_you">Ty</string>
+    <string name="reactions_from_history">Některé reakce pocházejí z historie uživatele %1$s.</string>
+    <string name="reactions_from_history_many">Některé reakce pocházejí z historie uživatele %1$s a dalších.</string>
+    <string name="reactions_not_connected">Nejsi připojen.</string>
+    <string name="reactions_message_full">Tato zpráva už má 20 různých reakcí.</string>
+    <string name="reactions_person_full">Na jednu zprávu můžeš použít až 10 různých reakcí.</string>
+    <string name="reactions_show_more">Zobrazit další reakce (%1$d)</string>
+    <string name="reactions_show_fewer">Zobrazit méně</string>
+    <string name="reactions_added">Reakce přidána</string>
+    <string name="reactions_removed">Reakce odebrána</string>
+    <string name="reactions_failed">Reakci se nepodařilo uložit.</string>
+    <string name="reactions_add_own">Add your reaction</string>
+    <string name="reactions_remove_own">Remove your reaction</string>
+    <plurals name="reactions_chip">
+        <item quantity="one">%1$s, %2$d reaction</item>
+        <item quantity="few">%1$s, %2$d reactions</item>
+        <item quantity="many">%1$s, %2$d reactions</item>
+        <item quantity="other">%1$s, %2$d reactions</item>
+    </plurals>
+    <plurals name="reactions_chip_own">
+        <item quantity="one">%1$s, %2$d reaction, including you</item>
+        <item quantity="few">%1$s, %2$d reactions, including you</item>
+        <item quantity="many">%1$s, %2$d reactions, including you</item>
+        <item quantity="other">%1$s, %2$d reactions, including you</item>
+    </plurals>
+    <string name="emoji_search">Hledat emoji</string>
+    <string name="emoji_search_results">Výsledky hledání</string>
+    <string name="emoji_no_results">Žádné emoji nenalezeno</string>
+    <string name="emoji_skin_tone">Barva pleti</string>
+    <string name="emoji_no_skin_tone">Bez barvy pleti</string>
+    <string name="emoji_category_recent">Naposledy použité</string>
+    <string name="emoji_category_smileys">Smajlíci a emoce</string>
+    <string name="emoji_category_people">Lidé a tělo</string>
+    <string name="emoji_category_animals">Zvířata a příroda</string>
+    <string name="emoji_category_food">Jídlo a pití</string>
+    <string name="emoji_category_activities">Aktivity</string>
+    <string name="emoji_category_travel">Cestování a místa</string>
+    <string name="emoji_category_objects">Předměty</string>
+    <string name="emoji_category_symbols">Symboly</string>
+    <string name="emoji_category_flags">Vlajky</string>
+</resources>

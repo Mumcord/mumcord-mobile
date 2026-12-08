@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- Written by scripts/translations.py from Mumcord 1420572d0528 (ui/src/locales/lt) and i18n/mobile/lt.json. Do not edit by hand. -->
+<resources>
+    <string name="reactions_react">Pridėti reakciją</string>
+    <string name="reactions_quick_row">Greitosios reakcijos</string>
+    <string name="reactions_more">Daugiau reakcijų</string>
+    <string name="reactions_view">Žiūrėti reakcijas</string>
+    <string name="reactions_title">Reakcijos</string>
+    <string name="reactions_you">Tu</string>
+    <string name="reactions_from_history">Kai kurios reakcijos yra iš %1$s istorijos.</string>
+    <string name="reactions_from_history_many">Kai kurios reakcijos yra iš %1$s ir kitų istorijos.</string>
+    <string name="reactions_not_connected">Tu neprisijungęs.</string>
+    <string name="reactions_message_full">Ši žinutė jau turi 20 skirtingų reakcijų.</string>
+    <string name="reactions_person_full">Vienai žinutei gali naudoti iki 10 skirtingų reakcijų.</string>
+    <string name="reactions_show_more">Rodyti daugiau reakcijų (%1$d)</string>
+    <string name="reactions_show_fewer">Rodyti mažiau</string>
+    <string name="reactions_added">Reakcija pridėta</string>
+    <string name="reactions_removed">Reakcija pašalinta</string>
+    <string name="reactions_failed">Reakcijos išsaugoti nepavyko.</string>
+    <string name="reactions_add_own">Add your reaction</string>
+    <string name="reactions_remove_own">Remove your reaction</string>
+    <plurals name="reactions_chip">
+        <item quantity="one">%1$s, %2$d reaction</item>
+        <item quantity="few">%1$s, %2$d reactions</item>
+        <item quantity="many">%1$s, %2$d reactions</item>
+        <item quantity="other">%1$s, %2$d reactions</item>
+    </plurals>
+    <plurals name="reactions_chip_own">
+        <item quantity="one">%1$s, %2$d reaction, including you</item>
+        <item quantity="few">%1$s, %2$d reactions, including you</item>
+        <item quantity="many">%1$s, %2$d reactions, including you</item>
+        <item quantity="other">%1$s, %2$d reactions, including you</item>
+    </plurals>
+    <string name="emoji_search">Ieškoti jaustukų</string>
+    <string name="emoji_search_results">Paieškos rezultatai</string>
+    <string name="emoji_no_results">Jaustukų nerasta</string>
+    <string name="emoji_skin_tone">Odos spalva</string>
+    <string name="emoji_no_skin_tone">Be odos spalvos</string>
+    <string name="emoji_category_recent">Neseniai naudoti</string>
+    <string name="emoji_category_smileys">Šypsenėlės ir emocijos</string>
+    <string name="emoji_category_people">Žmonės ir kūnas</string>
+    <string name="emoji_category_animals">Gyvūnai ir gamta</string>
+    <string name="emoji_category_food">Maistas ir gėrimai</string>
+    <string name="emoji_category_activities">Veikla</string>
+    <string name="emoji_category_travel">Kelionės ir vietos</string>
+    <string name="emoji_category_objects">Daiktai</string>
+    <string name="emoji_category_symbols">Simboliai</string>
+    <string name="emoji_category_flags">Vėliavos</string>
+</resources>

@@ -10,6 +10,8 @@ import app.mumcord.mobile.bridge.ChatMessage
 import app.mumcord.mobile.bridge.ChatNotification
 import app.mumcord.mobile.bridge.ChatPage
 import app.mumcord.mobile.bridge.Conversation
+import app.mumcord.mobile.bridge.EmojiInfo
+import app.mumcord.mobile.bridge.EmojiPicks
 import app.mumcord.mobile.bridge.FileCard
 import app.mumcord.mobile.bridge.FileChip
 import app.mumcord.mobile.bridge.FileSharingUnavailable
@@ -19,6 +21,7 @@ import app.mumcord.mobile.bridge.LinkPreview
 import app.mumcord.mobile.bridge.MentionCandidate
 import app.mumcord.mobile.bridge.MessageRequests
 import app.mumcord.mobile.bridge.PrivateMessageSettings
+import app.mumcord.mobile.bridge.Reaction
 import app.mumcord.mobile.bridge.ReplyQuote
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.BufferOverflow
@@ -76,6 +79,14 @@ class ChatRepository internal constructor(
      * replaces the message with the same id wherever it is shown. Never a new message.
      */
     val changed: SharedFlow<ChatMessage> = mutableChanged.asSharedFlow()
+
+    private val mutableReactions = MutableSharedFlow<ReactionsChange>(
+        extraBufferCapacity = INCOMING_BUFFER,
+        onBufferOverflow = BufferOverflow.DROP_OLDEST,
+    )
+
+    /** New reaction chips of a message, whoever reacted; never a new message and never unread. */
+    val reactions: SharedFlow<ReactionsChange> = mutableReactions.asSharedFlow()
 
     private val mutableFileCards = MutableSharedFlow<FileCard>(
         extraBufferCapacity = INCOMING_BUFFER,
@@ -143,6 +154,7 @@ class ChatRepository internal constructor(
                         // It may be the last message of a conversation in the list.
                         if (event.message.chat !is ChatId.Channel) refreshConversations()
                     }
+                    is BridgeEvent.ChatReactionsChanged -> mutableReactions.emit(ReactionsChange(event.messageId, event.reactions))
                     is BridgeEvent.ChatUnreadChanged -> mutableUnread.update { it.withUnread(event.chat, event.count.toInt()) }
                     is BridgeEvent.ChatNotification -> mutableNotifications.emit(event.notification)
                     is BridgeEvent.MessageRequestsChanged -> {
@@ -225,6 +237,23 @@ class ChatRepository internal constructor(
     /** Drops an edit that was not sent; the message shows what other people still see. */
     suspend fun discardChange(chat: ChatId, messageId: String): Outcome<ChatMessage> =
         session.call("discard message change") { it.discardMessageChange(chat, messageId) }
+
+    // ----- reactions -----
+
+    /** Adds or removes the user's reaction [emoji]; the result is the message's chips as they are now. */
+    suspend fun react(messageId: String, emoji: String, add: Boolean): Outcome<List<Reaction>> =
+        session.call("react") { it.reactToMessage(messageId, emoji, add) }
+
+    /** The quick row and "Recently used", named in [language]. */
+    suspend fun emojiPicks(language: String): EmojiPicks? =
+        session.call("emoji picks") { it.emojiPicks(language) }.valueOrNull()
+
+    suspend fun searchEmoji(query: String, language: String): List<EmojiInfo> =
+        session.call("search emoji") { it.searchEmoji(query, language, EMOJI_SEARCH_LIMIT.toUInt()) }.valueOrNull().orEmpty()
+
+    /** The skin tone of emoji, 0 (none) to 5: one choice for the whole app. */
+    suspend fun setSkinTone(tone: Int): Outcome<Unit> =
+        session.updateAppSettings { it.copy(emojiSkinTone = tone.toUByte()) }
 
     /** The bytes of an image that was sent inside a message. */
     suspend fun image(chat: ChatId, messageId: String, imageId: String): ImageData? =
@@ -363,10 +392,14 @@ class ChatRepository internal constructor(
     companion object {
         const val PAGE_SIZE = 50
         const val MENTION_LIMIT = 8
+        const val EMOJI_SEARCH_LIMIT = 90
         private const val INCOMING_BUFFER = 256
         private val NO_REQUESTS = MessageRequests(incoming = emptyList(), sent = emptyList())
     }
 }
+
+/** The reaction chips of the message [messageId] changed to [reactions]. */
+data class ReactionsChange(val messageId: String, val reactions: List<Reaction>)
 
 /** The unread counts with [chat] set to [count]; a chat without unread messages is left out. */
 fun Map<ChatId, Int>.withUnread(chat: ChatId, count: Int): Map<ChatId, Int> =

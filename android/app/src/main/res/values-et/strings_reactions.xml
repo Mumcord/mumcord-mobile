@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- Written by scripts/translations.py from Mumcord 1420572d0528 (ui/src/locales/et) and i18n/mobile/et.json. Do not edit by hand. -->
+<resources>
+    <string name="reactions_react">Lisa reaktsioon</string>
+    <string name="reactions_quick_row">Kiirreaktsioonid</string>
+    <string name="reactions_more">Rohkem reaktsioone</string>
+    <string name="reactions_view">Vaata reaktsioone</string>
+    <string name="reactions_title">Reaktsioonid</string>
+    <string name="reactions_you">Sina</string>
+    <string name="reactions_from_history">Mõned reaktsioonid on pärit kasutaja %1$s ajaloost.</string>
+    <string name="reactions_from_history_many">Mõned reaktsioonid on pärit kasutaja %1$s ja teiste ajaloost.</string>
+    <string name="reactions_not_connected">Sa ei ole ühendatud.</string>
+    <string name="reactions_message_full">Sellel sõnumil on juba 20 erinevat reaktsiooni.</string>
+    <string name="reactions_person_full">Ühele sõnumile saad lisada kuni 10 erinevat reaktsiooni.</string>
+    <string name="reactions_show_more">Näita rohkem reaktsioone (%1$d)</string>
+    <string name="reactions_show_fewer">Näita vähem</string>
+    <string name="reactions_added">Reaktsioon lisatud</string>
+    <string name="reactions_removed">Reaktsioon eemaldatud</string>
+    <string name="reactions_failed">Reaktsiooni ei saanud salvestada.</string>
+    <string name="reactions_add_own">Add your reaction</string>
+    <string name="reactions_remove_own">Remove your reaction</string>
+    <plurals name="reactions_chip">
+        <item quantity="one">%1$s, %2$d reaction</item>
+        <item quantity="other">%1$s, %2$d reactions</item>
+    </plurals>
+    <plurals name="reactions_chip_own">
+        <item quantity="one">%1$s, %2$d reaction, including you</item>
+        <item quantity="other">%1$s, %2$d reactions, including you</item>
+    </plurals>
+    <string name="emoji_search">Otsi emojit</string>
+    <string name="emoji_search_results">Otsingutulemused</string>
+    <string name="emoji_no_results">Emojisid ei leitud</string>
+    <string name="emoji_skin_tone">Nahatoon</string>
+    <string name="emoji_no_skin_tone">Nahatoonita</string>
+    <string name="emoji_category_recent">Viimati kasutatud</string>
+    <string name="emoji_category_smileys">Näod ja emotsioonid</string>
+    <string name="emoji_category_people">Inimesed ja keha</string>
+    <string name="emoji_category_animals">Loomad ja loodus</string>
+    <string name="emoji_category_food">Toit ja jook</string>
+    <string name="emoji_category_activities">Tegevused</string>
+    <string name="emoji_category_travel">Reisid ja kohad</string>
+    <string name="emoji_category_objects">Objektid</string>
+    <string name="emoji_category_symbols">Sümbolid</string>
+    <string name="emoji_category_flags">Lipud</string>
+</resources>

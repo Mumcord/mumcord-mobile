@@ -2,7 +2,9 @@
 package app.mumcord.mobile.ui.chat
 
 import app.mumcord.mobile.bridge.BridgeException
+import app.mumcord.mobile.bridge.BridgeEvent
 import app.mumcord.mobile.bridge.ChatId
+import app.mumcord.mobile.bridge.ConnectionState
 import app.mumcord.mobile.bridge.ChatLimits
 import app.mumcord.mobile.bridge.ChatMessage
 import app.mumcord.mobile.bridge.GifFavourite
@@ -11,7 +13,10 @@ import app.mumcord.mobile.bridge.MentionCandidate
 import app.mumcord.mobile.bridge.PendingChangeKind
 import app.mumcord.mobile.bridge.ReplyQuote
 import app.mumcord.mobile.bridge.SafeLink
+import app.mumcord.mobile.session.FAKE_EMOJI
+import app.mumcord.mobile.session.FakeEmojiData
 import app.mumcord.mobile.session.FakeEngine
+import app.mumcord.mobile.session.reaction
 import app.mumcord.mobile.session.MOCKUP_ANNA
 import app.mumcord.mobile.session.MOCKUP_GAMING
 import app.mumcord.mobile.session.MOCKUP_LOBBY
@@ -76,7 +81,14 @@ class ChatControllerTest {
             engineDispatcher = dispatcher,
             log = {},
         )
-        return AppViewModel(repository, DoneSetup, FakeLocalNetworkGateway(), FakeMicrophoneAccess()).also { viewModel ->
+        return AppViewModel(
+            repository,
+            DoneSetup,
+            FakeLocalNetworkGateway(),
+            FakeMicrophoneAccess(),
+            io = dispatcher,
+            emojiData = FakeEmojiData,
+        ).also { viewModel ->
             backgroundScope.launch { viewModel.uiState.collect() }
             backgroundScope.launch { viewModel.chatState.collect() }
             backgroundScope.launch { viewModel.chatBadge.collect() }
@@ -758,5 +770,125 @@ class ChatControllerTest {
         assertEquals(listOf("https://example.org/"), viewModel.shown("p1").dismissedPreviews)
         runCurrent()
         assertEquals(listOf("p1" to "https://example.org/"), engine.dismissedPreviews.toList())
+    }
+
+    // ----- reactions -----
+
+    private fun TestScope.withIncoming(reactions: List<app.mumcord.mobile.bridge.Reaction> = emptyList()): AppViewModel {
+        val viewModel = connected {
+            it.messages[lobby] = mutableListOf(
+                chatMessage("r1", lobby, "Anna", MOCKUP_ANNA, sentAtMs = 1_000, reactions = reactions),
+            )
+        }
+        openChatTab(viewModel)
+        return viewModel
+    }
+
+    @Test
+    fun theQuickRowReactsAndATapOnTheChipTakesItBack() = runTest(dispatcher) {
+        val viewModel = withIncoming()
+        viewModel.chat.openActions(viewModel.shown("r1"))
+        runCurrent()
+        val sheet = viewModel.chatUi.sheet as ChatSheet.MessageActions
+        assertEquals(listOf("👍", "❤️", "😂", "😮", "😢", "🎉"), sheet.quick.map { it.emoji })
+        assertEquals("thumbs up", sheet.quick[0].name)
+
+        viewModel.chat.react("r1", "👍")
+        runCurrent()
+        assertNull("the sheet closes", viewModel.chatUi.sheet)
+        val row = (viewModel.chatUi.rows.last() as ChatRow.Message).reactions!!
+        assertEquals(listOf(ReactionChip("👍", 1, own = true, name = "thumbs up")), row.chips)
+        assertEquals(ChatAnnouncement.ReactionAdded, viewModel.chatUi.announcement)
+
+        viewModel.chat.react("r1", "👍")
+        runCurrent()
+        assertEquals(listOf(Triple("r1", "👍", true), Triple("r1", "👍", false)), engine.reactCalls.toList())
+        assertNull((viewModel.chatUi.rows.last() as ChatRow.Message).reactions)
+        assertEquals(ChatAnnouncement.ReactionRemoved, viewModel.chatUi.announcement)
+    }
+
+    @Test
+    fun reactionsOfOthersArriveAndAreNamedForScreenReaders() = runTest(dispatcher) {
+        val viewModel = withIncoming()
+        engine.emit(BridgeEvent.ChatReactionsChanged("r1", listOf(reaction("🎉", count = 3))))
+        runCurrent()
+        val chip = (viewModel.chatUi.rows.last() as ChatRow.Message).reactions!!.chips.single()
+        assertEquals(ReactionChip("🎉", 3, own = false, name = "party popper"), chip)
+
+        viewModel.chat.openReactions("r1")
+        runCurrent()
+        val sheet = viewModel.chatUi.sheet as ChatSheet.Reactions
+        assertEquals(listOf("Person 1", "Person 2", "Person 3"), sheet.message.reactions.single().reactors.map { it.name })
+    }
+
+    @Test
+    fun overTheLimitsTheAppSaysWhyInsteadOfReacting() = runTest(dispatcher) {
+        val twenty = FAKE_EMOJI.take(16).map { reaction(it.emoji) } + listOf("🔥", "⭐", "🌙", "🌈").map { reaction(it) }
+        val viewModel = withIncoming(twenty)
+        viewModel.chat.react("r1", "🦊")
+        runCurrent()
+        assertEquals(ChatNotice.ReactionMessageFull, viewModel.chatUi.notice)
+        assertTrue(engine.reactCalls.isEmpty())
+        // An existing chip can still be added to.
+        viewModel.chat.react("r1", "👍")
+        runCurrent()
+        assertEquals(1, engine.reactCalls.size)
+    }
+
+    @Test
+    fun tenOwnReactionsAreTheMostOnOneMessage() {
+        val own = FAKE_EMOJI.take(10).map { reaction(it.emoji, own = true) }
+        assertEquals(ReactionBlock.PersonFull, reactionBlock(own, "🐶"))
+        assertNull("taking one back is always possible", reactionBlock(own, "👍"))
+        assertNull(reactionBlock(own.take(9), "🐶"))
+    }
+
+    @Test
+    fun thePickerSearchesAndReactsWithTheSkinTone() = runTest(dispatcher) {
+        val viewModel = withIncoming()
+        engine.appSettings = engine.appSettings.copy(emojiSkinTone = 3u)
+        viewModel.chat.setSkinTone(3)
+        runCurrent()
+        viewModel.chat.openPicker("r1")
+        runCurrent()
+        val picker = viewModel.chatUi.sheet as ChatSheet.EmojiPicker
+        assertEquals(3, picker.tone)
+        assertTrue(picker.catalog!!.sections.isNotEmpty())
+        assertEquals("👍🏽", picker.catalog!!.sections.flatMap { it.emoji }.first { it.emoji == "👍" }.toned(picker.tone))
+
+        viewModel.chat.searchEmoji("pizza")
+        runCurrent()
+        assertEquals(listOf("🍕"), (viewModel.chatUi.sheet as ChatSheet.EmojiPicker).results!!.map { it.emoji })
+        viewModel.chat.searchEmoji("")
+        runCurrent()
+        assertNull((viewModel.chatUi.sheet as ChatSheet.EmojiPicker).results)
+
+        viewModel.chat.react("r1", "👍🏽")
+        runCurrent()
+        assertNull(viewModel.chatUi.sheet)
+        assertEquals(Triple("r1", "👍🏽", true), engine.reactCalls.single())
+    }
+
+    @Test
+    fun moreThanTenChipsFoldBehindACount() = runTest(dispatcher) {
+        val viewModel = withIncoming(FAKE_EMOJI.take(13).map { reaction(it.emoji) })
+        val folded = (viewModel.chatUi.rows.last() as ChatRow.Message).reactions!!
+        assertEquals(10, folded.chips.size)
+        assertEquals(3, folded.hidden)
+        viewModel.chat.toggleChips("r1")
+        runCurrent()
+        assertEquals(13, (viewModel.chatUi.rows.last() as ChatRow.Message).reactions!!.chips.size)
+    }
+
+    @Test
+    fun withoutAConnectionTheChipsOnlyShow() = runTest(dispatcher) {
+        val viewModel = withIncoming(listOf(reaction("👍")))
+        engine.emit(BridgeEvent.ConnectionChanged(ConnectionState.Reconnecting(1u, 5u, 2u)))
+        runCurrent()
+        val row = viewModel.chatUi.rows.filterIsInstance<ChatRow.Message>().last().reactions!!
+        assertFalse(row.canChange)
+        viewModel.chat.openActions(viewModel.shown("r1"))
+        runCurrent()
+        assertTrue((viewModel.chatUi.sheet as ChatSheet.MessageActions).quick.isEmpty())
     }
 }

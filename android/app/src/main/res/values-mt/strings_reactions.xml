@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- Written by scripts/translations.py from Mumcord 1420572d0528 (ui/src/locales/mt) and i18n/mobile/mt.json. Do not edit by hand. -->
+<resources>
+    <string name="reactions_react">Żid reazzjoni</string>
+    <string name="reactions_quick_row">Reazzjonijiet malajr</string>
+    <string name="reactions_more">Aktar reazzjonijiet</string>
+    <string name="reactions_view">Ara r-reazzjonijiet</string>
+    <string name="reactions_title">Reazzjonijiet</string>
+    <string name="reactions_you">Int</string>
+    <string name="reactions_from_history">Xi reazzjonijiet ġejjin mill-istorja ta\' %1$s.</string>
+    <string name="reactions_from_history_many">Xi reazzjonijiet ġejjin mill-istorja ta\' %1$s u oħrajn.</string>
+    <string name="reactions_not_connected">M\'intix konness.</string>
+    <string name="reactions_message_full">Dan il-messaġġ diġà għandu 20 reazzjoni differenti.</string>
+    <string name="reactions_person_full">Tista\' tuża sa 10 reazzjonijiet differenti fuq messaġġ wieħed.</string>
+    <string name="reactions_show_more">Uri aktar reazzjonijiet (%1$d)</string>
+    <string name="reactions_show_fewer">Uri inqas</string>
+    <string name="reactions_added">Reazzjoni miżjuda</string>
+    <string name="reactions_removed">Reazzjoni mneħħija</string>
+    <string name="reactions_failed">Ir-reazzjoni ma setgħetx tiġi salvata.</string>
+    <string name="reactions_add_own">Add your reaction</string>
+    <string name="reactions_remove_own">Remove your reaction</string>
+    <plurals name="reactions_chip">
+        <item quantity="one">%1$s, %2$d reaction</item>
+        <item quantity="two">%1$s, %2$d reactions</item>
+        <item quantity="few">%1$s, %2$d reactions</item>
+        <item quantity="many">%1$s, %2$d reactions</item>
+        <item quantity="other">%1$s, %2$d reactions</item>
+    </plurals>
+    <plurals name="reactions_chip_own">
+        <item quantity="one">%1$s, %2$d reaction, including you</item>
+        <item quantity="two">%1$s, %2$d reactions, including you</item>
+        <item quantity="few">%1$s, %2$d reactions, including you</item>
+        <item quantity="many">%1$s, %2$d reactions, including you</item>
+        <item quantity="other">%1$s, %2$d reactions, including you</item>
+    </plurals>
+    <string name="emoji_search">Fittex emoji</string>
+    <string name="emoji_search_results">Riżultati tat-tfittxija</string>
+    <string name="emoji_no_results">Ma nstab l-ebda emoji</string>
+    <string name="emoji_skin_tone">Kulur tal-ġilda</string>
+    <string name="emoji_no_skin_tone">L-ebda kulur tal-ġilda</string>
+    <string name="emoji_category_recent">Użati riċentement</string>
+    <string name="emoji_category_smileys">Smileys u emozzjonijiet</string>
+    <string name="emoji_category_people">Nies u ġisem</string>
+    <string name="emoji_category_animals">Annimali u natura</string>
+    <string name="emoji_category_food">Ikel u xorb</string>
+    <string name="emoji_category_activities">Attivitajiet</string>
+    <string name="emoji_category_travel">Vjaġġar u postijiet</string>
+    <string name="emoji_category_objects">Oġġetti</string>
+    <string name="emoji_category_symbols">Simboli</string>
+    <string name="emoji_category_flags">Bnadar</string>
+</resources>

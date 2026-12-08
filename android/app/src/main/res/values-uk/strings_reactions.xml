@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- Written by scripts/translations.py from Mumcord 1420572d0528 (ui/src/locales/uk) and i18n/mobile/uk.json. Do not edit by hand. -->
+<resources>
+    <string name="reactions_react">Додати реакцію</string>
+    <string name="reactions_quick_row">Швидкі реакції</string>
+    <string name="reactions_more">Більше реакцій</string>
+    <string name="reactions_view">Переглянути реакції</string>
+    <string name="reactions_title">Реакції</string>
+    <string name="reactions_you">Ти</string>
+    <string name="reactions_from_history">Деякі реакції з історії %1$s.</string>
+    <string name="reactions_from_history_many">Деякі реакції з історії %1$s та інших.</string>
+    <string name="reactions_not_connected">Ти не підключений.</string>
+    <string name="reactions_message_full">Це повідомлення вже має 20 різних реакцій.</string>
+    <string name="reactions_person_full">На одне повідомлення можна поставити до 10 різних реакцій.</string>
+    <string name="reactions_show_more">Показати більше реакцій (%1$d)</string>
+    <string name="reactions_show_fewer">Показати менше</string>
+    <string name="reactions_added">Реакцію додано</string>
+    <string name="reactions_removed">Реакцію прибрано</string>
+    <string name="reactions_failed">Не вдалося зберегти реакцію.</string>
+    <string name="reactions_add_own">Add your reaction</string>
+    <string name="reactions_remove_own">Remove your reaction</string>
+    <plurals name="reactions_chip">
+        <item quantity="one">%1$s, %2$d reaction</item>
+        <item quantity="few">%1$s, %2$d reactions</item>
+        <item quantity="many">%1$s, %2$d reactions</item>
+        <item quantity="other">%1$s, %2$d reactions</item>
+    </plurals>
+    <plurals name="reactions_chip_own">
+        <item quantity="one">%1$s, %2$d reaction, including you</item>
+        <item quantity="few">%1$s, %2$d reactions, including you</item>
+        <item quantity="many">%1$s, %2$d reactions, including you</item>
+        <item quantity="other">%1$s, %2$d reactions, including you</item>
+    </plurals>
+    <string name="emoji_search">Пошук емодзі</string>
+    <string name="emoji_search_results">Результати пошуку</string>
+    <string name="emoji_no_results">Емодзі не знайдено</string>
+    <string name="emoji_skin_tone">Колір шкіри</string>
+    <string name="emoji_no_skin_tone">Без кольору шкіри</string>
+    <string name="emoji_category_recent">Нещодавно використані</string>
+    <string name="emoji_category_smileys">Смайлики та емоції</string>
+    <string name="emoji_category_people">Люди та тіло</string>
+    <string name="emoji_category_animals">Тварини та природа</string>
+    <string name="emoji_category_food">Їжа та напої</string>
+    <string name="emoji_category_activities">Активності</string>
+    <string name="emoji_category_travel">Подорожі та місця</string>
+    <string name="emoji_category_objects">Предмети</string>
+    <string name="emoji_category_symbols">Символи</string>
+    <string name="emoji_category_flags">Прапори</string>
+</resources>

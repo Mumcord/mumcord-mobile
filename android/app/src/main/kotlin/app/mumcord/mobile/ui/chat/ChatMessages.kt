@@ -102,13 +102,16 @@ private fun chatTextStyles(): ChatTextStyles {
  * time and offers nothing.
  */
 @Composable
-fun MessageItem(row: ChatRow.Message, actions: ChatController, loader: ChatImageLoader, clock: ChatClock) {
+fun MessageItem(row: ChatRow.Message, actions: ChatController, loader: ChatImageLoader, clock: ChatClock, connected: Boolean = true) {
     // The gesture below outlives a change of the message; it must always act on the current one.
     val message by rememberUpdatedState(row.message)
     val haptics = LocalHapticFeedback.current
     val replyLabel = stringResource(R.string.chat_reply_action)
     val editLabel = stringResource(R.string.chat_edit_action)
     val deleteLabel = stringResource(R.string.chat_delete_action)
+    val reactLabel = stringResource(R.string.reactions_react)
+    val viewReactionsLabel = stringResource(R.string.reactions_view)
+    val canChangeReactions = row.reactions?.canChange ?: (message.canReact && connected)
     val mentionWords = stringResource(R.string.chat_mentions_you)
     val mentioned = message.mentionsMe && !message.own
     val edited = stringResource(R.string.chat_edited).takeIf { message.editedAtMs != null && !message.deleted }
@@ -151,6 +154,14 @@ fun MessageItem(row: ChatRow.Message, actions: ChatController, loader: ChatImage
                         actions.askDelete(message.id)
                         true
                     }.takeIf { message.canDelete() },
+                    CustomAccessibilityAction(reactLabel) {
+                        actions.openPicker(message.id)
+                        true
+                    }.takeIf { canChangeReactions },
+                    CustomAccessibilityAction(viewReactionsLabel) {
+                        actions.openReactions(message.id)
+                        true
+                    }.takeIf { message.reactions.isNotEmpty() && !message.deleted },
                 )
             },
     ) {
@@ -159,6 +170,7 @@ fun MessageItem(row: ChatRow.Message, actions: ChatController, loader: ChatImage
         } else {
             // In a message without the line of name and time, the marker ends the text.
             MessageBody(row, edited.takeIf { !row.showHeader }, actions, loader)
+            row.reactions?.let { ReactionChips(message.id, it, actions) }
         }
         message.pendingChange?.let { PendingChangeLines(message.id, it, actions) }
     }

@@ -138,5 +138,9 @@
   "file_open": "files:card.open",
   "file_expired": null,
   "file_stop_sharing": "files:sender.stop",
-  "file_confirm_size": "files:dialog.confirmSize"
+  "file_confirm_size": "files:dialog.confirmSize",
+  "reactions_you": "chat:reactions.you",
+  "reactions_not_connected": "chat:reactions.notConnected",
+  "reactions_show_fewer": "chat:reactions.showFewer",
+  "emoji_search_results": "chat:emoji.searchResults"
 }

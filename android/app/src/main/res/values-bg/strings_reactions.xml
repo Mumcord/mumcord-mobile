@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- Written by scripts/translations.py from Mumcord 1420572d0528 (ui/src/locales/bg) and i18n/mobile/bg.json. Do not edit by hand. -->
+<resources>
+    <string name="reactions_react">Добави реакция</string>
+    <string name="reactions_quick_row">Бързи реакции</string>
+    <string name="reactions_more">Още реакции</string>
+    <string name="reactions_view">Виж реакциите</string>
+    <string name="reactions_title">Реакции</string>
+    <string name="reactions_you">Ти</string>
+    <string name="reactions_from_history">Някои реакции са от историята на %1$s.</string>
+    <string name="reactions_from_history_many">Някои реакции са от историята на %1$s и други.</string>
+    <string name="reactions_not_connected">Не си свързан.</string>
+    <string name="reactions_message_full">Това съобщение вече има 20 различни реакции.</string>
+    <string name="reactions_person_full">Можеш да използваш до 10 различни реакции на едно съобщение.</string>
+    <string name="reactions_show_more">Покажи още реакции (%1$d)</string>
+    <string name="reactions_show_fewer">Покажи по-малко</string>
+    <string name="reactions_added">Реакцията е добавена</string>
+    <string name="reactions_removed">Реакцията е премахната</string>
+    <string name="reactions_failed">Реакцията не можа да бъде запазена.</string>
+    <string name="reactions_add_own">Add your reaction</string>
+    <string name="reactions_remove_own">Remove your reaction</string>
+    <plurals name="reactions_chip">
+        <item quantity="one">%1$s, %2$d reaction</item>
+        <item quantity="other">%1$s, %2$d reactions</item>
+    </plurals>
+    <plurals name="reactions_chip_own">
+        <item quantity="one">%1$s, %2$d reaction, including you</item>
+        <item quantity="other">%1$s, %2$d reactions, including you</item>
+    </plurals>
+    <string name="emoji_search">Търсене на емоджи</string>
+    <string name="emoji_search_results">Резултати от търсенето</string>
+    <string name="emoji_no_results">Няма намерени емоджи</string>
+    <string name="emoji_skin_tone">Цвят на кожата</string>
+    <string name="emoji_no_skin_tone">Без цвят на кожата</string>
+    <string name="emoji_category_recent">Използвани наскоро</string>
+    <string name="emoji_category_smileys">Емотикони и емоции</string>
+    <string name="emoji_category_people">Хора и тяло</string>
+    <string name="emoji_category_animals">Животни и природа</string>
+    <string name="emoji_category_food">Храна и напитки</string>
+    <string name="emoji_category_activities">Дейности</string>
+    <string name="emoji_category_travel">Пътуване и места</string>
+    <string name="emoji_category_objects">Предмети</string>
+    <string name="emoji_category_symbols">Символи</string>
+    <string name="emoji_category_flags">Знамена</string>
+</resources>

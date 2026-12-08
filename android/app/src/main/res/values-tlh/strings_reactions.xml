@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- Written by scripts/translations.py from Mumcord 1420572d0528 (ui/src/locales/tlh) and i18n/mobile/tlh.json. Do not edit by hand. -->
+<resources>
+    <string name="reactions_react">jang yIchel</string>
+    <string name="reactions_quick_row">jang Do\'</string>
+    <string name="reactions_more">latlh jang</string>
+    <string name="reactions_view">jang tIlegh</string>
+    <string name="reactions_title">jang</string>
+    <string name="reactions_you">SoH</string>
+    <string name="reactions_from_history">%1$s qun vo\' jang \'op.</string>
+    <string name="reactions_from_history_many">%1$s latlhpu\' je qun vo\' jang \'op.</string>
+    <string name="reactions_not_connected">SoHvaD rarlu\'be\'.</string>
+    <string name="reactions_message_full">jang 20 Sar ghaj QInvam.</string>
+    <string name="reactions_person_full">QIn wa\'Daq jang 10 Sar DaghItlh \'e\' DalaH.</string>
+    <string name="reactions_show_more">latlh jang tIcha\' (%1$d)</string>
+    <string name="reactions_show_fewer">puS yIcha\'</string>
+    <string name="reactions_added">jang chellu\'ta\'</string>
+    <string name="reactions_removed">jang teqlu\'ta\'</string>
+    <string name="reactions_failed">jang choqlaHlu\'be\'.</string>
+    <string name="reactions_add_own">Add your reaction</string>
+    <string name="reactions_remove_own">Remove your reaction</string>
+    <plurals name="reactions_chip">
+        <item quantity="other">%1$s, %2$d reactions</item>
+    </plurals>
+    <plurals name="reactions_chip_own">
+        <item quantity="other">%1$s, %2$d reactions, including you</item>
+    </plurals>
+    <string name="emoji_search">mI\'Qum yInej</string>
+    <string name="emoji_search_results">nejmeH ghotvam</string>
+    <string name="emoji_no_results">mI\'Qum tu\'lu\'be\'</string>
+    <string name="emoji_skin_tone">DIr nguv</string>
+    <string name="emoji_no_skin_tone">DIr nguv tu\'lu\'be\'</string>
+    <string name="emoji_category_recent">qen lo\'lu\'pu\'bogh</string>
+    <string name="emoji_category_smileys">Hagh qab \'ej SeyHom</string>
+    <string name="emoji_category_people">ghot \'ej porgh</string>
+    <string name="emoji_category_animals">Ha\'DIbaH \'ej Qo\'noS Sep</string>
+    <string name="emoji_category_food">Soj \'ej HIq</string>
+    <string name="emoji_category_activities">QuQmey</string>
+    <string name="emoji_category_travel">leng \'ej Daqmey</string>
+    <string name="emoji_category_objects">Doch</string>
+    <string name="emoji_category_symbols">Degh</string>
+    <string name="emoji_category_flags">joqmey</string>
+</resources>

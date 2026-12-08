@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- Written by scripts/translations.py from Mumcord 1420572d0528 (ui/src/locales/hu) and i18n/mobile/hu.json. Do not edit by hand. -->
+<resources>
+    <string name="reactions_react">Reakció hozzáadása</string>
+    <string name="reactions_quick_row">Gyors reakciók</string>
+    <string name="reactions_more">További reakciók</string>
+    <string name="reactions_view">Reakciók megtekintése</string>
+    <string name="reactions_title">Reakciók</string>
+    <string name="reactions_you">Te</string>
+    <string name="reactions_from_history">Néhány reakció %1$s előzményeiből származik.</string>
+    <string name="reactions_from_history_many">Néhány reakció %1$s és mások előzményeiből származik.</string>
+    <string name="reactions_not_connected">Nem csatlakoztál.</string>
+    <string name="reactions_message_full">Ennek az üzenetnek már 20 különböző reakciója van.</string>
+    <string name="reactions_person_full">Egy üzenetre legfeljebb 10 különböző reakciót használhatsz.</string>
+    <string name="reactions_show_more">További reakciók megjelenítése (%1$d)</string>
+    <string name="reactions_show_fewer">Kevesebb megjelenítése</string>
+    <string name="reactions_added">Reakció hozzáadva</string>
+    <string name="reactions_removed">Reakció eltávolítva</string>
+    <string name="reactions_failed">Nem sikerült menteni a reakciót.</string>
+    <string name="reactions_add_own">Add your reaction</string>
+    <string name="reactions_remove_own">Remove your reaction</string>
+    <plurals name="reactions_chip">
+        <item quantity="one">%1$s, %2$d reaction</item>
+        <item quantity="other">%1$s, %2$d reactions</item>
+    </plurals>
+    <plurals name="reactions_chip_own">
+        <item quantity="one">%1$s, %2$d reaction, including you</item>
+        <item quantity="other">%1$s, %2$d reactions, including you</item>
+    </plurals>
+    <string name="emoji_search">Emodzsi keresése</string>
+    <string name="emoji_search_results">Keresési eredmények</string>
+    <string name="emoji_no_results">Nincs találat</string>
+    <string name="emoji_skin_tone">Bőrszín</string>
+    <string name="emoji_no_skin_tone">Nincs bőrszín</string>
+    <string name="emoji_category_recent">Legutóbb használt</string>
+    <string name="emoji_category_smileys">Hangulatjelek és érzelmek</string>
+    <string name="emoji_category_people">Emberek és test</string>
+    <string name="emoji_category_animals">Állatok és természet</string>
+    <string name="emoji_category_food">Étel és ital</string>
+    <string name="emoji_category_activities">Tevékenységek</string>
+    <string name="emoji_category_travel">Utazás és helyek</string>
+    <string name="emoji_category_objects">Tárgyak</string>
+    <string name="emoji_category_symbols">Szimbólumok</string>
+    <string name="emoji_category_flags">Zászlók</string>
+</resources>
