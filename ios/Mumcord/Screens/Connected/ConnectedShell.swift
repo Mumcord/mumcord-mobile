@@ -54,7 +54,14 @@ struct ConnectedShell<Chat: View>: View {
                 onLeave: twoColumns ? streamActions.expand : nil
             )
         } else if let voice = state.voice, voice.open {
-            VoiceScreen(voice: voice, state: state, actions: actions, onLeave: onDisconnect, camera: model.cameraShare)
+            VoiceScreen(
+                voice: voice,
+                state: state,
+                actions: actions,
+                onLeave: onDisconnect,
+                camera: model.cameraShare,
+                qualityChip: VoiceQualityChipHost(model: model)
+            )
         } else {
             tabs
         }

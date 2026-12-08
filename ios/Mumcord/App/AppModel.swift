@@ -69,6 +69,8 @@ final class AppModel {
     @ObservationIgnored let outputs: OutputAccess
     /// "Disconnect when alone": the notice after the app disconnected by itself.
     @ObservationIgnored let idle: IdleAccess?
+    /// Whether the phone is on mobile data, for the warning of low-latency mode.
+    @ObservationIgnored private let network: NetworkMonitor?
     /// The last connect, so "Try again" and the password retry keep a link's channel.
     @ObservationIgnored private var lastTarget: ConnectTarget?
     /// Whether "Bots on this server" is open, kept for the next connections.
@@ -125,6 +127,7 @@ final class AppModel {
         let outputs = outputs ?? NoOutputs()
         self.outputs = outputs
         self.idle = idle
+        self.network = network
         outputNotice = outputs.notice
         let chatStore = ChatStore(session: store, mediaPolicy: mediaPolicy)
         self.chatStore = chatStore
@@ -193,6 +196,10 @@ final class AppModel {
         messages.showMessagesTab = { [weak self] in self?.showTab(.messages) }
         messages.dismissConnectedSheet = { [weak self] in self?.dismissSheet() }
         more.switchTalkMode = { [weak self] in self?.switchTalkMode($0) }
+        more.voiceQuality.onOpenVoiceSettings = { [weak self] in
+            self?.showTab(.more)
+            self?.more.openSettings()
+        }
         let levels = store.inputLevels()
         Task { [inputLevel] in
             for await percent in levels {
@@ -299,7 +306,21 @@ final class AppModel {
             session: session,
             serverName: local.activeServerName(session) ?? "",
             output: outputNotice.state,
-            fromServerList: local.moreOpen
+            fromServerList: local.moreOpen,
+            voiceQuality: voiceQualityUiState.settings
+        )
+    }
+
+    /// Voice quality (mobile issues #48, #49): the settings rows, the voice view's ping chip, the
+    /// panel and "Audio for this channel". Only their own views read it.
+    var voiceQualityUiState: VoiceQualityUiState {
+        Mumcord.voiceQualityUiState(
+            local: more.voiceQuality.local,
+            sheet: more.voiceQuality.sheet,
+            session: session,
+            output: outputNotice.state,
+            onMobileData: network?.status.metered == true,
+            serverName: local.activeServerName(session) ?? ""
         )
     }
 

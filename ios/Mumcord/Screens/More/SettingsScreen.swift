@@ -9,7 +9,9 @@ private let settingsFigureSize: CGFloat = 30
 private let defaultOutputs: [DefaultOutput] = [.ask, .speaker, .earpiece]
 
 /// The settings (mockup `16-settings`, FR-5.100). Every switch is saved at once; the rows with a
-/// value open a sheet with the choices. Left out: echo cancellation (the phone's own voice
+/// value open a sheet with the choices. Noise suppression has levels and the voice section has
+/// the bitrate, Music quality and low-latency mode (mockups `21-voice-quality` and
+/// `22-noise-suppression`, mobile issues #48 and #49). Left out: echo cancellation (the phone's own voice
 /// processing does it, there is nothing to switch). The link preview rows of "Chat" are the
 /// desktop's (FR-5.141). About is in the More tab as in its mockup. Dark, light or system is
 /// chosen on the themes screen (mockup `19-themes`). The level meter, the "Chat", "Language" and
@@ -109,15 +111,14 @@ struct SettingsScreen: View {
                 icon: MumcordIcons.mic,
                 id: "settings-talk-mode"
             ) { actions.openSheet(.talkMode) }
-            if let noiseSuppression = state.noiseSuppression {
-                SettingsSwitchRow(
+            if let quality = state.voiceQuality {
+                SettingsValueRow(
                     title: Strings.settingsNoiseSuppression,
+                    value: noiseSuppressionText(quality.noiseSuppression),
                     icon: MumcordIcons.activity,
-                    checked: noiseSuppression,
                     id: "settings-noise-suppression",
-                    divider: true,
-                    onCheckedChange: actions.setNoiseSuppression
-                )
+                    divider: true
+                ) { actions.openSheet(.noiseSuppression) }
             }
             // The level only moves while the voice runs: not on the server list's More screen.
             if state.connected {
@@ -142,7 +143,12 @@ struct SettingsScreen: View {
                     divider: true
                 ) { actions.openSheet(.defaultOutput) }
             }
+            if let quality = state.voiceQuality {
+                VoiceQualitySettingsRows(ui: quality, actions: actions.voiceQuality)
+            }
         }
+        // The voice settings and the bitrate sent now are read while the settings show them.
+        .task { await actions.voiceQuality.watch() }
     }
 
     @ViewBuilder private var mobileData: some View {
@@ -307,6 +313,14 @@ struct SettingsSheetHost: View {
                 onSelect: { actions.selectSkinTone($0) },
                 onDismiss: actions.closeSheet
             )
+        case .noiseSuppression:
+            if let quality = state.voiceQuality {
+                NoiseSuppressionSheet(
+                    selected: quality.noiseSuppression,
+                    onSelect: actions.selectNoiseSuppression,
+                    onDismiss: actions.closeSheet
+                )
+            }
         case nil:
             EmptyView()
         }

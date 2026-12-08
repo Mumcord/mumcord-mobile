@@ -121,7 +121,16 @@ protocol EngineClient: AnyObject, Sendable {
 
     /// The voice settings as they apply now; they have no event of their own.
     func voiceSettings() async throws -> VoiceSettings
-    func setNoiseSuppression(on: Bool) async throws
+    func setNoiseSuppression(level: NoiseSuppression) async throws
+    /// Bitrate, Music quality or low-latency mode in the global settings.
+    func setVoiceQuality(change: VoiceQualityChange) async throws
+    /// The same, but into the channel profile in effect when it sets that value (the panel).
+    func adjustVoiceQuality(change: VoiceQualityChange) async throws
+    /// The audio profile saved for a channel of the server shown, nil when it has none.
+    func channelAudioProfile(channelId: UInt32) async throws -> ChannelAudioProfile?
+    func setChannelAudioProfile(channelId: UInt32, profile: ChannelAudioProfile?) async throws
+    /// Ping, loss, the bitrate sent now and the bandwidth; nil without voice on a server.
+    func voiceLink() async throws -> VoiceLink?
 
     /// Every identity, the default one first, as they are when asked; later changes arrive as
     /// events. Certificates and keys never leave the engine.

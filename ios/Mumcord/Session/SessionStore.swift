@@ -871,9 +871,32 @@ final class SessionStore: @unchecked Sendable {
         await call("voice settings") { try await $0.voiceSettings() }.value
     }
 
-    /// Saves whether noise suppression runs; the engine applies it at once.
-    func setNoiseSuppression(_ on: Bool) async -> Outcome<Void> {
-        await call("set noise suppression") { try await $0.setNoiseSuppression(on: on) }
+    /// Saves the noise suppression level; the engine applies it at once.
+    func setNoiseSuppression(_ level: NoiseSuppression) async -> Outcome<Void> {
+        await call("set noise suppression") { try await $0.setNoiseSuppression(level: level) }
+    }
+
+    func setVoiceQuality(_ change: VoiceQualityChange) async -> Outcome<Void> {
+        await call("set voice quality") { try await $0.setVoiceQuality(change: change) }
+    }
+
+    func adjustVoiceQuality(_ change: VoiceQualityChange) async -> Outcome<Void> {
+        await call("adjust voice quality") { try await $0.adjustVoiceQuality(change: change) }
+    }
+
+    func channelAudioProfile(_ channelId: UInt32) async -> Outcome<ChannelAudioProfile?> {
+        await call("channel audio profile") { try await $0.channelAudioProfile(channelId: channelId) }
+    }
+
+    func setChannelAudioProfile(_ channelId: UInt32, _ profile: ChannelAudioProfile?) async -> Outcome<Void> {
+        await call("set channel audio profile") {
+            try await $0.setChannelAudioProfile(channelId: channelId, profile: profile)
+        }
+    }
+
+    /// The live figures of the voice; nil without voice on a server or when they cannot be read.
+    func voiceLink() async -> VoiceLink? {
+        await call("voice link") { try await $0.voiceLink() }.value ?? nil
     }
 
     /// Runs a command on the engine, creating it on first use. `name` is what the log calls it.

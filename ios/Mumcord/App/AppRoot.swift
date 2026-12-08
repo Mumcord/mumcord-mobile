@@ -142,6 +142,8 @@ struct AppContent: View {
                 ReportSheetHost(state: report, actions: model.report)
             } else if let connectedSheet {
                 ConnectedSheetHost(sheet: connectedSheet, actions: ConnectedActions(model: model), model: model)
+            } else if model.more.voiceQuality.sheet != nil {
+                VoiceQualityOverlay(model: model)
             } else if uiState.connected != nil || uiState.screen == .more {
                 MoreOverlayHost(model: model)
             }
@@ -326,5 +328,15 @@ private struct PublicServersHost: View {
                 connect: model.connectFromPublicServers
             )
         )
+    }
+}
+
+/// The voice quality panel or "Audio for this channel"; its own view, so that the live figures,
+/// which change every second, redraw only the sheet.
+private struct VoiceQualityOverlay: View {
+    let model: AppModel
+
+    var body: some View {
+        VoiceQualitySheetHost(state: model.voiceQualityUiState, actions: model.more.voiceQuality)
     }
 }

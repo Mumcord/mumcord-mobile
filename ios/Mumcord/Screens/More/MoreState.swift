@@ -23,6 +23,7 @@ enum SettingsSheet: Equatable {
     case defaultOutput
     case historyAge
     case previewCache
+    case noiseSuppression
     /// The skin tone of emoji (FR-5.123).
     case skinTone
 }
@@ -42,8 +43,6 @@ struct MoreLocal: Equatable {
     var sheet: SettingsSheet?
     /// The names of skin tone 1 … 5 in the app's language, read when their sheet opens.
     var toneNames: [String] = []
-    /// Read from the engine each time the settings open; nil until it answered.
-    var noiseSuppression: Bool?
     /// The bytes "Clear now" freed, said under it until the settings close.
     var previewCacheCleared: UInt64?
 }
@@ -53,8 +52,9 @@ struct SettingsUiState: Equatable {
     let mobile: MobileSettings
     let app: AppSettings
     let talkMode: TalkMode
-    /// Nil while it is being read: the row waits for it.
-    let noiseSuppression: Bool?
+    /// Noise suppression, bitrate, Music quality and low-latency mode; nil while they are
+    /// being read: the rows wait for them.
+    let voiceQuality: VoiceQualityUi?
     /// "Earpiece" is only offered on a phone that has one.
     let hasEarpiece: Bool
     /// False on the server list's More screen: the microphone level only moves while the voice
@@ -105,7 +105,8 @@ func moreUiState(
     output: OutputState,
     senderOnly: Bool,
     extras: MoreExtras = MoreExtras(),
-    fromServerList: Bool = false
+    fromServerList: Bool = false,
+    voiceQuality: VoiceQualityUi? = nil
 ) -> MoreUiState? {
     let connected = session.showsServer
     guard connected || fromServerList else { return nil }
@@ -115,7 +116,7 @@ func moreUiState(
             mobile: mobile,
             app: app,
             talkMode: session.talkMode,
-            noiseSuppression: local.noiseSuppression,
+            voiceQuality: voiceQuality,
             // Which outputs the phone has is only known while a voice session runs, so
             // "Default audio output" waits for one.
             hasEarpiece: connected && output.available.contains { $0.kind == .earpiece },

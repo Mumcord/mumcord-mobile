@@ -117,6 +117,8 @@ extension SessionState {
             next.ownCamera = camera
         case .serverInfoChanged:
             next.serverInfoChanges += 1
+        case .voiceSettingsChanged:
+            next.voiceSettingsChanges += 1
         case .personConnectionChanged(let info):
             next.personConnections[info.session] = info
         }

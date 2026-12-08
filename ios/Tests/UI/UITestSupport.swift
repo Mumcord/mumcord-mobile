@@ -152,6 +152,24 @@ extension XCTestCase {
         XCTFail("still below the voice bar after \(swipes) swipes: \(element)", file: file, line: line)
     }
 
+    /// Brings an element between the app bar and the voice bar with short drags. A swipe can
+    /// fling a long list so far that the element ends up under the app bar, where a tap lands
+    /// on the status bar.
+    func revealByDragging(_ element: XCUIElement, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        expectAppears(element, file: file, line: line)
+        let bar = app.element("voice-bar")
+        var drags = 0
+        while drags < 10 {
+            let limit = bar.exists ? bar.frame.minY : app.frame.maxY
+            if !element.frame.isEmpty, element.frame.maxY <= limit { return }
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
+            start.press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4)))
+            drags += 1
+            awaitScrollEnd(of: element)
+        }
+        XCTFail("still below the voice bar after \(drags) drags: \(element)", file: file, line: line)
+    }
+
     /// A list goes on moving for a moment after a swipe; a frame read or a tap during that moment
     /// is out of date. Waits until the element's frame holds still across two reads (at most
     /// three seconds; a list that does not scroll holds still at once).

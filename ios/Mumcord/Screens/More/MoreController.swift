@@ -19,6 +19,9 @@ final class MoreController {
     let profile: ProfileController
     /// The themes screen (FR-5.81).
     let themes: ThemesController
+    /// Noise suppression level, bitrate, Music quality and low-latency mode (Settings → Voice),
+    /// also the voice view's panel and the channels' audio profiles.
+    let voiceQuality: VoiceQualityController
 
     /// Switches the talk mode as the voice view does, where a held talk button is let go. Set
     /// by the model that owns the voice view.
@@ -49,6 +52,7 @@ final class MoreController {
         senderOnly = messageSettings.senderOnly
         profile = ProfileController(store: store)
         themes = ThemesController(store: store)
+        voiceQuality = VoiceQualityController(store: store)
         let states = store.states()
         Task { [weak self] in
             // Only the start and the end of a connection start the screens afresh: the server
@@ -88,7 +92,8 @@ final class MoreController {
         session: SessionState,
         serverName: String,
         output: OutputState,
-        fromServerList: Bool = false
+        fromServerList: Bool = false,
+        voiceQuality: VoiceQualityUi? = nil
     ) -> MoreUiState? {
         moreUiState(
             session: session,
@@ -97,7 +102,8 @@ final class MoreController {
             output: output,
             senderOnly: senderOnly,
             extras: MoreExtras(profile: profile.own, profileEdit: profile.edit, themes: themes.local),
-            fromServerList: fromServerList
+            fromServerList: fromServerList,
+            voiceQuality: voiceQuality
         )
     }
 
@@ -159,19 +165,10 @@ final class MoreController {
 
     // MARK: Settings
 
-    /// Opens the settings and reads the voice settings, which have no event of their own.
+    /// Opens the settings; the voice settings are read by `VoiceQualityController` while shown.
     func openSettings() {
         local.page = .settings
-        local.noiseSuppression = nil
         local.previewCacheCleared = nil
-        Task {
-            guard let voice = await store.voiceSettings() else {
-                store.reportFailure()
-                return
-            }
-            // A switch flipped meanwhile is newer than what was read.
-            if local.noiseSuppression == nil { local.noiseSuppression = voice.noiseSuppression }
-        }
     }
 
     func openSheet(_ sheet: SettingsSheet) {
@@ -214,14 +211,10 @@ final class MoreController {
         }
     }
 
-    func setNoiseSuppression(_ on: Bool) {
-        local.noiseSuppression = on
-        Task {
-            if case .failed = await store.setNoiseSuppression(on) {
-                local.noiseSuppression = !on
-                store.reportFailure()
-            }
-        }
+    /// A level from the noise suppression sheet: closes it and saves the level.
+    func selectNoiseSuppression(_ level: NoiseSuppression) {
+        closeSheet()
+        voiceQuality.setNoiseSuppression(level)
     }
 
     func setSenderOnly(_ senderOnly: Bool) {

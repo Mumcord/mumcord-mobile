@@ -58,7 +58,7 @@ final class ServerListMoreFlowUITests: XCTestCase {
         let app = openMore()
         tapWhenReady(app.element("more-settings"))
         expectAppears(app.element("settings-talk-mode"))
-        expectAppears(app.switches.matching(identifier: "settings-noise-suppression").firstMatch)
+        expectAppears(app.row("settings-noise-suppression", containing: "Standard"))
         XCTAssertFalse(app.element("settings-input-level").exists, "the level only moves while the voice runs")
         XCTAssertFalse(app.element("settings-default-output").exists, "the outputs are known only during voice")
 

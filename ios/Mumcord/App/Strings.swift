@@ -1089,6 +1089,64 @@ enum Strings {
     static var aboutReportAbuse: String { text("about_report_abuse") }
     static var aboutReportAbuseSub: String { text("about_report_abuse_sub") }
     static var aboutPrivacyReports: String { text("about_privacy_reports") }
+    // Voice quality (mobile issues #48, #49).
+    static var noiseLight: String { text("noise_light") }
+    static var noiseLightSub: String { text("noise_light_sub") }
+    static var noiseStandard: String { text("noise_standard") }
+    static var noiseStandardSub: String { text("noise_standard_sub") }
+    static var noiseDefault: String { text("noise_default") }
+    static var noiseAdvanced: String { text("noise_advanced") }
+    static var noiseAdvancedSub: String { text("noise_advanced_sub") }
+    static var noiseOff: String { text("noise_off") }
+    static var noiseOffSub: String { text("noise_off_sub") }
+    static var qualityBeta: String { text("quality_beta") }
+    static var qualityBitrate: String { text("quality_bitrate") }
+    static func qualityKbps(_ p1: Int) -> String { format("quality_kbps", p1) }
+    static var qualityMax: String { text("quality_max") }
+    static func qualityBitrateMaxKnown(_ p1: Int) -> String { format("quality_bitrate_max_known", p1) }
+    static var qualityBitrateMaxUnknown: String { text("quality_bitrate_max_unknown") }
+    static var qualitySendingNow: String { text("quality_sending_now") }
+    static var qualityMusic: String { text("quality_music") }
+    static var qualityMusicSub: String { text("quality_music_sub") }
+    static var qualityLowLatency: String { text("quality_low_latency") }
+    static var qualityLowLatencySub: String { text("quality_low_latency_sub") }
+    static var qualityWarningSpeaker: String { text("quality_warning_speaker") }
+    static var qualityWarningMobileData: String { text("quality_warning_mobile_data") }
+    static var qualityTitle: String { text("quality_title") }
+    static func qualityStatus(_ p1: String, _ p2: String) -> String { format("quality_status", p1, p2) }
+    static func qualityPingMs(_ p1: Int) -> String { format("quality_ping_ms", p1) }
+    static var qualityNone: String { text("quality_none") }
+    static func qualityLossPercent(_ p1: String) -> String { format("quality_loss_percent", p1) }
+    static var qualityPanelMusicSub: String { text("quality_panel_music_sub") }
+    static var qualityPanelLowLatencySub: String { text("quality_panel_low_latency_sub") }
+    static var qualityMusicIncluded: String { text("quality_music_included") }
+    static func qualityChannelProfile(_ p1: String) -> String { format("quality_channel_profile", p1) }
+    static var qualityBandwidth: String { text("quality_bandwidth") }
+    static func qualityBandwidthShare(_ p1: Int) -> String { format("quality_bandwidth_share", p1) }
+    static func qualityBandwidthOf(_ p1: Int, _ p2: Int) -> String { format("quality_bandwidth_of", p1, p2) }
+    static func qualityBandwidthNoLimit(_ p1: Int) -> String { format("quality_bandwidth_no_limit", p1) }
+    static var qualityVoiceSettings: String { text("quality_voice_settings") }
+    static func qualityOpen(_ p1: String) -> String { format("quality_open", p1) }
+    static var channelAudioOpen: String { text("channel_audio_open") }
+    static var channelAudioTitle: String { text("channel_audio_title") }
+    static var channelAudioPresetVoice: String { text("channel_audio_preset_voice") }
+    static var channelAudioPresetVoiceSub: String { text("channel_audio_preset_voice_sub") }
+    static var channelAudioPresetMusic: String { text("channel_audio_preset_music") }
+    static var channelAudioPresetMusicSub: String { text("channel_audio_preset_music_sub") }
+    static var channelAudioPresetJam: String { text("channel_audio_preset_jam") }
+    static var channelAudioPresetJamSub: String { text("channel_audio_preset_jam_sub") }
+    static var channelAudioMusicSub: String { text("channel_audio_music_sub") }
+    static var channelAudioLowLatencySub: String { text("channel_audio_low_latency_sub") }
+    static var channelAudioOn: String { text("channel_audio_on") }
+    static var channelAudioOff: String { text("channel_audio_off") }
+    static func channelAudioFollow(_ p1: String) -> String { format("channel_audio_follow", p1) }
+    static func channelAudioFollows(_ p1: String) -> String { format("channel_audio_follows", p1) }
+    static var channelAudioBitrate: String { text("channel_audio_bitrate") }
+    static func channelAudioServerLimit(_ p1: Int) -> String { format("channel_audio_server_limit", p1) }
+    static var channelAudioNoServerLimit: String { text("channel_audio_no_server_limit") }
+    static var channelAudioNote: String { text("channel_audio_note") }
+    static var channelAudioRemove: String { text("channel_audio_remove") }
+    static var channelAudioSave: String { text("channel_audio_save") }
 
     private static func text(_ key: String) -> String {
         NSLocalizedString(key, comment: "")

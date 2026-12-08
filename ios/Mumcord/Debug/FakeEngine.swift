@@ -120,7 +120,18 @@ final class FakeEngine: EngineClient, @unchecked Sendable {
         notifyMentions: true,
         directConnections: .ask
     )
-    private var _noiseSuppression = false
+    private var _noiseSuppression = NoiseSuppression.standard
+    private var _voiceQuality = VoiceQualitySettings(musicQuality: false, lowLatency: false, bitrateKbps: 96)
+    private var _channelAudioProfiles: [UInt32: ChannelAudioProfile] = [:]
+    /// The figures of mockup `24-voice-quality-panel`: 24 ms, 72 of at most 128 kbit/s.
+    private var _link: VoiceLink? = VoiceLink(
+        pingMs: 24,
+        lossPermille: 0,
+        sendBitrateKbps: 72,
+        serverLimitKbps: 128,
+        bandwidthKbps: 87,
+        bandwidthPermille: 678
+    )
     private var _voiceSettingsFailure: BridgeError?
     private var _mobileSettingsSaveDelay: Duration?
     private var _mobileSettingsSaves = 0
@@ -1181,10 +1192,28 @@ final class FakeEngine: EngineClient, @unchecked Sendable {
         locked { _mobileSettingsSaves }
     }
 
-    /// Whether the engine has noise suppression switched on.
-    var noiseSuppression: Bool {
+    /// The engine's noise suppression level.
+    var noiseSuppression: NoiseSuppression {
         get { locked { _noiseSuppression } }
         set { locked { _noiseSuppression = newValue } }
+    }
+
+    /// The global bitrate, Music quality and low-latency mode.
+    var voiceQuality: VoiceQualitySettings {
+        get { locked { _voiceQuality } }
+        set { locked { _voiceQuality = newValue } }
+    }
+
+    /// The audio profiles saved for the channels, by channel.
+    var channelAudioProfiles: [UInt32: ChannelAudioProfile] {
+        get { locked { _channelAudioProfiles } }
+        set { locked { _channelAudioProfiles = newValue } }
+    }
+
+    /// The live figures `voiceLink` answers while connected.
+    var link: VoiceLink? {
+        get { locked { _link } }
+        set { locked { _link = newValue } }
     }
 
     /// While set, reading the voice settings and switching noise suppression fail with it.
@@ -1353,21 +1382,80 @@ final class FakeEngine: EngineClient, @unchecked Sendable {
     func voiceSettings() async throws -> VoiceSettings {
         try locked {
             if let failure = _voiceSettingsFailure { throw failure }
+            let active = activeAudioProfile()
             return VoiceSettings(
                 talkMode: _talkMode,
                 noiseSuppression: _noiseSuppression,
                 autoGain: true,
                 echoCancellation: .system,
-                bitrateLimitKbps: _bitrateLimits.last ?? nil
+                bitrateLimitKbps: _bitrateLimits.last ?? nil,
+                quality: _voiceQuality,
+                effectiveQuality: VoiceQualitySettings(
+                    musicQuality: active?.profile.musicQuality ?? _voiceQuality.musicQuality,
+                    lowLatency: active?.profile.lowLatency ?? _voiceQuality.lowLatency,
+                    bitrateKbps: active?.profile.bitrateKbps ?? _voiceQuality.bitrateKbps
+                ),
+                activeProfile: active,
+                bitrateMaxKbps: 128
             )
         }
     }
 
-    func setNoiseSuppression(on: Bool) async throws {
+    /// The profile of the user's channel, as the engine applies it on joining; call locked.
+    private func activeAudioProfile() -> ActiveAudioProfile? {
+        guard let channel = people[server.selfSession]?.channelId,
+              let profile = _channelAudioProfiles[channel] else { return nil }
+        return ActiveAudioProfile(channelId: channel, profile: profile)
+    }
+
+    func setNoiseSuppression(level: NoiseSuppression) async throws {
         try locked {
             if let failure = _voiceSettingsFailure { throw failure }
-            _noiseSuppression = on
+            _noiseSuppression = level
         }
+    }
+
+    func setVoiceQuality(change: VoiceQualityChange) async throws {
+        try locked {
+            if let failure = _voiceSettingsFailure { throw failure }
+            Self.apply(change, to: &_voiceQuality)
+        }
+    }
+
+    func adjustVoiceQuality(change: VoiceQualityChange) async throws {
+        try locked {
+            if let failure = _voiceSettingsFailure { throw failure }
+            guard let active = activeAudioProfile() else { return Self.apply(change, to: &_voiceQuality) }
+            var profile = active.profile
+            switch change {
+            case .bitrate(let kbps) where profile.bitrateKbps != nil: profile.bitrateKbps = kbps ?? 510
+            case .musicQuality(let on) where profile.musicQuality != nil: profile.musicQuality = on
+            case .lowLatency(let on) where profile.lowLatency != nil: profile.lowLatency = on
+            default: return Self.apply(change, to: &_voiceQuality)
+            }
+            _channelAudioProfiles[active.channelId] = profile
+        }
+    }
+
+    private static func apply(_ change: VoiceQualityChange, to quality: inout VoiceQualitySettings) {
+        switch change {
+        case .bitrate(let kbps): quality.bitrateKbps = kbps
+        case .musicQuality(let on): quality.musicQuality = on
+        case .lowLatency(let on): quality.lowLatency = on
+        }
+    }
+
+    func channelAudioProfile(channelId: UInt32) async throws -> ChannelAudioProfile? {
+        locked { _channelAudioProfiles[channelId] }
+    }
+
+    func setChannelAudioProfile(channelId: UInt32, profile: ChannelAudioProfile?) async throws {
+        locked { _channelAudioProfiles[channelId] = profile }
+        emit(.voiceSettingsChanged)
+    }
+
+    func voiceLink() async throws -> VoiceLink? {
+        locked { connection == .connected ? _link : nil }
     }
 
     func setBitrateLimitKbps(kbps: UInt32?) {

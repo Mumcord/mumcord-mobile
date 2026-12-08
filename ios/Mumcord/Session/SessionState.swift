@@ -51,6 +51,8 @@ struct SessionState: Equatable {
     /// How often what the server info shows may have changed; an open server info is read again
     /// each time it grows (FR-5.134).
     var serverInfoChanges = 0
+    /// Counts `VoiceSettingsChanged`: the voice settings are read again when it moves.
+    var voiceSettingsChanges = 0
     /// The connection figures the server last sent per person, by session (FR-5.134).
     var personConnections: [UInt32: PersonConnection] = [:]
 

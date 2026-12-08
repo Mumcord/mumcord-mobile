@@ -27,13 +27,11 @@ final class MoreScreenshotUITests: XCTestCase {
         return app
     }
 
-    /// The settings on a phone with an earpiece, with noise suppression switched on and the
-    /// microphone at 60 %.
+    /// The settings on a phone with an earpiece and the microphone at 60 %.
     private func openSettings(theme: String) -> XCUIApplication {
         let app = openMore(",outputs,level", theme: theme)
         tapWhenReady(app.element("more-settings"))
-        let noise = app.switches.matching(identifier: "settings-noise-suppression").firstMatch
-        tapWhenReady(noise)
+        expectAppears(app.row("settings-noise-suppression", containing: "Standard"))
         expectAppears(app.element("settings-default-output"))
         return app
     }
@@ -114,7 +112,31 @@ final class MoreScreenshotUITests: XCTestCase {
         capture(app, "settings-history-sheet", theme: theme)
     }
 
+    /// Mockup `21-voice-quality`: the bitrate, Music quality and low-latency mode (mobile issue
+    /// #48), here with low-latency mode on, which warns on the phone's speaker.
+    private func voiceQuality(theme: String) {
+        let app = openSettings(theme: theme)
+        let lowLatency = app.switches.matching(identifier: "settings-low-latency").firstMatch
+        revealByDragging(lowLatency, in: app)
+        lowLatency.tapCenter()
+        expectAppears(app.element(containing: "Included while low-latency mode is on."))
+        capture(app, "settings-low-latency", theme: theme)
+    }
+
+    /// Mockup `22-noise-suppression` (mobile issue #49).
+    private func noiseSheet(theme: String) {
+        let app = openSettings(theme: theme)
+        tapWhenReady(app.element("settings-noise-suppression"))
+        expectAppears(app.element("settings-option-3"))
+        capture(app, "settings-noise-suppression-sheet", theme: theme)
+    }
+
     // MARK: Tests
+
+    func testVoiceQualityDark() { voiceQuality(theme: "dark") }
+    func testVoiceQualityLight() { voiceQuality(theme: "light") }
+    func testNoiseSheetDark() { noiseSheet(theme: "dark") }
+    func testNoiseSheetLight() { noiseSheet(theme: "light") }
 
     func testMoreDark() { more(theme: "dark") }
     func testMoreLight() { more(theme: "light") }

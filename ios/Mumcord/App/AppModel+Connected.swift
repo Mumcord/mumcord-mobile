@@ -39,6 +39,12 @@ extension AppModel {
         connectedLocal.menuChannelId = channelId
     }
 
+    /// "Audio for this channel…" in place of the channel menu.
+    func openChannelAudio(_ channelId: UInt32) {
+        connectedLocal.menuChannelId = nil
+        more.voiceQuality.openChannelAudio(channelId)
+    }
+
     /// The server menu at the top of the Channels tab (decision D-19).
     func openServerMenu() {
         connectedLocal.serverMenuOpen = true

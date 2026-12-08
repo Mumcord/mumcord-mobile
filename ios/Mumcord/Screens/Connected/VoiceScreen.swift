@@ -35,6 +35,8 @@ struct VoiceScreen: View {
     let onLeave: () -> Void
     /// Sharing the own camera; nil where it cannot be shared.
     var camera: CameraShareController?
+    /// The ping chip that opens the voice quality panel (mockup `24-voice-quality-panel`).
+    var qualityChip: VoiceQualityChipHost?
     @Environment(\.mumcordTheme) private var theme
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -43,6 +45,7 @@ struct VoiceScreen: View {
         MumcordScreen {
             VStack(alignment: .leading, spacing: MumcordSpace.s3) {
                 CollapseHandle(onClose: actions.closeVoice)
+                    .overlay(alignment: .trailing) { qualityChip }
                 HStack(alignment: .top, spacing: MumcordSpace.s3) {
                     VStack(alignment: .leading, spacing: 0) {
                         // The mockup's title is one step larger than the app bar title.
@@ -288,5 +291,17 @@ private struct InputLevelMeter: View {
         .accessibilityLabel(Strings.voiceLevel)
         .accessibilityHint(hint)
         .accessibilityIdentifier("voice-level")
+    }
+}
+
+/// The ping chip of the voice view, with the model it reads; its own view, so that the ping,
+/// read every second, redraws only the chip. The voice settings and the ping are read while it
+/// is on screen.
+struct VoiceQualityChipHost: View {
+    let model: AppModel
+
+    var body: some View {
+        VoiceQualityChip(pingMs: model.voiceQualityUiState.pingMs, action: model.more.voiceQuality.openPanel)
+            .task { await model.more.voiceQuality.watch() }
     }
 }

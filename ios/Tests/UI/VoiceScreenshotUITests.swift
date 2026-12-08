@@ -116,7 +116,34 @@ final class VoiceScreenshotUITests: XCTestCase {
         capture(app, "localnet-denied", theme: theme)
     }
 
+    /// Mockup `24-voice-quality-panel` (mobile issue #48): the ping chip of the voice view opens it.
+    private func qualityPanel(theme: String) {
+        let app = launchConnected("voice-server,ptt", theme: theme)
+        openVoiceViewThroughTheBar(in: app)
+        tapWhenReady(app.element("voice-quality-chip"))
+        expectAppears(app.element("voice-quality-panel"))
+        expectAppears(app.element(containing: "Estimated bandwidth incl. headers"))
+        capture(app, "voice-quality-panel", theme: theme)
+    }
+
+    /// Mockup `23-channel-audio`: the "Music" preset for the Gaming channel, from its menu.
+    private func channelAudio(theme: String) {
+        let app = launchConnected("voice-server,ptt", theme: theme)
+        app.row("channel-row", containing: "Gaming").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            .press(forDuration: 1.0)
+        tapWhenReady(app.element("channel-menu-audio"))
+        expectAppears(app.element("channel-audio"))
+        tapWhenReady(app.element("channel-audio-preset-music"))
+        expectAppears(app.element(containing: "Follow global setting (96 kbit/s)"))
+        capture(app, "channel-audio", theme: theme)
+    }
+
     // MARK: Tests
+
+    func testQualityPanelDark() { qualityPanel(theme: "dark") }
+    func testQualityPanelLight() { qualityPanel(theme: "light") }
+    func testChannelAudioDark() { channelAudio(theme: "dark") }
+    func testChannelAudioLight() { channelAudio(theme: "light") }
 
     func testVoiceBarDark() { voiceBar(theme: "dark") }
     func testVoiceBarLight() { voiceBar(theme: "light") }
