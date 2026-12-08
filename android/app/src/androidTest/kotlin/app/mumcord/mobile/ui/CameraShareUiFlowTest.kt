@@ -135,8 +135,9 @@ class CameraShareUiFlowTest {
         compose.onNodeWithTag(CAMERA_SHARE_START_TEST_TAG).performClick()
         await { shown(CAMERA_BAR_TEST_TAG) && exists("Camera on · 0 watching") }
         assertTrue("the preview closed", !shown(CAMERA_SHARE_PREVIEW_TEST_TAG))
-        // FR-5.77: the own picture stands above the bar, live.
-        await { ownCamera("Your camera, live") && shown(FAKE_CAMERA_PICTURE_TEST_TAG) }
+        // FR-5.77: the own picture stands above the bar, live. The tile replaces its children's
+        // semantics with one description, so the picture is only in the unmerged tree.
+        await { ownCamera("Your camera, live") && shown(FAKE_CAMERA_PICTURE_TEST_TAG, unmerged = true) }
         engine.watchCamera(1u)
         await { exists("Camera on · 1 watching") }
 
@@ -184,7 +185,8 @@ class CameraShareUiFlowTest {
         compose.onAllNodesWithTag(OWN_CAMERA_TEST_TAG).fetchSemanticsNodes()
             .any { node -> node.config.getOrNull(SemanticsProperties.ContentDescription)?.contains(description) == true }
 
-    private fun shown(tag: String): Boolean = compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
+    private fun shown(tag: String, unmerged: Boolean = false): Boolean =
+        compose.onAllNodesWithTag(tag, useUnmergedTree = unmerged).fetchSemanticsNodes().isNotEmpty()
 
     private fun exists(text: String, substring: Boolean = false): Boolean =
         compose.onAllNodesWithText(text, substring = substring).fetchSemanticsNodes().isNotEmpty()
