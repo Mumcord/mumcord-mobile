@@ -3,8 +3,8 @@
 import XCTest
 
 /// Drives the app against the fake engine and the stand-in report service to the steps of a
-/// report (FR-5.143, FR-5.144; no mockup) and keeps a picture of each in both themes, as
-/// `ios-report-<name>-<theme>`.
+/// report (FR-5.143, FR-5.144; no mockup), an error among them, and keeps a picture of each in
+/// both themes, as `ios-report-<name>-<theme>`.
 final class ReportScreenshotUITests: XCTestCase {
     override func setUp() {
         continueAfterFailure = false
@@ -64,6 +64,21 @@ final class ReportScreenshotUITests: XCTestCase {
         capture(app, "sent", theme: theme)
     }
 
+    /// The preview after a report could not be sent, with "Try again".
+    private func notSent(theme: String) {
+        let app = launchApp("servers,chat,report,report-offline", theme: theme, locale: "en_US")
+        tapWhenReady(app.element("Connect to Nordlicht"))
+        tapWhenReady(app.row("person-row", containing: "Ben"))
+        tapRevealed(app.element("person-report"), in: app)
+        tapRevealed(app.element("report-reason-spam"), in: app)
+        tapRevealed(app.element("report-review"), in: app)
+        tapRevealed(app.element("report-send"), in: app)
+        let error = app.element("report-error")
+        expectAppears(error)
+        reveal(error, in: app)
+        capture(app, "not-sent", theme: theme)
+    }
+
     private func personSheet(theme: String) {
         let app = launchApp("servers,report", theme: theme, locale: "en_US")
         tapWhenReady(app.element("Connect to Nordlicht"))
@@ -80,6 +95,8 @@ final class ReportScreenshotUITests: XCTestCase {
     func testPreviewLight() { preview(theme: "light") }
     func testSentDark() { sent(theme: "dark") }
     func testSentLight() { sent(theme: "light") }
+    func testNotSentDark() { notSent(theme: "dark") }
+    func testNotSentLight() { notSent(theme: "light") }
     func testPersonSheetDark() { personSheet(theme: "dark") }
     func testPersonSheetLight() { personSheet(theme: "light") }
 }
