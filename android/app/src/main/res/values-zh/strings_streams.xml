@@ -23,6 +23,10 @@
     <string name="stream_rotate_portrait">Back to portrait</string>
     <string name="stream_stop">停止观看</string>
     <string name="stream_expand">Open full screen</string>
+    <string name="stream_move_top_left">Move to top left</string>
+    <string name="stream_move_top_right">Move to top right</string>
+    <string name="stream_move_bottom_left">Move to bottom left</string>
+    <string name="stream_move_bottom_right">Move to bottom right</string>
     <string name="stream_leave_full_screen">退出全屏</string>
     <string name="stream_chat_strip">%1$s chat</string>
     <string name="stream_chat_strip_open">Show the whole chat</string>

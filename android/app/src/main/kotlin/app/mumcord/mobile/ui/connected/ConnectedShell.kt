@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
@@ -56,7 +55,7 @@ import app.mumcord.mobile.ui.messages.MessagesController
 import app.mumcord.mobile.ui.messages.MessagesScreen
 import app.mumcord.mobile.ui.messages.MessagesUiState
 import app.mumcord.mobile.ui.streams.DirectConnectionsSheet
-import app.mumcord.mobile.ui.streams.MINI_WINDOW_MARGIN
+import app.mumcord.mobile.ui.streams.MiniWindowPlacement
 import app.mumcord.mobile.ui.streams.StreamColumn
 import app.mumcord.mobile.ui.streams.StreamFullScreen
 import app.mumcord.mobile.ui.streams.StreamMiniWindow
@@ -305,18 +304,18 @@ private fun ConnectedContent(
                         tabScreen(if (tab == ConnectedTab.Channels) ConnectedTab.Chat else tab)
                     }
                     if (opened != null && streamActions != null && !streamInColumn) {
-                        StreamMiniWindow(
-                            stream = opened,
-                            actions = streamActions,
-                            // Back in the right column of Channels, where the stream has its place.
-                            onExpand = {
-                                actions.selectTab(ConnectedTab.Channels)
-                                streamActions.expand()
-                            },
-                            modifier = Modifier
-                                .align(Alignment.BottomEnd)
-                                .padding(end = MINI_WINDOW_MARGIN, bottom = MINI_WINDOW_BOTTOM),
-                        )
+                        MiniWindowPlacement(streams.miniCorner, streamActions::moveMiniWindow, topInsets, bottom = MINI_WINDOW_BOTTOM) {
+                            StreamMiniWindow(
+                                stream = opened,
+                                actions = streamActions,
+                                // Back in the right column of Channels, where the stream has its place.
+                                onExpand = {
+                                    actions.selectTab(ConnectedTab.Channels)
+                                    streamActions.expand()
+                                },
+                                modifier = it,
+                            )
+                        }
                     }
                 }
             }
@@ -327,14 +326,10 @@ private fun ConnectedContent(
         Box(Modifier.weight(1f)) {
             tabScreen(tab)
             if (opened != null && streamActions != null) {
-                StreamMiniWindow(
-                    stream = opened,
-                    actions = streamActions,
-                    // Above the chat's input bar, which stays usable.
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(end = MINI_WINDOW_MARGIN, bottom = MINI_WINDOW_BOTTOM),
-                )
+                // Above the chat's input bar, which stays usable.
+                MiniWindowPlacement(streams.miniCorner, streamActions::moveMiniWindow, topInsets, bottom = MINI_WINDOW_BOTTOM) {
+                    StreamMiniWindow(stream = opened, actions = streamActions, modifier = it)
+                }
             }
         }
         bars()

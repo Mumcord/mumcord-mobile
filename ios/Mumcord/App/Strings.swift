@@ -705,6 +705,10 @@ enum Strings {
     static var streamRotatePortrait: String { text("stream_rotate_portrait") }
     static var streamStop: String { text("stream_stop") }
     static var streamExpand: String { text("stream_expand") }
+    static var streamMoveTopLeft: String { text("stream_move_top_left") }
+    static var streamMoveTopRight: String { text("stream_move_top_right") }
+    static var streamMoveBottomLeft: String { text("stream_move_bottom_left") }
+    static var streamMoveBottomRight: String { text("stream_move_bottom_right") }
     static var streamLeaveFullScreen: String { text("stream_leave_full_screen") }
     static func streamChatStrip(_ p1: String) -> String { format("stream_chat_strip", p1) }
     static var streamChatStripOpen: String { text("stream_chat_strip_open") }

@@ -86,12 +86,12 @@ struct ConnectedShell<Chat: View>: View {
         MumcordScreen {
             tabScreen(state.tab)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                .overlay(alignment: .bottomTrailing) {
+                .overlay {
                     if let opened = streams.opened {
                         // Above the chat's input bar, which stays usable.
-                        StreamMiniWindow(stream: opened, actions: streamActions)
-                            .padding(.trailing, miniWindowMargin)
-                            .padding(.bottom, miniWindowBottom)
+                        MiniWindowPlacement(corner: streams.miniCorner, onMove: streamActions.moveMiniWindow) {
+                            StreamMiniWindow(stream: opened, actions: streamActions)
+                        }
                     }
                 }
             bars
@@ -160,17 +160,17 @@ struct ConnectedShell<Chat: View>: View {
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                     if let opened = streams.opened, inColumn == nil {
-                        StreamMiniWindow(
-                            stream: opened,
-                            actions: streamActions,
-                            // Back in the right column of Channels, where the stream has its place.
-                            onExpand: {
-                                actions.selectTab(.channels)
-                                streamActions.expand()
-                            }
-                        )
-                        .padding(.trailing, miniWindowMargin)
-                        .padding(.bottom, miniWindowBottom)
+                        MiniWindowPlacement(corner: streams.miniCorner, onMove: streamActions.moveMiniWindow) {
+                            StreamMiniWindow(
+                                stream: opened,
+                                actions: streamActions,
+                                // Back in the right column of Channels, where the stream has its place.
+                                onExpand: {
+                                    actions.selectTab(.channels)
+                                    streamActions.expand()
+                                }
+                            )
+                        }
                     }
                 }
                 // No container element of its own here: it would take the place of the chat's and

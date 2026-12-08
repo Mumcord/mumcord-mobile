@@ -56,6 +56,22 @@ final class StreamsScreenshotUITests: XCTestCase {
         capture(app, "mini-window", theme: theme, picture: app.element("stream-mini-window"))
     }
 
+    /// The mini window dragged to the top left corner (mobile issue #60).
+    private func miniWindowMoved(theme: String) {
+        let app = connect("chat", theme: theme)
+        app.element("stream-tile").tapCenter()
+        tapWhenReady(app.element("stream-collapse"))
+        let mini = app.element("stream-mini-window")
+        expectAppears(mini)
+        tapWhenReady(app.element("Chat"))
+        expectAppears(app.element(containing: "Sure, give me five minutes."))
+        mini.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
+            .press(forDuration: 0.2, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.15)))
+        let moved = NSPredicate { _, _ in mini.frame.midX < app.frame.midX && mini.frame.midY < app.frame.midY }
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: moved, object: nil)], timeout: 10), .completed)
+        capture(app, "mini-window-moved", theme: theme, picture: mini)
+    }
+
     // No mockup exists for the states below; they are built from the design system.
 
     private func tapToWatch(theme: String) {
@@ -86,6 +102,8 @@ final class StreamsScreenshotUITests: XCTestCase {
     func testFullScreenLight() { fullScreen(theme: "light") }
     func testMiniWindowDark() { miniWindow(theme: "dark") }
     func testMiniWindowLight() { miniWindow(theme: "light") }
+    func testMiniWindowMovedDark() { miniWindowMoved(theme: "dark") }
+    func testMiniWindowMovedLight() { miniWindowMoved(theme: "light") }
     func testTapToWatchDark() { tapToWatch(theme: "dark") }
     func testTapToWatchLight() { tapToWatch(theme: "light") }
     func testUnreachableDark() { unreachable(theme: "dark") }

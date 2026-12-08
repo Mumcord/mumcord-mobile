@@ -97,4 +97,22 @@ class StreamsStateTest {
         val unknown = streamsUiState(listOf(stream), { null }, local, autoplay = false, directConnectionsQuestion = false)
         assertTrue(unknown.streams.isEmpty())
     }
+
+    @Test
+    fun `a let go mini window snaps to the corner of the half its middle is in`() {
+        assertEquals(MiniCorner.TopStart, nearestCorner(x = 10f, y = 10f, width = 400f, height = 800f))
+        assertEquals(MiniCorner.TopEnd, nearestCorner(x = 390f, y = 399f, width = 400f, height = 800f))
+        assertEquals(MiniCorner.BottomStart, nearestCorner(x = 199f, y = 401f, width = 400f, height = 800f))
+        assertEquals(MiniCorner.BottomEnd, nearestCorner(x = 200f, y = 400f, width = 400f, height = 800f))
+        // Dragged beyond the edge, it still lands in the nearest corner.
+        assertEquals(MiniCorner.TopStart, nearestCorner(x = -50f, y = -80f, width = 400f, height = 800f))
+    }
+
+    @Test
+    fun `the corner of the mini window stays when streams open, close and end`() {
+        val moved = StreamsLocal(open = OpenStream(key, StreamView.Mini), miniCorner = MiniCorner.TopStart)
+        assertEquals(MiniCorner.TopStart, streamsUiState(listOf(stream), { "Mira" }, moved, autoplay = false, directConnectionsQuestion = false).miniCorner)
+        assertEquals(MiniCorner.TopStart, moved.pruned(emptyList()).miniCorner)
+        assertEquals(MiniCorner.BottomEnd, StreamsLocal().miniCorner)
+    }
 }

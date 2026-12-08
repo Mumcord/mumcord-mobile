@@ -585,6 +585,10 @@
 "stream_rotate_portrait" = "Zurück ins Hochformat";
 "stream_stop" = "Zuschauen beenden";
 "stream_expand" = "Vollbild öffnen";
+"stream_move_top_left" = "Nach oben links verschieben";
+"stream_move_top_right" = "Nach oben rechts verschieben";
+"stream_move_bottom_left" = "Nach unten links verschieben";
+"stream_move_bottom_right" = "Nach unten rechts verschieben";
 "stream_leave_full_screen" = "Vollbild verlassen";
 "stream_chat_strip" = "Chat in %1$@";
 "stream_chat_strip_open" = "Ganzen Chat zeigen";

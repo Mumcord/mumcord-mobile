@@ -23,6 +23,25 @@ enum class StreamView { Full, Mini, Whole }
 
 data class OpenStream(val key: StreamKey, val view: StreamView)
 
+/** The corner of the screen the mini window sits in (mobile issue #60). */
+enum class MiniCorner(val top: Boolean, val start: Boolean) {
+    TopStart(top = true, start = true),
+    TopEnd(top = true, start = false),
+    BottomStart(top = false, start = true),
+    BottomEnd(top = false, start = false),
+}
+
+/**
+ * The corner nearest to where a dragged mini window was let go: the half of the space its
+ * middle is in, across and down. [x] and [y] are the middle of the window, measured from the
+ * start and top of the space of [width] by [height].
+ */
+fun nearestCorner(x: Float, y: Float, width: Float, height: Float): MiniCorner {
+    val top = y < height / 2
+    val start = x < width / 2
+    return MiniCorner.entries.first { it.top == top && it.start == start }
+}
+
 /**
  * What the user did with the streams, besides what the engine knows.
  *
@@ -33,6 +52,7 @@ data class OpenStream(val key: StreamKey, val view: StreamView)
  * @param requested the streams the app asked the engine to watch and did not stop yet.
  * @param landscape the full screen was turned to landscape with its button.
  * @param volumeDrafts volumes moved on the slider and not yet reported back by the engine.
+ * @param miniCorner where the user moved the mini window to; it stays there while the app runs.
  */
 data class StreamsLocal(
     val open: OpenStream? = null,
@@ -42,6 +62,7 @@ data class StreamsLocal(
     val requested: Set<StreamKey> = emptySet(),
     val landscape: Boolean = false,
     val volumeDrafts: Map<StreamKey, Int> = emptyMap(),
+    val miniCorner: MiniCorner = MiniCorner.BottomEnd,
 )
 
 /**
@@ -119,6 +140,7 @@ data class StreamsUiState(
     val open: OpenStream? = null,
     val landscape: Boolean = false,
     val directConnectionsQuestion: Boolean = false,
+    val miniCorner: MiniCorner = MiniCorner.BottomEnd,
 ) {
     /** The opened stream, while it still exists. */
     val opened: StreamUi?
@@ -155,6 +177,7 @@ fun streamsUiState(
         open = local.open,
         landscape = local.landscape,
         directConnectionsQuestion = directConnectionsQuestion,
+        miniCorner = local.miniCorner,
     )
 }
 

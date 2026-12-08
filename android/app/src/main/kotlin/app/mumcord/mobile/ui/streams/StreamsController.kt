@@ -87,6 +87,9 @@ class StreamsController(
         current.copy(open = null, dismissed = current.dismissed + key, landscape = false)
     }
 
+    /** The mini window was dragged or moved with an accessibility action to [corner]. */
+    fun moveMiniWindow(corner: MiniCorner) = local.update { it.copy(miniCorner = corner) }
+
     /** The full screen's rotate button: landscape, or back to following the phone. */
     fun toggleLandscape() = local.update { it.copy(landscape = !it.landscape) }
 

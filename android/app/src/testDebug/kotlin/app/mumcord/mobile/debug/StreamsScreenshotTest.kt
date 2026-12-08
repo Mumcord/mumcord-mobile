@@ -42,6 +42,7 @@ import app.mumcord.mobile.ui.connected.ConnectedShell
 import app.mumcord.mobile.ui.connected.ConnectedTab
 import app.mumcord.mobile.ui.connected.connectedUiState
 import app.mumcord.mobile.ui.streams.LocalStreamPicture
+import app.mumcord.mobile.ui.streams.MiniCorner
 import app.mumcord.mobile.ui.streams.OpenStream
 import app.mumcord.mobile.ui.streams.StreamKey
 import app.mumcord.mobile.ui.streams.StreamVideo
@@ -194,6 +195,21 @@ class StreamsScreenshotTest {
         dark,
         watching,
         StreamsLocal(open = OpenStream(key, StreamView.Mini)),
+        tab = ConnectedTab.Chat,
+    )
+
+    @Test
+    fun miniWindowMovedDark() = miniWindowMoved(true)
+
+    @Test
+    fun miniWindowMovedLight() = miniWindowMoved(false)
+
+    /** The mini window dragged to the top left corner (mobile issue #60). */
+    private fun miniWindowMoved(dark: Boolean) = capture(
+        "android-streams-mini-window-moved",
+        dark,
+        watching,
+        StreamsLocal(open = OpenStream(key, StreamView.Mini), miniCorner = MiniCorner.TopStart),
         tab = ConnectedTab.Chat,
     )
 

@@ -585,6 +585,10 @@
 "stream_rotate_portrait" = "Back to portrait";
 "stream_stop" = "Prestať sledovať";
 "stream_expand" = "Open full screen";
+"stream_move_top_left" = "Move to top left";
+"stream_move_top_right" = "Move to top right";
+"stream_move_bottom_left" = "Move to bottom left";
+"stream_move_bottom_right" = "Move to bottom right";
 "stream_leave_full_screen" = "Ukončiť celú obrazovku";
 "stream_chat_strip" = "%1$@ chat";
 "stream_chat_strip_open" = "Show the whole chat";

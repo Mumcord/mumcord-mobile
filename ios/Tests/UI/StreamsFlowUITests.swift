@@ -54,6 +54,33 @@ final class StreamsFlowUITests: XCTestCase {
         expectAppears(app.row("stream-tile", containing: "Tap to watch"))
     }
 
+    /// Mobile issue #60: dragged, the mini window snaps to the nearest corner; a drag is no tap.
+    func testTheMiniWindowSnapsToTheCornerItIsDraggedTo() {
+        let app = connect("stream-colours")
+        tapWhenReady(app.element("stream-tile"))
+        tapWhenReady(app.element("stream-collapse"))
+        let mini = app.element("stream-mini-window")
+        expectAppears(mini)
+        let screen = app.frame
+        XCTAssertGreaterThan(mini.frame.midX, screen.midX, "it starts in the bottom right corner")
+        XCTAssertGreaterThan(mini.frame.midY, screen.midY)
+
+        let start = mini.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
+        let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.15))
+        start.press(forDuration: 0.2, thenDragTo: end)
+        let moved = NSPredicate { _, _ in mini.frame.midX < screen.midX && mini.frame.midY < screen.midY }
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: moved, object: nil)], timeout: 10), .completed, "\(mini.frame)")
+        XCTAssertFalse(app.element("stream-full-screen").exists, "a drag is no tap")
+
+        // A tap still opens it, and it comes back to the corner it was moved to.
+        mini.tapCenter()
+        expectAppears(app.element("stream-full-screen"))
+        tapWhenReady(app.element("stream-collapse"))
+        expectAppears(mini)
+        XCTAssertLessThan(mini.frame.midX, screen.midX)
+        XCTAssertLessThan(mini.frame.midY, screen.midY)
+    }
+
     func testOnWifiTheTileStartsByItself() {
         let app = connect("stream-colours")
         let tile = app.element("stream-tile")
