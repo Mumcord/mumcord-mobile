@@ -8,8 +8,10 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
@@ -267,7 +269,8 @@ class ChatUiFlowTest {
         await { shown(QUICK_REACTION_MORE_TEST_TAG) }
         compose.onNodeWithTag(QUICK_REACTION_MORE_TEST_TAG).performClick()
         await { shown(EMOJI_PICKER_SEARCH_TEST_TAG) }
-        compose.onNodeWithTag(EMOJI_PICKER_SEARCH_TEST_TAG).performTextInput("pizza")
+        // The tag sits on the field with its label; the text goes into the editable node in it.
+        compose.onNode(hasSetTextAction() and hasAnyAncestor(hasTestTag(EMOJI_PICKER_SEARCH_TEST_TAG))).performTextInput("pizza")
         await { exists("🍕") }
         compose.onNodeWithText("🍕").performClick()
         await { shown(REACTION_CHIP_TEST_TAG) }
