@@ -5,7 +5,7 @@ import MumcordBridge
 import XCTest
 @testable import Mumcord
 
-private let hash = "0123456789abcdef0123456789abcdef01234567"
+private let knownHash = "0123456789abcdef0123456789abcdef01234567"
 private let server = ReportServer(host: "voice.example.org", port: 64738, name: "Example Voice")
 private let client = ReportClient(version: "0.2.0", osVersion: "18.2")
 
@@ -24,7 +24,7 @@ final class AbuseReportTests: XCTestCase {
             subject: ReportSubject(
                 session: 6,
                 name: "SomeUser",
-                certHash: hash,
+                certHash: knownHash,
                 registered: false,
                 comment: "Their profile comment, as plain text",
                 channel: "Lobby",
@@ -42,7 +42,7 @@ final class AbuseReportTests: XCTestCase {
             "channel": "Lobby",
             "target": [
                 "name": "SomeUser",
-                "cert_hash": hash,
+                "cert_hash": knownHash,
                 "registered": false,
                 "comment": "Their profile comment, as plain text",
             ],
@@ -161,9 +161,9 @@ final class AbuseReportTests: XCTestCase {
                 client: client
             ).target.certHash
         }
-        XCTAssertEqual(make(hash.uppercased()), hash)
+        XCTAssertEqual(make(knownHash.uppercased()), knownHash)
         XCTAssertNil(make("hash-anna"))
-        XCTAssertNil(make(String(hash.dropLast())))
+        XCTAssertNil(make(String(knownHash.dropLast())))
         XCTAssertNil(make(nil))
     }
 
