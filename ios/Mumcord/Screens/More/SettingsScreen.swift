@@ -148,6 +148,9 @@ struct SettingsScreen: View {
                 VoiceQualitySettingsRows(ui: quality, actions: actions.voiceQuality)
             }
         }
+        // With the accessibility text sizes the stack squeezed the first rows below their texts'
+        // height, so they ran into each other: the list keeps the height its rows need.
+        .fixedSize(horizontal: false, vertical: true)
         // The voice settings and the bitrate sent now are read while the settings show them.
         .task { await actions.voiceQuality.watch() }
     }
