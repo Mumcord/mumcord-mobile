@@ -993,7 +993,7 @@
 "channel_audio_preset_voice" = "Glas";
 "channel_audio_preset_voice_sub" = "Privzeto";
 "channel_audio_preset_music" = "Glasba";
-"channel_audio_preset_music_sub" = "Quality + Max";
+"channel_audio_preset_music_sub" = "Kakovost + %1$ld kbit/s";
 "channel_audio_preset_jam" = "Jam";
 "channel_audio_preset_jam_sub" = "Nizka zakasnitev";
 "channel_audio_music_sub" = "Kodirnik, prilagojen glasbi; dušenje šuma izklopljeno.";

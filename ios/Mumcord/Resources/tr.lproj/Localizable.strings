@@ -993,7 +993,7 @@
 "channel_audio_preset_voice" = "Konuşma";
 "channel_audio_preset_voice_sub" = "Varsayılanlar";
 "channel_audio_preset_music" = "Müzik";
-"channel_audio_preset_music_sub" = "Quality + Max";
+"channel_audio_preset_music_sub" = "Kalite + %1$ld kbit/s";
 "channel_audio_preset_jam" = "Jam";
 "channel_audio_preset_jam_sub" = "Düşük gecikme";
 "channel_audio_music_sub" = "Müziğe göre ayarlı kodlayıcı; gürültü bastırma kapalı.";

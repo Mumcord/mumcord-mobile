@@ -44,7 +44,7 @@
     <string name="channel_audio_preset_voice">Hlas</string>
     <string name="channel_audio_preset_voice_sub">Predvolené</string>
     <string name="channel_audio_preset_music">Hudba</string>
-    <string name="channel_audio_preset_music_sub">Quality + Max</string>
+    <string name="channel_audio_preset_music_sub">Kvalita + %1$d kbit/s</string>
     <string name="channel_audio_preset_jam">Jam</string>
     <string name="channel_audio_preset_jam_sub">Nízka latencia</string>
     <string name="channel_audio_music_sub">Kodér vyladený pre hudbu; potlačenie šumu vypnuté.</string>

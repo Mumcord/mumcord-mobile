@@ -993,7 +993,7 @@
 "channel_audio_preset_voice" = "Hlas";
 "channel_audio_preset_voice_sub" = "Výchozí";
 "channel_audio_preset_music" = "Hudba";
-"channel_audio_preset_music_sub" = "Quality + Max";
+"channel_audio_preset_music_sub" = "Kvalita + %1$ld kbit/s";
 "channel_audio_preset_jam" = "Jam";
 "channel_audio_preset_jam_sub" = "Nízká latence";
 "channel_audio_music_sub" = "Kodér vyladěný pro hudbu; potlačení šumu vypnuto.";

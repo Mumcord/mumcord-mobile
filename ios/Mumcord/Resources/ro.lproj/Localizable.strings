@@ -993,7 +993,7 @@
 "channel_audio_preset_voice" = "Voce";
 "channel_audio_preset_voice_sub" = "Implicit";
 "channel_audio_preset_music" = "Muzică";
-"channel_audio_preset_music_sub" = "Quality + Max";
+"channel_audio_preset_music_sub" = "Calitate + %1$ld kbit/s";
 "channel_audio_preset_jam" = "Jam";
 "channel_audio_preset_jam_sub" = "Latență redusă";
 "channel_audio_music_sub" = "Encoder optimizat pentru muzică; suprimarea zgomotului dezactivată.";

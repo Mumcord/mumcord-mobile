@@ -1147,7 +1147,7 @@ enum Strings {
     static var channelAudioPresetVoice: String { text("channel_audio_preset_voice") }
     static var channelAudioPresetVoiceSub: String { text("channel_audio_preset_voice_sub") }
     static var channelAudioPresetMusic: String { text("channel_audio_preset_music") }
-    static var channelAudioPresetMusicSub: String { text("channel_audio_preset_music_sub") }
+    static func channelAudioPresetMusicSub(_ p1: Int) -> String { format("channel_audio_preset_music_sub", p1) }
     static var channelAudioPresetJam: String { text("channel_audio_preset_jam") }
     static var channelAudioPresetJamSub: String { text("channel_audio_preset_jam_sub") }
     static var channelAudioMusicSub: String { text("channel_audio_music_sub") }

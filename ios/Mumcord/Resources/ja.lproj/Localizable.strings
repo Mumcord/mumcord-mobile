@@ -993,7 +993,7 @@
 "channel_audio_preset_voice" = "ボイス";
 "channel_audio_preset_voice_sub" = "デフォルト";
 "channel_audio_preset_music" = "音楽";
-"channel_audio_preset_music_sub" = "Quality + Max";
+"channel_audio_preset_music_sub" = "高音質 + %1$ld kbit/s";
 "channel_audio_preset_jam" = "ジャム";
 "channel_audio_preset_jam_sub" = "低遅延";
 "channel_audio_music_sub" = "音楽向けに調整したエンコーダー。ノイズ抑制はオフ。";

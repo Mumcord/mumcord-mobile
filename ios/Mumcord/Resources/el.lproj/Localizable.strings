@@ -993,7 +993,7 @@
 "channel_audio_preset_voice" = "Φωνή";
 "channel_audio_preset_voice_sub" = "Προεπιλογές";
 "channel_audio_preset_music" = "Μουσική";
-"channel_audio_preset_music_sub" = "Quality + Max";
+"channel_audio_preset_music_sub" = "Ποιότητα + %1$ld kbit/s";
 "channel_audio_preset_jam" = "Jam";
 "channel_audio_preset_jam_sub" = "Χαμηλή καθυστέρηση";
 "channel_audio_music_sub" = "Κωδικοποιητής ρυθμισμένος για μουσική· η καταστολή θορύβου είναι απενεργοποιημένη.";

@@ -993,7 +993,7 @@
 "channel_audio_preset_voice" = "Голос";
 "channel_audio_preset_voice_sub" = "Типові";
 "channel_audio_preset_music" = "Музика";
-"channel_audio_preset_music_sub" = "Quality + Max";
+"channel_audio_preset_music_sub" = "Якість + %1$ld кбіт/с";
 "channel_audio_preset_jam" = "Джем";
 "channel_audio_preset_jam_sub" = "Низька затримка";
 "channel_audio_music_sub" = "Кодер налаштовано на музику; шумозаглушення вимкнено.";

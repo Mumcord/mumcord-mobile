@@ -521,7 +521,6 @@
   "quality_voice_settings": "Voice settings",
   "quality_open": "Voice quality, ping {{arg1}}",
   "channel_audio_open": "Audio for this channel…",
-  "channel_audio_preset_music_sub": "Quality + Max",
   "channel_audio_follow": "Follow global setting ({{arg1}})",
   "channel_audio_follows": "Follows global setting ({{arg1}})",
   "channel_audio_bitrate": "Bitrate cap",

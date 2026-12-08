@@ -44,7 +44,7 @@
     <string name="channel_audio_preset_voice">Beszéd</string>
     <string name="channel_audio_preset_voice_sub">Alapértelmezett</string>
     <string name="channel_audio_preset_music">Zene</string>
-    <string name="channel_audio_preset_music_sub">Quality + Max</string>
+    <string name="channel_audio_preset_music_sub">Minőség + %1$d kbit/s</string>
     <string name="channel_audio_preset_jam">Jam</string>
     <string name="channel_audio_preset_jam_sub">Alacsony késleltetés</string>
     <string name="channel_audio_music_sub">Zenére hangolt kódoló; zajszűrés kikapcsolva.</string>

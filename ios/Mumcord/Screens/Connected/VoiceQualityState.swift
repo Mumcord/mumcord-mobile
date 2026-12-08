@@ -11,8 +11,10 @@ let bitrateOpusMaxKbps: UInt32 = 510
 /// From this share of the server limit the bandwidth meter warns, as on the desktop.
 let bandwidthWarningPermille: UInt32 = 800
 
-/// The quick presets of "Audio for this channel", as on the desktop, except that "Music" caps
-/// the bitrate at "Max" as mockup `23-channel-audio` shows, not at the desktop's 256 kbit/s.
+/// Bitrate cap of the "Music" preset, as on the desktop.
+let musicPresetKbps: UInt32 = 256
+
+/// The quick presets of "Audio for this channel", as on the desktop.
 enum ChannelAudioPreset: CaseIterable, Equatable {
     /// Everything follows the global settings.
     case voice
@@ -22,7 +24,7 @@ enum ChannelAudioPreset: CaseIterable, Equatable {
     var profile: ChannelAudioProfile {
         switch self {
         case .voice: ChannelAudioProfile(musicQuality: nil, lowLatency: nil, bitrateKbps: nil)
-        case .music: ChannelAudioProfile(musicQuality: true, lowLatency: nil, bitrateKbps: bitrateOpusMaxKbps)
+        case .music: ChannelAudioProfile(musicQuality: true, lowLatency: nil, bitrateKbps: musicPresetKbps)
         case .jam: ChannelAudioProfile(musicQuality: nil, lowLatency: true, bitrateKbps: nil)
         }
     }

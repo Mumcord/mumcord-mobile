@@ -44,7 +44,7 @@
     <string name="channel_audio_preset_voice">Spraak</string>
     <string name="channel_audio_preset_voice_sub">Standaard</string>
     <string name="channel_audio_preset_music">Muziek</string>
-    <string name="channel_audio_preset_music_sub">Quality + Max</string>
+    <string name="channel_audio_preset_music_sub">Kwaliteit + %1$d kbit/s</string>
     <string name="channel_audio_preset_jam">Jam</string>
     <string name="channel_audio_preset_jam_sub">Lage latentie</string>
     <string name="channel_audio_music_sub">Op muziek afgestemde encoder; ruisonderdrukking uit.</string>

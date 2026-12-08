@@ -44,7 +44,7 @@
     <string name="channel_audio_preset_voice">Voz</string>
     <string name="channel_audio_preset_voice_sub">Predeterminado</string>
     <string name="channel_audio_preset_music">Música</string>
-    <string name="channel_audio_preset_music_sub">Quality + Max</string>
+    <string name="channel_audio_preset_music_sub">Calidad + %1$d kbit/s</string>
     <string name="channel_audio_preset_jam">Jam</string>
     <string name="channel_audio_preset_jam_sub">Baja latencia</string>
     <string name="channel_audio_music_sub">Codificador optimizado para música; supresión de ruido desactivada.</string>

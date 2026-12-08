@@ -44,7 +44,7 @@
     <string name="channel_audio_preset_voice">ボイス</string>
     <string name="channel_audio_preset_voice_sub">デフォルト</string>
     <string name="channel_audio_preset_music">音楽</string>
-    <string name="channel_audio_preset_music_sub">Quality + Max</string>
+    <string name="channel_audio_preset_music_sub">高音質 + %1$d kbit/s</string>
     <string name="channel_audio_preset_jam">ジャム</string>
     <string name="channel_audio_preset_jam_sub">低遅延</string>
     <string name="channel_audio_music_sub">音楽向けに調整したエンコーダー。ノイズ抑制はオフ。</string>

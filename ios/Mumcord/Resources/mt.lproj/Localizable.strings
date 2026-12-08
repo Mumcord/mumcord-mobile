@@ -993,7 +993,7 @@
 "channel_audio_preset_voice" = "Vuċi";
 "channel_audio_preset_voice_sub" = "Default";
 "channel_audio_preset_music" = "Mużika";
-"channel_audio_preset_music_sub" = "Quality + Max";
+"channel_audio_preset_music_sub" = "Kwalità + %1$ld kbit/s";
 "channel_audio_preset_jam" = "Jam";
 "channel_audio_preset_jam_sub" = "Latenza baxxa";
 "channel_audio_music_sub" = "Encoder irranġat għall-mużika; it-tnaqqis tal-istorbju mitfi.";

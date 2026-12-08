@@ -44,7 +44,7 @@
     <string name="channel_audio_preset_voice">Голос</string>
     <string name="channel_audio_preset_voice_sub">Типові</string>
     <string name="channel_audio_preset_music">Музика</string>
-    <string name="channel_audio_preset_music_sub">Quality + Max</string>
+    <string name="channel_audio_preset_music_sub">Якість + %1$d кбіт/с</string>
     <string name="channel_audio_preset_jam">Джем</string>
     <string name="channel_audio_preset_jam_sub">Низька затримка</string>
     <string name="channel_audio_music_sub">Кодер налаштовано на музику; шумозаглушення вимкнено.</string>

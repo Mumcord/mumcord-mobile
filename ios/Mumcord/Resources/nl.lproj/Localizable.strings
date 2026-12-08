@@ -993,7 +993,7 @@
 "channel_audio_preset_voice" = "Spraak";
 "channel_audio_preset_voice_sub" = "Standaard";
 "channel_audio_preset_music" = "Muziek";
-"channel_audio_preset_music_sub" = "Quality + Max";
+"channel_audio_preset_music_sub" = "Kwaliteit + %1$ld kbit/s";
 "channel_audio_preset_jam" = "Jam";
 "channel_audio_preset_jam_sub" = "Lage latentie";
 "channel_audio_music_sub" = "Op muziek afgestemde encoder; ruisonderdrukking uit.";

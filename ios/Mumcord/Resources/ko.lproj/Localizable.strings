@@ -993,7 +993,7 @@
 "channel_audio_preset_voice" = "음성";
 "channel_audio_preset_voice_sub" = "기본값";
 "channel_audio_preset_music" = "음악";
-"channel_audio_preset_music_sub" = "Quality + Max";
+"channel_audio_preset_music_sub" = "품질 + %1$ldkbit/s";
 "channel_audio_preset_jam" = "합주";
 "channel_audio_preset_jam_sub" = "저지연";
 "channel_audio_music_sub" = "음악에 맞춘 인코더, 소음 억제 꺼짐.";

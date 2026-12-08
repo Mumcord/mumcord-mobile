@@ -993,7 +993,7 @@
 "channel_audio_preset_voice" = "Beszéd";
 "channel_audio_preset_voice_sub" = "Alapértelmezett";
 "channel_audio_preset_music" = "Zene";
-"channel_audio_preset_music_sub" = "Quality + Max";
+"channel_audio_preset_music_sub" = "Minőség + %1$ld kbit/s";
 "channel_audio_preset_jam" = "Jam";
 "channel_audio_preset_jam_sub" = "Alacsony késleltetés";
 "channel_audio_music_sub" = "Zenére hangolt kódoló; zajszűrés kikapcsolva.";

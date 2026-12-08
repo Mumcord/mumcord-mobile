@@ -44,7 +44,7 @@
     <string name="channel_audio_preset_voice">语音</string>
     <string name="channel_audio_preset_voice_sub">默认</string>
     <string name="channel_audio_preset_music">音乐</string>
-    <string name="channel_audio_preset_music_sub">Quality + Max</string>
+    <string name="channel_audio_preset_music_sub">音质 + %1$d kbit/s</string>
     <string name="channel_audio_preset_jam">合奏</string>
     <string name="channel_audio_preset_jam_sub">低延迟</string>
     <string name="channel_audio_music_sub">音乐调校的编码器；降噪关闭。</string>

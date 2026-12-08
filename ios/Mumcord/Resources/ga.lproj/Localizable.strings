@@ -993,7 +993,7 @@
 "channel_audio_preset_voice" = "Guth";
 "channel_audio_preset_voice_sub" = "Réamhshocruithe";
 "channel_audio_preset_music" = "Ceol";
-"channel_audio_preset_music_sub" = "Quality + Max";
+"channel_audio_preset_music_sub" = "Cáilíocht + %1$ld kbit/s";
 "channel_audio_preset_jam" = "Jam";
 "channel_audio_preset_jam_sub" = "Moill íseal";
 "channel_audio_music_sub" = "Ionchódóir atá tiúnta don cheol; laghdú torainn as.";

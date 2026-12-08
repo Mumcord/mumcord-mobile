@@ -44,7 +44,7 @@
     <string name="channel_audio_preset_voice">Rödd</string>
     <string name="channel_audio_preset_voice_sub">Sjálfgefið</string>
     <string name="channel_audio_preset_music">Tónlist</string>
-    <string name="channel_audio_preset_music_sub">Quality + Max</string>
+    <string name="channel_audio_preset_music_sub">Gæði + %1$d kbit/s</string>
     <string name="channel_audio_preset_jam">Djamm</string>
     <string name="channel_audio_preset_jam_sub">Lítil töf</string>
     <string name="channel_audio_music_sub">Kóðari stilltur fyrir tónlist; suðdeyfing af.</string>

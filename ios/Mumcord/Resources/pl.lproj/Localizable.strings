@@ -993,7 +993,7 @@
 "channel_audio_preset_voice" = "Głos";
 "channel_audio_preset_voice_sub" = "Domyślne";
 "channel_audio_preset_music" = "Muzyka";
-"channel_audio_preset_music_sub" = "Quality + Max";
+"channel_audio_preset_music_sub" = "Jakość + %1$ld kbit/s";
 "channel_audio_preset_jam" = "Jam";
 "channel_audio_preset_jam_sub" = "Niskie opóźnienie";
 "channel_audio_music_sub" = "Koder dostrojony do muzyki; tłumienie szumów wyłączone.";

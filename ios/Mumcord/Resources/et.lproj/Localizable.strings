@@ -993,7 +993,7 @@
 "channel_audio_preset_voice" = "Hääl";
 "channel_audio_preset_voice_sub" = "Vaikeseaded";
 "channel_audio_preset_music" = "Muusika";
-"channel_audio_preset_music_sub" = "Quality + Max";
+"channel_audio_preset_music_sub" = "Kvaliteet + %1$ld kbit/s";
 "channel_audio_preset_jam" = "Jam";
 "channel_audio_preset_jam_sub" = "Väike viivitus";
 "channel_audio_music_sub" = "Muusikale häälestatud kodeerija; mürasummutus välja lülitatud.";

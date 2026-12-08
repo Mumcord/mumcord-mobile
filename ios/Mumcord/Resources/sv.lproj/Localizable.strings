@@ -993,7 +993,7 @@
 "channel_audio_preset_voice" = "Röst";
 "channel_audio_preset_voice_sub" = "Standard";
 "channel_audio_preset_music" = "Musik";
-"channel_audio_preset_music_sub" = "Quality + Max";
+"channel_audio_preset_music_sub" = "Kvalitet + %1$ld kbit/s";
 "channel_audio_preset_jam" = "Jam";
 "channel_audio_preset_jam_sub" = "Låg latens";
 "channel_audio_music_sub" = "Kodare optimerad för musik; brusreducering av.";

@@ -44,7 +44,7 @@
     <string name="channel_audio_preset_voice">Voce</string>
     <string name="channel_audio_preset_voice_sub">Implicit</string>
     <string name="channel_audio_preset_music">Muzică</string>
-    <string name="channel_audio_preset_music_sub">Quality + Max</string>
+    <string name="channel_audio_preset_music_sub">Calitate + %1$d kbit/s</string>
     <string name="channel_audio_preset_jam">Jam</string>
     <string name="channel_audio_preset_jam_sub">Latență redusă</string>
     <string name="channel_audio_music_sub">Encoder optimizat pentru muzică; suprimarea zgomotului dezactivată.</string>

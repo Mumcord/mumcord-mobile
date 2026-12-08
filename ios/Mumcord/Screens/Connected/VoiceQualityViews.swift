@@ -531,7 +531,7 @@ private struct PresetCard: View {
         let colors = theme.colors
         let (name, hint): (String, String) = switch preset {
         case .voice: (Strings.channelAudioPresetVoice, Strings.channelAudioPresetVoiceSub)
-        case .music: (Strings.channelAudioPresetMusic, Strings.channelAudioPresetMusicSub)
+        case .music: (Strings.channelAudioPresetMusic, Strings.channelAudioPresetMusicSub(Int(musicPresetKbps)))
         case .jam: (Strings.channelAudioPresetJam, Strings.channelAudioPresetJamSub)
         }
         Button(action: action) {

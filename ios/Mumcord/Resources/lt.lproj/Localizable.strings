@@ -993,7 +993,7 @@
 "channel_audio_preset_voice" = "Balsas";
 "channel_audio_preset_voice_sub" = "Numatytieji";
 "channel_audio_preset_music" = "Muzika";
-"channel_audio_preset_music_sub" = "Quality + Max";
+"channel_audio_preset_music_sub" = "Kokybė + %1$ld kbit/s";
 "channel_audio_preset_jam" = "Jam";
 "channel_audio_preset_jam_sub" = "Maža delsa";
 "channel_audio_music_sub" = "Muzikai pritaikytas kodavimas; triukšmo slopinimas išjungtas.";

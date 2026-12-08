@@ -1090,7 +1090,7 @@
 "channel_audio_preset_voice" = "Voice";
 "channel_audio_preset_voice_sub" = "Defaults";
 "channel_audio_preset_music" = "Music";
-"channel_audio_preset_music_sub" = "Quality + Max";
+"channel_audio_preset_music_sub" = "Quality + %1$ld kbit/s";
 "channel_audio_preset_jam" = "Jam";
 "channel_audio_preset_jam_sub" = "Low latency";
 "channel_audio_music_sub" = "Music-tuned encoder; noise suppression off.";

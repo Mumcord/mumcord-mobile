@@ -993,7 +993,7 @@
 "channel_audio_preset_voice" = "Voz";
 "channel_audio_preset_voice_sub" = "Predeterminado";
 "channel_audio_preset_music" = "Música";
-"channel_audio_preset_music_sub" = "Quality + Max";
+"channel_audio_preset_music_sub" = "Calidad + %1$ld kbit/s";
 "channel_audio_preset_jam" = "Jam";
 "channel_audio_preset_jam_sub" = "Baja latencia";
 "channel_audio_music_sub" = "Codificador optimizado para música; supresión de ruido desactivada.";

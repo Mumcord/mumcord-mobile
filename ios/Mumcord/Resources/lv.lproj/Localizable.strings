@@ -993,7 +993,7 @@
 "channel_audio_preset_voice" = "Balss";
 "channel_audio_preset_voice_sub" = "Noklusējums";
 "channel_audio_preset_music" = "Mūzika";
-"channel_audio_preset_music_sub" = "Quality + Max";
+"channel_audio_preset_music_sub" = "Kvalitāte + %1$ld kbit/s";
 "channel_audio_preset_jam" = "Jam";
 "channel_audio_preset_jam_sub" = "Zema aizkave";
 "channel_audio_music_sub" = "Mūzikai pielāgots kodētājs; trokšņu slāpēšana izslēgta.";

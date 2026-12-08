@@ -993,7 +993,7 @@
 "channel_audio_preset_voice" = "Говор";
 "channel_audio_preset_voice_sub" = "По подразбиране";
 "channel_audio_preset_music" = "Музика";
-"channel_audio_preset_music_sub" = "Quality + Max";
+"channel_audio_preset_music_sub" = "Качество + %1$ld kbit/s";
 "channel_audio_preset_jam" = "Jam";
 "channel_audio_preset_jam_sub" = "Ниско закъснение";
 "channel_audio_music_sub" = "Енкодер, настроен за музика; шумопотискането е изключено.";

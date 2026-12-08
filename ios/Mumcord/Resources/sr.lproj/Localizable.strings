@@ -993,7 +993,7 @@
 "channel_audio_preset_voice" = "Глас";
 "channel_audio_preset_voice_sub" = "Подразумевано";
 "channel_audio_preset_music" = "Музика";
-"channel_audio_preset_music_sub" = "Quality + Max";
+"channel_audio_preset_music_sub" = "Квалитет + %1$ld kbit/s";
 "channel_audio_preset_jam" = "Свирка";
 "channel_audio_preset_jam_sub" = "Мало кашњење";
 "channel_audio_music_sub" = "Енкодер подешен за музику; потискивање шума је искључено.";

@@ -44,7 +44,7 @@
     <string name="channel_audio_preset_voice">語音</string>
     <string name="channel_audio_preset_voice_sub">預設值</string>
     <string name="channel_audio_preset_music">音樂</string>
-    <string name="channel_audio_preset_music_sub">Quality + Max</string>
+    <string name="channel_audio_preset_music_sub">高品質 + %1$d kbit/s</string>
     <string name="channel_audio_preset_jam">即興演奏</string>
     <string name="channel_audio_preset_jam_sub">低延遲</string>
     <string name="channel_audio_music_sub">針對音樂調整的編碼器；噪音抑制關閉。</string>

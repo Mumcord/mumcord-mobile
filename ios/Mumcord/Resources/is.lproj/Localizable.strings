@@ -993,7 +993,7 @@
 "channel_audio_preset_voice" = "Rödd";
 "channel_audio_preset_voice_sub" = "Sjálfgefið";
 "channel_audio_preset_music" = "Tónlist";
-"channel_audio_preset_music_sub" = "Quality + Max";
+"channel_audio_preset_music_sub" = "Gæði + %1$ld kbit/s";
 "channel_audio_preset_jam" = "Djamm";
 "channel_audio_preset_jam_sub" = "Lítil töf";
 "channel_audio_music_sub" = "Kóðari stilltur fyrir tónlist; suðdeyfing af.";

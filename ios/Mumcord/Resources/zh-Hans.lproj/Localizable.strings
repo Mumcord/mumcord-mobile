@@ -993,7 +993,7 @@
 "channel_audio_preset_voice" = "语音";
 "channel_audio_preset_voice_sub" = "默认";
 "channel_audio_preset_music" = "音乐";
-"channel_audio_preset_music_sub" = "Quality + Max";
+"channel_audio_preset_music_sub" = "音质 + %1$ld kbit/s";
 "channel_audio_preset_jam" = "合奏";
 "channel_audio_preset_jam_sub" = "低延迟";
 "channel_audio_music_sub" = "音乐调校的编码器；降噪关闭。";

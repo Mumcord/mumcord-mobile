@@ -993,7 +993,7 @@
 "channel_audio_preset_voice" = "語音";
 "channel_audio_preset_voice_sub" = "預設值";
 "channel_audio_preset_music" = "音樂";
-"channel_audio_preset_music_sub" = "Quality + Max";
+"channel_audio_preset_music_sub" = "質素 + %1$ld kbit/s";
 "channel_audio_preset_jam" = "合奏";
 "channel_audio_preset_jam_sub" = "低延遲";
 "channel_audio_music_sub" = "為音樂調校的編碼器；降噪已關閉。";

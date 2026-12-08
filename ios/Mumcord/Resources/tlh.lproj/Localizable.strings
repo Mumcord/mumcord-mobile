@@ -993,7 +993,7 @@
 "channel_audio_preset_voice" = "ghogh";
 "channel_audio_preset_voice_sub" = "motlh";
 "channel_audio_preset_music" = "QoQ";
-"channel_audio_preset_music_sub" = "Quality + Max";
+"channel_audio_preset_music_sub" = "pov + %1$ld kbit/s";
 "channel_audio_preset_jam" = "QoQ ghom";
 "channel_audio_preset_jam_sub" = "mIm mach";
 "channel_audio_music_sub" = "QoQvaD ngoqwI' lanlu'; chuS jey chu'Ha'lu'.";

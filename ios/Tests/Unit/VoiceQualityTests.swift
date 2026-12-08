@@ -46,7 +46,7 @@ final class VoiceQualityTests: XCTestCase {
 
     func testThePresetsAreTheDesktopsAndAChangedProfileIsNone() {
         XCTAssertEqual(ChannelAudioPreset.of(ChannelAudioProfile(musicQuality: nil, lowLatency: nil, bitrateKbps: nil)), .voice)
-        XCTAssertEqual(ChannelAudioPreset.of(ChannelAudioProfile(musicQuality: true, lowLatency: nil, bitrateKbps: 510)), .music)
+        XCTAssertEqual(ChannelAudioPreset.of(ChannelAudioProfile(musicQuality: true, lowLatency: nil, bitrateKbps: 256)), .music)
         XCTAssertEqual(ChannelAudioPreset.of(ChannelAudioProfile(musicQuality: nil, lowLatency: true, bitrateKbps: nil)), .jam)
         XCTAssertNil(ChannelAudioPreset.of(ChannelAudioProfile(musicQuality: true, lowLatency: nil, bitrateKbps: 64)))
     }

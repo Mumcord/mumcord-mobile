@@ -993,7 +993,7 @@
 "channel_audio_preset_voice" = "वॉइस";
 "channel_audio_preset_voice_sub" = "डिफ़ॉल्ट";
 "channel_audio_preset_music" = "म्यूज़िक";
-"channel_audio_preset_music_sub" = "Quality + Max";
+"channel_audio_preset_music_sub" = "क्वालिटी + %1$ld kbit/s";
 "channel_audio_preset_jam" = "जैम";
 "channel_audio_preset_jam_sub" = "लो लेटेंसी";
 "channel_audio_music_sub" = "म्यूज़िक के लिए ट्यून किया गया एन्कोडर; नॉइज़ सप्रेशन बंद।";

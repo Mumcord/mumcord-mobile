@@ -993,7 +993,7 @@
 "channel_audio_preset_voice" = "Glas";
 "channel_audio_preset_voice_sub" = "Zadano";
 "channel_audio_preset_music" = "Muzika";
-"channel_audio_preset_music_sub" = "Quality + Max";
+"channel_audio_preset_music_sub" = "Kvalitet + %1$ld kbit/s";
 "channel_audio_preset_jam" = "Jam";
 "channel_audio_preset_jam_sub" = "Nisko kašnjenje";
 "channel_audio_music_sub" = "Koder prilagođen muzici; potiskivanje šuma isključeno.";

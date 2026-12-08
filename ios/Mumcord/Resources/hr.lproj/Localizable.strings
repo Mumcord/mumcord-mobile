@@ -993,7 +993,7 @@
 "channel_audio_preset_voice" = "Govor";
 "channel_audio_preset_voice_sub" = "Zadano";
 "channel_audio_preset_music" = "Glazba";
-"channel_audio_preset_music_sub" = "Quality + Max";
+"channel_audio_preset_music_sub" = "Kvaliteta + %1$ld kbit/s";
 "channel_audio_preset_jam" = "Jam";
 "channel_audio_preset_jam_sub" = "Niska latencija";
 "channel_audio_music_sub" = "Enkoder prilagođen glazbi; potiskivanje šuma isključeno.";
