@@ -16,6 +16,7 @@ typealias MediaPolicy = @Sendable () -> Bool
 final class ChatStore: @unchecked Sendable {
     static let pageSize: UInt32 = 50
     static let mentionLimit: UInt32 = 8
+    static let emojiSearchLimit: UInt32 = 90
     private static let incomingBuffer = 256
 
     private let session: SessionStore
@@ -27,6 +28,7 @@ final class ChatStore: @unchecked Sendable {
     private var changedObservers: [UUID: AsyncStream<ChatMessage>.Continuation] = [:]
     private var notificationObservers: [UUID: AsyncStream<ChatNotification>.Continuation] = [:]
     private var fileObservers: [UUID: AsyncStream<FileChange>.Continuation] = [:]
+    private var reactionObservers: [UUID: AsyncStream<ReactionsChange>.Continuation] = [:]
     private let conversationList = Observed<[Conversation]>([])
     private let requestList = Observed(noRequests)
     private let blockedList = Observed<[BlockedPerson]>([])
@@ -61,6 +63,8 @@ final class ChatStore: @unchecked Sendable {
                     self?.publishChange(message)
                     // It may be the last message of a conversation in the list.
                     if !message.chat.isChannel { self?.refreshConversations() }
+                case .chatReactionsChanged(let messageId, let reactions):
+                    self?.publish(ReactionsChange(messageId: messageId, reactions: reactions))
                 case .chatNotification(let notification):
                     self?.publish(notification)
                 case .messageRequestsChanged(let requests):
@@ -206,6 +210,7 @@ final class ChatStore: @unchecked Sendable {
         incomingObservers[id] = nil
         changedObservers[id] = nil
         notificationObservers[id] = nil
+        reactionObservers[id] = nil
         lock.unlock()
     }
 
@@ -241,6 +246,25 @@ final class ChatStore: @unchecked Sendable {
         lock.lock()
         defer { lock.unlock() }
         for observer in fileObservers.values {
+            observer.yield(change)
+        }
+    }
+
+    /// New reaction chips of a message, whoever reacted; never a new message and never unread.
+    func reactionChanges() -> AsyncStream<ReactionsChange> {
+        let id = UUID()
+        return AsyncStream(bufferingPolicy: .bufferingNewest(Self.incomingBuffer)) { continuation in
+            lock.lock()
+            reactionObservers[id] = continuation
+            lock.unlock()
+            continuation.onTermination = { [weak self] _ in self?.removeObserver(id) }
+        }
+    }
+
+    private func publish(_ change: ReactionsChange) {
+        lock.lock()
+        defer { lock.unlock() }
+        for observer in reactionObservers.values {
             observer.yield(change)
         }
     }
@@ -462,6 +486,29 @@ final class ChatStore: @unchecked Sendable {
         await session.call("unblock person") { try await $0.unblockPerson(id: id) }
     }
 
+    // MARK: Reactions (FR-5.122, FR-5.123)
+
+    /// Adds (`add`) or takes back the user's reaction `emoji`; the message's chips after it.
+    func react(messageId: String, emoji: String, add: Bool) async -> Outcome<[Reaction]> {
+        await session.call("react") { try await $0.reactToMessage(messageId: messageId, emoji: emoji, add: add) }
+    }
+
+    /// The quick row and "Recently used", with the names in `language`.
+    func emojiPicks(language: String) async -> EmojiPicks? {
+        await session.call("emoji picks") { try await $0.emojiPicks(language: language) }.value
+    }
+
+    func searchEmoji(_ query: String, language: String) async -> [EmojiInfo] {
+        await session.call("emoji search") {
+            try await $0.searchEmoji(query: query, language: language, limit: Self.emojiSearchLimit)
+        }.value ?? []
+    }
+
+    /// The skin tone of every emoji, 0 (none) to 5; shared with the desktop.
+    func setSkinTone(_ tone: Int) async -> Outcome<Void> {
+        await session.updateAppSettings { $0.emojiSkinTone = UInt8(tone) }
+    }
+
     func gifFavourites() async -> [GifFavourite] {
         await session.call("gif favourites") { try await $0.gifFavourites() }.value ?? []
     }
@@ -477,6 +524,12 @@ final class ChatStore: @unchecked Sendable {
 }
 
 private let noRequests = MessageRequests(incoming: [], sent: [])
+
+/// The reaction chips of the message `messageId` changed to `reactions`.
+struct ReactionsChange: Sendable {
+    let messageId: String
+    let reactions: [Reaction]
+}
 
 /// A value that can be read from any thread and followed as a stream: the value of the moment
 /// first, then every later one, in order.

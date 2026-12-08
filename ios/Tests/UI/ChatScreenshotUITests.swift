@@ -98,6 +98,49 @@ final class ChatScreenshotUITests: XCTestCase {
         capture(app, "chat-delete", theme: theme)
     }
 
+    // Reactions and the emoji picker (FR-5.122, FR-5.123); no mockup, as on Android.
+
+    private func reactionChips(theme: String) {
+        let app = openChat("chat,chat-reactions", theme: theme)
+        expectAppears(app.element("reaction-more-chips"))
+        capture(app, "reactions-chips", theme: theme)
+    }
+
+    private func quickRow(theme: String) {
+        let app = openChat("chat,chat-reactions,reactions-quick", theme: theme)
+        expectAppears(app.element("quick-reaction-more"))
+        capture(app, "reactions-quick-row", theme: theme)
+    }
+
+    private func picker(theme: String) {
+        let app = openChat("chat,chat-reactions,reactions-picker,skin-tone-3,recent-emoji", theme: theme)
+        expectAppears(app.element("emoji-picker-item"))
+        capture(app, "reactions-picker", theme: theme)
+    }
+
+    private func pickerSearch(theme: String) {
+        let app = openChat("chat,chat-reactions,reactions-search", theme: theme)
+        expectAppears(app.element("emoji-picker-item"))
+        capture(app, "reactions-picker-search", theme: theme)
+    }
+
+    private func whoReacted(theme: String) {
+        let app = openChat("chat,chat-reactions,reactions-who", theme: theme)
+        expectAppears(app.element("reactions-sheet"))
+        capture(app, "reactions-who", theme: theme)
+    }
+
+    func testReactionChipsDark() { reactionChips(theme: "dark") }
+    func testReactionChipsLight() { reactionChips(theme: "light") }
+    func testQuickRowDark() { quickRow(theme: "dark") }
+    func testQuickRowLight() { quickRow(theme: "light") }
+    func testPickerDark() { picker(theme: "dark") }
+    func testPickerLight() { picker(theme: "light") }
+    func testPickerSearchDark() { pickerSearch(theme: "dark") }
+    func testPickerSearchLight() { pickerSearch(theme: "light") }
+    func testWhoReactedDark() { whoReacted(theme: "dark") }
+    func testWhoReactedLight() { whoReacted(theme: "light") }
+
     // MARK: Tests, one per state and theme
 
     func testChangesDark() {

@@ -747,7 +747,7 @@ final class ChatControllerTests: XCTestCase {
         let (chat, own) = await withOwnMessage()
         let controller = chat.controller
         controller.openActions(own)
-        guard case .messageActions(let message, let edit) = try ui(chat).sheet else { return XCTFail("no actions") }
+        guard case .messageActions(let message, let edit, _) = try ui(chat).sheet else { return XCTFail("no actions") }
         XCTAssertEqual(message.id, own.id)
         XCTAssertEqual(edit, .offered)
         XCTAssertTrue(message.canDelete)
@@ -755,7 +755,7 @@ final class ChatControllerTests: XCTestCase {
         box.engine.receive(incomingInLobby("theirs"))
         await assertEventually { self.shown(controller, "theirs") != nil }
         controller.openActions(try XCTUnwrap(shown(controller, "theirs")))
-        guard case .messageActions(let theirs, let theirEdit) = try ui(chat).sheet else { return XCTFail("no actions") }
+        guard case .messageActions(let theirs, let theirEdit, _) = try ui(chat).sheet else { return XCTFail("no actions") }
         XCTAssertEqual(theirEdit, .hidden)
         XCTAssertFalse(theirs.canDelete)
         // Reply is on the sheet of every message.
@@ -858,7 +858,7 @@ final class ChatControllerTests: XCTestCase {
         let (chat, own) = await withOwnMessage { $0.ownSentAtMs = dayAgo }
         let controller = chat.controller
         controller.openActions(own)
-        guard case .messageActions(let message, let edit) = try ui(chat).sheet else { return XCTFail("no actions") }
+        guard case .messageActions(let message, let edit, _) = try ui(chat).sheet else { return XCTFail("no actions") }
         XCTAssertEqual(edit, .hidden)
         XCTAssertTrue(message.canDelete, "deleting has no time limit")
         controller.startEdit(own.id)
@@ -973,5 +973,114 @@ final class ChatControllerTests: XCTestCase {
         controller.dismissPreview(message, url: "https://example.org/")
         XCTAssertEqual(controller.local.messages[0].dismissedPreviews, ["https://example.org/"])
         await assertEventually { self.box.engine.dismissedPreviews == ["m0 https://example.org/"] }
+    }
+
+    // MARK: Reactions (FR-5.122, FR-5.123)
+
+    private func row(_ chat: ConnectedChat, _ id: String) throws -> MessageRow {
+        let rows = try ui(chat).rows.compactMap { row -> MessageRow? in
+            if case .message(let message) = row { return message }
+            return nil
+        }
+        return try XCTUnwrap(rows.first { $0.message.id == id })
+    }
+
+    func testTheQuickRowReactsAndATapOnTheChipTakesItBack() async throws {
+        let chat = await makeConnected { $0.messages = [lobby: history(lobby, 1)] }
+        let controller = chat.controller
+        await openLobby(controller)
+        controller.openActions(controller.local.messages[0])
+        await assertEventually { (try? self.ui(chat).sheet).map { if case .messageActions(_, _, let quick) = $0 { !quick.isEmpty } else { false } } ?? false }
+        guard case .messageActions(_, _, let quick) = try ui(chat).sheet else { return XCTFail("no actions") }
+        XCTAssertEqual(quick.map(\.emoji), ChatMockup.quickReactions)
+        XCTAssertEqual(quick[0].name, "thumbs up")
+
+        controller.react("m0", emoji: "👍")
+        XCTAssertNil(try ui(chat).sheet, "the sheet closes")
+        await assertEventually { (try? self.row(chat, "m0").reactions) != nil }
+        await assertEventually { (try? self.row(chat, "m0").reactions?.chips.first?.name) == "thumbs up" }
+        XCTAssertEqual(try row(chat, "m0").reactions?.chips, [ReactionChip(emoji: "👍", count: 1, own: true, name: "thumbs up")])
+        XCTAssertEqual(controller.local.announcement, .reactionAdded)
+
+        controller.react("m0", emoji: "👍")
+        await assertEventually { (try? self.row(chat, "m0").reactions) == nil }
+        XCTAssertEqual(box.engine.reactCalls.map(\.add), [true, false])
+        XCTAssertEqual(controller.local.announcement, .reactionRemoved)
+    }
+
+    func testReactionsOfOthersArriveAndAreNamedForVoiceOver() async throws {
+        let chat = await makeConnected { $0.messages = [lobby: history(lobby, 1)] }
+        let controller = chat.controller
+        await openLobby(controller)
+        box.engine.emit(.chatReactionsChanged(messageId: "m0", reactions: [reaction("🎉", count: 3)]))
+        await assertEventually { (try? self.row(chat, "m0").reactions?.chips.first?.name) == "party popper" }
+        XCTAssertEqual(try row(chat, "m0").reactions?.chips.first?.count, 3)
+
+        controller.openReactions("m0")
+        guard case .reactions(let message, _) = try ui(chat).sheet else { return XCTFail("no reactions sheet") }
+        XCTAssertEqual(message.reactions.first?.reactors.map(\.name), ["Person 1", "Person 2", "Person 3"])
+    }
+
+    func testOverTheLimitsTheAppSaysWhyInsteadOfReacting() async throws {
+        let twenty = (0..<20).map { reaction(String(UnicodeScalar(0x1F600 + $0)!)) }
+        let chat = await makeConnected { engine in
+            var message = history(lobby, 1)[0]
+            message.reactions = twenty
+            engine.messages = [lobby: [message]]
+        }
+        let controller = chat.controller
+        await openLobby(controller)
+        controller.react("m0", emoji: "🦊")
+        XCTAssertEqual(controller.local.notice, .reactionMessageFull)
+        XCTAssertTrue(box.engine.reactCalls.isEmpty)
+        // An existing chip can still be added to.
+        controller.react("m0", emoji: "😀")
+        await assertEventually { self.box.engine.reactCalls.count == 1 }
+    }
+
+    func testTenOwnReactionsAreTheMostOnOneMessage() {
+        let own = (0..<10).map { reaction(String(UnicodeScalar(0x1F600 + $0)!), own: true) }
+        XCTAssertEqual(reactionBlock(own, emoji: "🐶"), .personFull)
+        XCTAssertNil(reactionBlock(own, emoji: "😀"), "taking one back is always possible")
+        XCTAssertNil(reactionBlock(Array(own.prefix(9)), emoji: "🐶"))
+    }
+
+    func testThePickerSearchesAndReactsWithTheSkinTone() async throws {
+        let chat = await makeConnected { engine in
+            engine.messages = [lobby: history(lobby, 1)]
+            engine.storedAppSettings.emojiSkinTone = 3
+        }
+        let controller = chat.controller
+        await openLobby(controller)
+        controller.openPicker("m0")
+        await assertEventually { controller.local.emoji.catalog != nil }
+        guard case .emojiPicker(_, _, _, _, let catalog, let tone, _) = try ui(chat).sheet else { return XCTFail("no picker") }
+        XCTAssertEqual(tone, 3)
+        let thumbs = try XCTUnwrap(catalog?.sections.flatMap(\.emoji).first { $0.emoji == "👍" })
+        XCTAssertEqual(thumbs.toned(tone), "👍🏽")
+
+        controller.searchEmoji("pizza")
+        await assertEventually { controller.local.picker?.results?.contains { $0.emoji == "🍕" } == true }
+        controller.searchEmoji("")
+        XCTAssertNil(controller.local.picker?.results)
+
+        controller.react("m0", emoji: "👍🏽")
+        XCTAssertNil(try ui(chat).sheet)
+        await assertEventually { self.box.engine.reactCalls.first?.emoji == "👍🏽" }
+    }
+
+    func testMoreThanTenChipsFoldBehindACount() async throws {
+        let chat = await makeConnected { engine in
+            var message = history(lobby, 1)[0]
+            message.reactions = (0..<13).map { reaction(String(UnicodeScalar(0x1F600 + $0)!)) }
+            engine.messages = [lobby: [message]]
+        }
+        let controller = chat.controller
+        await openLobby(controller)
+        let folded = try XCTUnwrap(row(chat, "m0").reactions)
+        XCTAssertEqual(folded.chips.count, 10)
+        XCTAssertEqual(folded.hidden, 3)
+        controller.toggleChips("m0")
+        XCTAssertEqual(try row(chat, "m0").reactions?.chips.count, 13)
     }
 }

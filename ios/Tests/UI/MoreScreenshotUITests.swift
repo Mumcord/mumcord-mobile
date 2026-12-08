@@ -95,6 +95,16 @@ final class MoreScreenshotUITests: XCTestCase {
     }
 
     /// After how many days chat history is deleted; it has no mockup.
+    /// The skin tone of emoji (FR-5.123), one choice for the whole app; it has no mockup.
+    private func skinToneSheet(theme: String) {
+        let app = openSettings(theme: theme)
+        let row = app.element("settings-skin-tone")
+        revealAboveTheVoiceBar(row, in: app)
+        row.tapCenter()
+        expectAppears(app.element("settings-option-5"))
+        capture(app, "settings-skin-tone-sheet", theme: theme)
+    }
+
     private func historySheet(theme: String) {
         let app = openSettings(theme: theme)
         let history = app.element("settings-history")
@@ -122,4 +132,6 @@ final class MoreScreenshotUITests: XCTestCase {
     func testTalkModeSheetLight() { talkModeSheet(theme: "light") }
     func testHistorySheetDark() { historySheet(theme: "dark") }
     func testHistorySheetLight() { historySheet(theme: "light") }
+    func testSkinToneSheetDark() { skinToneSheet(theme: "dark") }
+    func testSkinToneSheetLight() { skinToneSheet(theme: "light") }
 }

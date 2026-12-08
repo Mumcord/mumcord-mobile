@@ -249,11 +249,18 @@ struct AppDebugLaunch {
             if options.contains("level") {
                 engine.levelOnConnect = 60
             }
+            if options.contains("skin-tone-3") {
+                engine.storedAppSettings.emojiSkinTone = 3
+            }
+            if options.contains("recent-emoji") {
+                engine.recentEmoji = ["🍕", "👍🏽", "🚀"]
+            }
             if options.contains("no-relay") {
                 engine.serverInfoPart.answer = mockupServerInfo(relay: noRelay)
             }
             if options.contains("chat") {
                 var messages = options.contains("chat-changes") ? ChatMockup.changes() : ChatMockup.messages()
+                if options.contains("chat-reactions") { messages = ChatMockup.reactions() }
                 if options.contains("chat-files") { messages = FilesMockup.cards() }
                 if options.contains("chat-file-risky") { messages.append(FilesMockup.risky()) }
                 if options.contains("chat-file-states") { messages = FilesMockup.states() }
@@ -758,6 +765,19 @@ extension AppDebugLaunch {
             }
             if options.contains("chat-delete") {
                 chat.askDelete(ChatMockup.ownEditedId)
+            }
+            if options.contains("reactions-quick"), let won = chat.local.messages.first(where: { $0.id == "m1" }) {
+                chat.openActions(won)
+            }
+            if options.contains("reactions-picker") {
+                chat.openPicker("m4")
+            }
+            if options.contains("reactions-search") {
+                chat.openPicker("m4")
+                chat.searchEmoji("face")
+            }
+            if options.contains("reactions-who") {
+                chat.openReactions("m1")
             }
         }
     }

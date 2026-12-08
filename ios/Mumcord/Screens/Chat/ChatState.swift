@@ -62,6 +62,11 @@ enum ChatNotice: Equatable {
     case fileGone
     case fileSaved
     case fileNotSaved
+    case reactionFailed
+    /// The message has the most different emoji it can carry.
+    case reactionMessageFull
+    /// The user has the most different reactions on the message.
+    case reactionPersonFull
 }
 
 /// The own message whose text is in the message field for editing.
@@ -97,6 +102,8 @@ enum ChatAnnouncement: Equatable {
     case deleted
     case editNotSent
     case notDeletedYet
+    case reactionAdded
+    case reactionRemoved
 }
 
 /// Everything the chat screen remembers about the chat that is open. It is replaced when
@@ -155,6 +162,14 @@ struct ChatLocal: Equatable {
     /// A downloaded file on its way to the system's viewer or save dialog.
     var fileRequest: FileRequest?
     var onMobileData = false
+    /// What the quick row and the picker know about emoji.
+    var emoji = EmojiLocal()
+    /// The emoji picker, open for a reaction.
+    var picker: EmojiPickerLocal?
+    /// The message whose reactions are listed ("View reactions").
+    var reactionsOf: String?
+    /// Messages whose chips are all shown, past the first ten.
+    var expandedChips: Set<String> = []
 }
 
 extension ChatLocal {
@@ -243,6 +258,8 @@ extension ChatLocal {
         next.messages[index] = message
         guard message.deleted else { return next }
         if next.actions?.messageId == message.id { next.actions = nil }
+        if next.picker?.messageId == message.id { next.picker = nil }
+        if next.reactionsOf == message.id { next.reactionsOf = nil }
         if next.deleteAsk == message.id { next.deleteAsk = nil }
         if next.reply?.messageId == message.id { next.reply = nil }
         return next.edit?.messageId == message.id ? next.editEnded() : next
@@ -350,6 +367,10 @@ struct MessageRow: Equatable {
     let showHeader: Bool
     var editing = false
     var original: ReplyOriginal?
+    /// The reaction chips under the message; nil when it has none.
+    var reactions: ReactionRow?
+    /// A reaction can be added now: the message takes them and the server is connected.
+    var canReact = false
 }
 
 /// One row of the chat list. `id` is stable, so the list keeps its place when rows are added.
@@ -377,7 +398,10 @@ func chatRows(
     pending: [PendingSend],
     hints: [UnsupportedHint],
     calendar: Calendar,
-    editingId: String? = nil
+    editingId: String? = nil,
+    emojiNames: [String: String] = [:],
+    expandedChips: Set<String> = [],
+    connected: Bool = true
 ) -> [ChatRow] {
     var rows: [ChatRow] = []
     // An edited or deleted message keeps the keys of what replies quoted from it before.
@@ -397,7 +421,14 @@ func chatRows(
         let original = message.replyKey.flatMap { changed[$0] }.map { original -> ReplyOriginal in
             original.deleted ? .deleted : .edited(snippet: original.quote.snippet)
         }
-        rows.append(.message(MessageRow(message: message, showHeader: !grouped, editing: message.id == editingId, original: original)))
+        rows.append(.message(MessageRow(
+            message: message,
+            showHeader: !grouped,
+            editing: message.id == editingId,
+            original: original,
+            reactions: reactionRow(message, names: emojiNames, expanded: expandedChips.contains(message.id), connected: connected),
+            canReact: connected && message.canReact
+        )))
         previous = message
     }
     for (index, send) in pending.enumerated() {
@@ -513,8 +544,15 @@ enum ChatSheet: Equatable {
     /// The warning once more before a downloaded program or script opens.
     case openRiskyFile(FileCard)
     case linkWarning(SafeLink)
-    /// What can be done with the message: reply, and for an own one edit and delete.
-    case messageActions(ChatMessage, edit: EditAction)
+    /// What can be done with the message: react with an emoji of the quick row (`quick`, empty
+    /// when it cannot get a reaction now), reply, and for an own one edit and delete.
+    case messageActions(ChatMessage, edit: EditAction, quick: [QuickEmoji])
+    /// The emoji picker for a reaction to `message`: search `results` of `query` (nil without
+    /// a search), "Recently used", the categories of `catalog` (nil while it is read) and every
+    /// emoji in skin tone `tone`.
+    case emojiPicker(message: ChatMessage, query: String, results: [EmojiInfo]?, recent: [EmojiInfo], catalog: EmojiCatalog?, tone: Int, toneNames: [String])
+    /// Who reacted to `message` with which emoji.
+    case reactions(ChatMessage, names: [String: String])
     /// The question before the message is deleted; `busy` while the deletion is on its way.
     case deleteMessage(ChatMessage, busy: Bool)
 }
@@ -630,6 +668,8 @@ private func chatUiState(
     peer: ChatPeer?
 ) -> ChatUiState {
     let sheet: ChatSheet?
+    let connected = session.phase == .connected
+    let tone = Int(session.appSettings?.emojiSkinTone ?? 0)
     let deleteAsk = local.deleteAsk.flatMap { id in local.messages.first { $0.id == id } }
     let actionsOf = local.actions.flatMap { open in local.messages.first { $0.id == open.messageId }.map { ($0, open.edit) } }
     if let link = local.linkWarning {
@@ -637,7 +677,19 @@ private func chatUiState(
     } else if let deleteAsk {
         sheet = .deleteMessage(deleteAsk, busy: local.deleting)
     } else if let actionsOf {
-        sheet = .messageActions(actionsOf.0, edit: actionsOf.1)
+        sheet = .messageActions(actionsOf.0, edit: actionsOf.1, quick: quickRow(actionsOf.0, emoji: local.emoji, tone: tone, connected: connected))
+    } else if let picker = local.picker, let message = local.messages.first(where: { $0.id == picker.messageId }) {
+        sheet = .emojiPicker(
+            message: message,
+            query: picker.query,
+            results: picker.results,
+            recent: local.emoji.recent,
+            catalog: local.emoji.catalog,
+            tone: tone,
+            toneNames: local.emoji.toneNames
+        )
+    } else if let message = local.reactionsOf.flatMap({ id in local.messages.first { $0.id == id } }) {
+        sheet = .reactions(message, names: local.emoji.names)
     } else if let card = local.downloadAsk.flatMap({ local.messages.card($0) }) {
         sheet = .downloadFile(card, onMobileData: local.onMobileData)
     } else if let card = local.openAsk.flatMap({ local.messages.card($0) }) {
@@ -666,7 +718,10 @@ private func chatUiState(
             pending: local.pending,
             hints: session.hints,
             calendar: calendar,
-            editingId: local.edit?.messageId
+            editingId: local.edit?.messageId,
+            emojiNames: local.emoji.names,
+            expandedChips: local.expandedChips,
+            connected: connected
         ),
         loading: local.loading,
         loadingOlder: local.loadingOlder,

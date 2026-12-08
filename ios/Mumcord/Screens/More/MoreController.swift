@@ -30,13 +30,20 @@ final class MoreController {
     @ObservationIgnored private let store: SessionStore
     @ObservationIgnored private let messageSettings: MessageNotificationSettings
     @ObservationIgnored private let languages: AppLanguages
+    @ObservationIgnored private let emojiData: EmojiData
     /// The last change of a setting; the next one waits for it, so that a switch flipped twice
     /// quickly ends as it was left. (The store keeps two changes from saving over each other,
     /// but not in the order they were made.)
     @ObservationIgnored private var save: Task<Void, Never>?
 
-    init(store: SessionStore, messageSettings: MessageNotificationSettings, languages: AppLanguages = .phoneOnly) {
+    init(
+        store: SessionStore,
+        messageSettings: MessageNotificationSettings,
+        languages: AppLanguages = .phoneOnly,
+        emojiData: EmojiData = BridgeEmojiData()
+    ) {
         self.store = store
+        self.emojiData = emojiData
         self.messageSettings = messageSettings
         self.languages = languages
         senderOnly = messageSettings.senderOnly
@@ -169,6 +176,22 @@ final class MoreController {
 
     func openSheet(_ sheet: SettingsSheet) {
         local.sheet = sheet
+        if sheet == .skinTone { readToneNames() }
+    }
+
+    /// The tone names come from the emoji data, which is read off the main thread.
+    private func readToneNames() {
+        let data = emojiData
+        let language = currentEmojiLanguage()
+        Task { [weak self] in
+            let names = await Task.detached { data.toneNames(language: language) }.value
+            self?.local.toneNames = names
+        }
+    }
+
+    func selectSkinTone(_ tone: Int) {
+        closeSheet()
+        changeApp { $0.emojiSkinTone = UInt8(tone) }
     }
 
     func closeSheet() {

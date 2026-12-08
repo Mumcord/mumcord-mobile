@@ -68,6 +68,9 @@ protocol EngineClient: AnyObject, Sendable {
     func deleteMessage(chat: ChatId, messageId: String) async throws -> ChatMessage
     func retryMessageChange(chat: ChatId, messageId: String) async throws -> ChatMessage
     func discardMessageChange(chat: ChatId, messageId: String) async throws -> ChatMessage
+    func reactToMessage(messageId: String, emoji: String, add: Bool) async throws -> [Reaction]
+    func emojiPicks(language: String) async throws -> EmojiPicks
+    func searchEmoji(query: String, language: String, limit: UInt32) async throws -> [EmojiInfo]
     func chatImage(chat: ChatId, messageId: String, imageId: String) async throws -> ImageData
     func loadRemoteImage(url: String, loadMedia: Bool) async throws -> ImageData?
     func linkPreview(url: String, loadMedia: Bool) async throws -> LinkPreview?

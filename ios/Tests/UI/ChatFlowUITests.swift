@@ -105,6 +105,32 @@ final class ChatFlowUITests: XCTestCase {
         expectAppears(app.element("Cancel reply"))
     }
 
+    func testAReactionFromTheQuickRowShowsAChipThatATapTakesBack() {
+        let app = openChat("chat")
+        let anna = message(app, "Evening all! Ready for tonight's session?")
+        expectAppears(anna)
+        hold(anna)
+        let quick = app.buttons.matching(identifier: "quick-reaction")
+        expectAppears(quick.firstMatch)
+        quick.firstMatch.tap()
+        let chip = app.element("reaction-chip")
+        expectAppears(chip)
+        XCTAssertEqual(chip.label, "thumbs up, 1 reaction, including you")
+        chip.tap()
+        expectGone(chip)
+    }
+
+    func testThePickerFindsAnEmojiByNameAndReactsWithIt() {
+        let app = openChat("chat")
+        tapWhenReady(more(app, of: "Evening all! Ready for tonight's session?"))
+        tapWhenReady(app.element("quick-reaction-more"))
+        let search = app.descendants(matching: .any).matching(identifier: "emoji-picker-search").firstMatch
+        typeText("pizza", into: search)
+        tapWhenReady(app.buttons["pizza"])
+        expectAppears(app.element("reaction-chip"))
+        XCTAssertEqual(app.element("reaction-chip").label, "pizza, 1 reaction, including you")
+    }
+
     /// Sends `text` as the user; it can be edited for the next 24 hours.
     private func sendOwn(_ app: XCUIApplication, _ text: String) {
         typeText(text, into: input(app))

@@ -607,7 +607,7 @@ final class ChatStateTests: XCTestCase {
         local.chat = lobby
         local.messages = [own("1")]
         local.actions = MessageActions(messageId: "1", edit: .offered)
-        XCTAssertEqual(try uiState(local).sheet, .messageActions(own("1"), edit: .offered))
+        XCTAssertEqual(try uiState(local).sheet, .messageActions(own("1"), edit: .offered, quick: []))
         local.deleteAsk = "1"
         local.deleting = true
         XCTAssertEqual(try uiState(local).sheet, .deleteMessage(own("1"), busy: true))

@@ -41,7 +41,21 @@ func chatMessage(
         mentionsMe: false,
         content: content,
         quote: ReplyQuote(name: senderName, snippet: ""),
-        edit: .notOffered
+        edit: .notOffered,
+        // As the engine says for a message it keeps: it can get reactions.
+        canReact: true
+    )
+}
+
+/// A reaction chip: `count` people, the user first among them when `own`.
+func reaction(_ emoji: String, count: Int = 1, own: Bool = false, names: [String]? = nil) -> Reaction {
+    let people = names ?? (1...max(count, 1)).map { "Person \($0)" }
+    return Reaction(
+        emoji: emoji,
+        count: UInt32(count),
+        own: own,
+        reactors: people.enumerated().map { Reactor(name: $1, own: own && $0 == 0) },
+        reporters: []
     )
 }
 
@@ -127,6 +141,39 @@ enum ChatMockup {
             asks,
             answer,
         ]
+    }
+
+    /// The emoji of the quick row before the user reacted (the desktop's defaults).
+    static let quickReactions = ["👍", "❤️", "😂", "😮", "😢", "🎉"]
+
+    /// Messages with reaction chips (FR-5.122), as in the Android screenshots: a few chips with
+    /// the user's own, a message with thirteen chips that fold behind "+3", an own message and
+    /// one without reactions.
+    static func reactions(at day: Date = Date(), calendar: Calendar = .current) -> [ChatMessage] {
+        var won = chatMessage(
+            id: "m1", chat: lobby, senderName: "Anna", senderSession: anna,
+            sentAtMs: time(18, 42, day, calendar), content: messageContent("We won the raid! 🎉")
+        )
+        won.reactions = [
+            reaction("🎉", count: 4, own: true, names: ["Lea", "Ben", "Mira", "Jonas"]),
+            reaction("👍🏽", count: 2, names: ["Ben", "Mira"]),
+            reaction("😂", names: ["Jonas"]),
+        ]
+        var pizza = chatMessage(
+            id: "m2", chat: lobby, senderName: "Ben", senderSession: Mockup.ben,
+            sentAtMs: time(18, 44, day, calendar), content: messageContent("Pizza afterwards?")
+        )
+        pizza.reactions = (quickReactions + ["😀", "😃", "👋", "🙏", "🐶", "🍕", "🚀"]).map { reaction($0) }
+        var order = chatMessage(
+            id: "m3", chat: lobby, senderName: "Lea", senderSession: Mockup.lea, own: true,
+            sentAtMs: time(18, 46, day, calendar), content: messageContent("I'll order.")
+        )
+        order.edit = .text(text: "I'll order.")
+        let countMeIn = chatMessage(
+            id: "m4", chat: lobby, senderName: "Mira", senderSession: mira,
+            sentAtMs: time(18, 47, day, calendar), content: messageContent("Count me in.")
+        )
+        return [won, pizza, order, countMeIn]
     }
 
     /// The own message of `changes` that was edited; its actions offer "Edit".

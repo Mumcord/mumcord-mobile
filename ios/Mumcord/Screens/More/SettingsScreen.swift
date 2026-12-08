@@ -52,6 +52,13 @@ struct SettingsScreen: View {
                                 icon: MumcordIcons.trash,
                                 id: "settings-history"
                             ) { actions.openSheet(.historyAge) }
+                            SettingsValueRow(
+                                title: Strings.emojiSkinTone,
+                                value: skinToneSwatches[min(Int(state.app.emojiSkinTone), skinToneSwatches.count - 1)],
+                                icon: MumcordIcons.smile,
+                                id: "settings-skin-tone",
+                                divider: true
+                            ) { actions.openSheet(.skinTone) }
                             linkPreviews
                         }
                         MumcordSectionHeader(title: Strings.settingsSectionLanguage)
@@ -285,6 +292,19 @@ struct SettingsSheetHost: View {
                 },
                 note: Strings.settingsHistoryNote,
                 onSelect: { actions.selectHistoryAge(historyAgeDays[$0]) },
+                onDismiss: actions.closeSheet
+            )
+        case .skinTone:
+            SettingsChoiceSheet(
+                title: Strings.emojiSkinTone,
+                options: skinToneSwatches.indices.map {
+                    SettingsChoice(
+                        title: "\(skinToneSwatches[$0])  \(skinToneName($0, toneNames: state.toneNames))",
+                        icon: MumcordIcons.smile,
+                        selected: $0 == Int(state.app.emojiSkinTone)
+                    )
+                },
+                onSelect: { actions.selectSkinTone($0) },
                 onDismiss: actions.closeSheet
             )
         case nil:

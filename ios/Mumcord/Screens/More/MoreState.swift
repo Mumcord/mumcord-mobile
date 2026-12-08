@@ -23,6 +23,8 @@ enum SettingsSheet: Equatable {
     case defaultOutput
     case historyAge
     case previewCache
+    /// The skin tone of emoji (FR-5.123).
+    case skinTone
 }
 
 /// The days after which chat history is deleted, as the desktop app offers them; nil keeps it.
@@ -38,6 +40,8 @@ struct MoreLocal: Equatable {
     /// The newest activity entry when the log was last looked at; nil before that.
     var seenActivityId: UInt64?
     var sheet: SettingsSheet?
+    /// The names of skin tone 1 … 5 in the app's language, read when their sheet opens.
+    var toneNames: [String] = []
     /// Read from the engine each time the settings open; nil until it answered.
     var noiseSuppression: Bool?
     /// The bytes "Clear now" freed, said under it until the settings close.
@@ -59,6 +63,7 @@ struct SettingsUiState: Equatable {
     let senderOnly: Bool
     let sheet: SettingsSheet?
     var previewCacheCleared: UInt64?
+    var toneNames: [String] = []
 }
 
 struct MoreUiState: Equatable {
@@ -117,7 +122,8 @@ func moreUiState(
             connected: connected,
             senderOnly: senderOnly,
             sheet: local.sheet,
-            previewCacheCleared: local.previewCacheCleared
+            previewCacheCleared: local.previewCacheCleared,
+            toneNames: local.toneNames
         )
     }
     return MoreUiState(

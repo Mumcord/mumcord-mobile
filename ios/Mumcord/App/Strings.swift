@@ -994,6 +994,44 @@ enum Strings {
     static var fileSaved: String { text("file_saved") }
     static var fileNotSaved: String { text("file_not_saved") }
 
+    // MARK: Reactions and the emoji picker (FR-5.122, FR-5.123)
+
+    static var reactionsReact: String { text("reactions_react") }
+    static var reactionsQuickRow: String { text("reactions_quick_row") }
+    static var reactionsMore: String { text("reactions_more") }
+    static var reactionsView: String { text("reactions_view") }
+    static var reactionsTitle: String { text("reactions_title") }
+    static var reactionsYou: String { text("reactions_you") }
+    static func reactionsFromHistory(_ p1: String) -> String { format("reactions_from_history", p1) }
+    static func reactionsFromHistoryMany(_ p1: String) -> String { format("reactions_from_history_many", p1) }
+    static var reactionsNotConnected: String { text("reactions_not_connected") }
+    static var reactionsMessageFull: String { text("reactions_message_full") }
+    static var reactionsPersonFull: String { text("reactions_person_full") }
+    static func reactionsShowMore(_ p1: Int) -> String { format("reactions_show_more", p1) }
+    static var reactionsShowFewer: String { text("reactions_show_fewer") }
+    static var reactionsAdded: String { text("reactions_added") }
+    static var reactionsRemoved: String { text("reactions_removed") }
+    static var reactionsFailed: String { text("reactions_failed") }
+    static var reactionsAddOwn: String { text("reactions_add_own") }
+    static var reactionsRemoveOwn: String { text("reactions_remove_own") }
+    static var emojiSearch: String { text("emoji_search") }
+    static var emojiSearchResults: String { text("emoji_search_results") }
+    static var emojiNoResults: String { text("emoji_no_results") }
+    static var emojiSkinTone: String { text("emoji_skin_tone") }
+    static var emojiNoSkinTone: String { text("emoji_no_skin_tone") }
+    static var emojiCategoryRecent: String { text("emoji_category_recent") }
+    static var emojiCategorySmileys: String { text("emoji_category_smileys") }
+    static var emojiCategoryPeople: String { text("emoji_category_people") }
+    static var emojiCategoryAnimals: String { text("emoji_category_animals") }
+    static var emojiCategoryFood: String { text("emoji_category_food") }
+    static var emojiCategoryActivities: String { text("emoji_category_activities") }
+    static var emojiCategoryTravel: String { text("emoji_category_travel") }
+    static var emojiCategoryObjects: String { text("emoji_category_objects") }
+    static var emojiCategorySymbols: String { text("emoji_category_symbols") }
+    static var emojiCategoryFlags: String { text("emoji_category_flags") }
+    static func reactionsChip(_ p1: String, _ p2: Int) -> String { plural("reactions_chip", count: p2, p1, p2) }
+    static func reactionsChipOwn(_ p1: String, _ p2: Int) -> String { plural("reactions_chip_own", count: p2, p1, p2) }
+
     static var reportAction: String { text("report_action") }
     static func reportPersonTitle(_ p1: String) -> String { format("report_person_title", p1) }
     static var reportMessageTitle: String { text("report_message_title") }

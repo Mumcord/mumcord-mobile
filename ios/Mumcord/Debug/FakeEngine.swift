@@ -863,6 +863,64 @@ final class FakeEngine: EngineClient, @unchecked Sendable {
         return changed(message)
     }
 
+    // MARK: Reactions
+
+    /// The user's name in reactions.
+    var reactorName = "Lea"
+    private var _reactCalls: [(messageId: String, emoji: String, add: Bool)] = []
+    private var _recentEmoji: [String] = []
+
+    /// Every reaction command, in order.
+    var reactCalls: [(messageId: String, emoji: String, add: Bool)] { locked { _reactCalls } }
+
+    /// "Recently used" of the picker.
+    var recentEmoji: [String] {
+        get { locked { _recentEmoji } }
+        set { locked { _recentEmoji = newValue } }
+    }
+
+    func reactToMessage(messageId: String, emoji: String, add: Bool) async throws -> [Reaction] {
+        let reactions: [Reaction] = try locked {
+            _reactCalls.append((messageId, emoji, add))
+            guard let (chat, index) = _messages.lazy.compactMap({ chat, list in
+                list.firstIndex { $0.id == messageId }.map { (chat, $0) }
+            }).first else { throw BridgeError.NotFound(detail: "unknown message") }
+            var chips = _messages[chat]![index].reactions.compactMap { chip -> Reaction? in
+                guard chip.emoji == emoji, chip.own else { return chip }
+                var next = chip
+                next.count -= 1
+                next.own = false
+                next.reactors.removeAll(where: \.own)
+                return next.count > 0 ? next : nil
+            }
+            if add {
+                if let at = chips.firstIndex(where: { $0.emoji == emoji }) {
+                    chips[at].count += 1
+                    chips[at].own = true
+                    chips[at].reactors.insert(Reactor(name: reactorName, own: true), at: 0)
+                } else {
+                    chips.append(Reaction(emoji: emoji, count: 1, own: true, reactors: [Reactor(name: reactorName, own: true)], reporters: []))
+                }
+            }
+            _messages[chat]![index].reactions = chips
+            return chips
+        }
+        emit(.chatReactionsChanged(messageId: messageId, reactions: reactions))
+        return reactions
+    }
+
+    func emojiPicks(language: String) async throws -> EmojiPicks {
+        let all = emojiCatalog(language: language).sections.flatMap(\.emoji)
+        let find = { (emoji: String) in all.first { $0.emoji == emoji } }
+        return EmojiPicks(quick: ChatMockup.quickReactions.compactMap(find), recent: recentEmoji.compactMap(find))
+    }
+
+    /// A plain name search over the real emoji data; the engine ranks better.
+    func searchEmoji(query: String, language: String, limit: UInt32) async throws -> [EmojiInfo] {
+        let all = emojiCatalog(language: language).sections.flatMap(\.emoji)
+        return Array(all.filter { $0.name.localizedCaseInsensitiveContains(query) }.prefix(Int(limit)))
+    }
+
     func deleteMessage(chat: ChatId, messageId: String) async throws -> ChatMessage {
         let message: ChatMessage = try locked {
             if let failure = _changeFailure { throw failure }

@@ -59,8 +59,21 @@ struct ChatOverlays: View {
                 OpenRiskyFileSheet(card: card, actions: actions)
             case .linkWarning(let link):
                 LinkWarningSheet(link: link, actions: actions)
-            case .messageActions(let message, let edit):
-                MessageActionsSheet(message: message, edit: edit, actions: actions)
+            case .messageActions(let message, let edit, let quick):
+                MessageActionsSheet(message: message, edit: edit, quick: quick, actions: actions)
+            case .emojiPicker(let message, let query, let results, let recent, let catalog, let tone, let toneNames):
+                EmojiPickerSheet(
+                    message: message,
+                    query: query,
+                    results: results,
+                    recent: recent,
+                    catalog: catalog,
+                    tone: tone,
+                    toneNames: toneNames,
+                    actions: actions
+                )
+            case .reactions(let message, let names):
+                ReactionsSheet(message: message, names: names, actions: actions)
             case .deleteMessage(let message, let busy):
                 DeleteMessageSheet(message: message, busy: busy, actions: actions)
             case nil:
@@ -356,15 +369,28 @@ private struct LinkWarningSheet: View {
 private struct MessageActionsSheet: View {
     let message: ChatMessage
     let edit: EditAction
+    let quick: [QuickEmoji]
     let actions: ChatController
     @Environment(\.mumcordTheme) private var theme
 
     var body: some View {
         // The name is untrusted text and shown as plain characters.
         SheetOverlay(title: Strings.chatActionsTitle(message.senderName), onDismiss: actions.dismissSheet) {
+            if !quick.isEmpty {
+                QuickReactionRow(messageId: message.id, quick: quick, actions: actions)
+            }
             MumcordList(horizontalMargin: 0, background: theme.colors.bgHover) {
-                MumcordListRow(title: Strings.chatReplyAction, icon: MumcordIcons.message, action: { actions.startReply(message) })
-                    .accessibilityIdentifier("message-action-reply")
+                if !message.reactions.isEmpty {
+                    MumcordListRow(title: Strings.reactionsView, icon: MumcordIcons.smile, action: { actions.openReactions(message.id) })
+                        .accessibilityIdentifier("message-action-view-reactions")
+                }
+                MumcordListRow(
+                    title: Strings.chatReplyAction,
+                    icon: MumcordIcons.message,
+                    divider: !message.reactions.isEmpty,
+                    action: { actions.startReply(message) }
+                )
+                .accessibilityIdentifier("message-action-reply")
                 switch edit {
                 case .offered:
                     MumcordListRow(title: Strings.chatEdit, icon: MumcordIcons.edit, divider: true, action: { actions.startEdit(message.id) })
