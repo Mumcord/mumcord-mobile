@@ -25,6 +25,7 @@ use crate::{
     SecureStorage, SecureStorageError, ServerInput, TalkMode, ThemeCodeError, ThemeMode,
     ThemeSettings, ThemeVariant, TransferError, TransferProgress, TransferSkipReason,
 };
+use crate::{ChannelAudioProfile, NoiseSuppression, VoiceQualityChange, VoiceQualitySettings};
 
 #[derive(Default)]
 struct MemoryStorage(Mutex<HashMap<String, Vec<u8>>>);
@@ -657,6 +658,87 @@ async fn always_on_is_chosen_like_the_other_talk_modes_and_survives_a_restart() 
         restarted.engine.talk_mode().await.expect("talk mode"),
         TalkMode::Continuous
     );
+    restarted.remove();
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_voice_quality_is_saved_checked_and_survives_a_restart() {
+    let name = "voice-quality";
+    let phone = Phone::fresh(name);
+    let voice = phone.engine.voice_settings().await.expect("voice settings");
+    assert_eq!(voice.noise_suppression, NoiseSuppression::Standard);
+    let defaults = VoiceQualitySettings {
+        music_quality: false,
+        low_latency: false,
+        bitrate_kbps: Some(96),
+    };
+    assert_eq!(voice.quality, defaults);
+    assert_eq!(voice.effective_quality, defaults);
+    assert_eq!(voice.active_profile, None);
+    assert_eq!(voice.bitrate_max_kbps, None, "no server, no maximum");
+
+    phone
+        .engine
+        .set_noise_suppression(NoiseSuppression::Advanced)
+        .await
+        .expect("noise suppression");
+    for change in [
+        VoiceQualityChange::Bitrate { kbps: Some(40) },
+        VoiceQualityChange::MusicQuality { on: true },
+        VoiceQualityChange::LowLatency { on: true },
+    ] {
+        phone
+            .engine
+            .set_voice_quality(change)
+            .await
+            .expect("change");
+    }
+    // Without a channel profile the panel's changes go to the global settings too.
+    phone
+        .engine
+        .adjust_voice_quality(VoiceQualityChange::Bitrate { kbps: None })
+        .await
+        .expect("panel change");
+    let refused = phone
+        .engine
+        .set_voice_quality(VoiceQualityChange::Bitrate { kbps: Some(8) })
+        .await;
+    assert!(matches!(refused, Err(BridgeError::InvalidInput { .. })));
+    let profile = phone
+        .engine
+        .set_channel_audio_profile(1, Some(ChannelAudioProfile::default()))
+        .await;
+    assert!(matches!(profile, Err(BridgeError::NotConnected { .. })));
+    assert_eq!(phone.engine.voice_link().await.expect("link"), None);
+
+    let storage = phone.storage.clone();
+    drop(phone);
+    let restarted = Phone::open(name, storage);
+    let voice = restarted
+        .engine
+        .voice_settings()
+        .await
+        .expect("voice settings");
+    assert_eq!(voice.noise_suppression, NoiseSuppression::Advanced);
+    assert_eq!(
+        voice.quality,
+        VoiceQualitySettings {
+            music_quality: true,
+            low_latency: true,
+            bitrate_kbps: None,
+        }
+    );
+    restarted
+        .engine
+        .set_noise_suppression(NoiseSuppression::Off)
+        .await
+        .expect("off");
+    let voice = restarted
+        .engine
+        .voice_settings()
+        .await
+        .expect("voice settings");
+    assert_eq!(voice.noise_suppression, NoiseSuppression::Off);
     restarted.remove();
 }
 

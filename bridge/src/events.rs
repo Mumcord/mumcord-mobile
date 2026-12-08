@@ -184,6 +184,12 @@ pub enum BridgeEvent {
     FileChipChanged {
         chip: FileChip,
     },
+    /// The voice settings changed without a command of the app: the server's highest bitrate,
+    /// the channel profile in effect (the user moved, or a profile was saved) or the profiles
+    /// of the channels. Read them again with
+    /// [`MumcordEngine::voice_settings`](crate::MumcordEngine::voice_settings) where they are
+    /// shown.
+    VoiceSettingsChanged,
 }
 
 /// Receives the events; implemented by the app (Kotlin, Swift). Called on one bridge thread, in
@@ -490,6 +496,9 @@ pub(crate) fn translate(
             | EngineEvent::BlockedUsersChanged(_)
             // Chips belong to the message field, not to a server.
             | EngineEvent::FileChipChanged(_)
+            // The voice pipeline's maximum and profile belong to the one connection.
+            | EngineEvent::BitrateMaxChanged(_)
+            | EngineEvent::ActiveAudioProfileChanged(_)
     );
     if server != connection.server && !unnamed {
         return Vec::new();
@@ -669,6 +678,9 @@ fn apply(connection: &mut Connection, event: EngineEvent) -> Vec<BridgeEvent> {
         EngineEvent::FileChipChanged(chip) => one(BridgeEvent::FileChipChanged {
             chip: files::file_chip(&chip),
         }),
+        EngineEvent::BitrateMaxChanged(_)
+        | EngineEvent::ActiveAudioProfileChanged(_)
+        | EngineEvent::ChannelAudioProfilesChanged(_) => one(BridgeEvent::VoiceSettingsChanged),
         EngineEvent::DirectConsentRequired => {
             connection.direct_question = true;
             one(BridgeEvent::DirectConnectionsQuestion)

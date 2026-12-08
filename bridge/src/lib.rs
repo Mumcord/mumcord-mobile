@@ -213,6 +213,7 @@ mod themes;
 mod transfer;
 mod types;
 mod video;
+mod voice_quality;
 
 pub use audio_abi::{
     mumcord_audio_capture_push_f32, mumcord_audio_capture_push_i16,
@@ -267,6 +268,11 @@ pub use types::{
 };
 pub use video::{
     MumcordVideoFrame, VideoSink, mumcord_video_frame_acquire, mumcord_video_frame_release,
+};
+
+pub use voice_quality::{
+    ActiveAudioProfile, ChannelAudioProfile, NoiseSuppression, VoiceLink, VoiceQualityChange,
+    VoiceQualitySettings,
 };
 
 uniffi::setup_scaffolding!();

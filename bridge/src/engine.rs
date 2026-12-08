@@ -35,6 +35,7 @@ use crate::types::{
     WhisperTarget,
 };
 use crate::video::{Router, VideoFrames};
+use crate::voice_quality;
 
 /// What is saved on the phone as the app last got it (the server list, the identities, the
 /// phone settings), and the way to tell the app about a change.
@@ -578,29 +579,22 @@ impl MumcordEngine {
 
     /// The voice settings as they apply now.
     pub async fn voice_settings(&self) -> Result<VoiceSettings, BridgeError> {
-        let engine = self.engine.clone();
+        let (engine, connection) = (self.engine.clone(), self.connection.clone());
         let limit = self.bitrate_limit_kbps.load(Ordering::Relaxed);
         self.run(async move {
             let settings = engine.settings()?;
+            let active = voice_quality::active_profile(&engine, lock(&connection).server);
             Ok(VoiceSettings {
                 talk_mode: convert::talk_mode(settings.talk_mode),
-                noise_suppression: settings.noise_suppression,
+                noise_suppression: voice_quality::noise_suppression(&settings),
                 auto_gain: settings.auto_gain,
                 echo_cancellation: convert::echo_cancellation(engine.echo_cancellation_mode()),
                 bitrate_limit_kbps: Some(limit).filter(|&kbps| kbps > 0),
+                quality: voice_quality::global(&settings),
+                effective_quality: voice_quality::effective(&settings, active),
+                active_profile: active,
+                bitrate_max_kbps: engine.bitrate_max().map(|bps| bps / 1000),
             })
-        })
-        .await
-    }
-
-    /// Saves whether noise suppression runs and applies it at once.
-    pub async fn set_noise_suppression(&self, on: bool) -> Result<(), BridgeError> {
-        let engine = self.engine.clone();
-        self.run(async move {
-            let mut settings = engine.settings()?;
-            settings.noise_suppression = on;
-            engine.update_settings(settings).await?;
-            Ok(())
         })
         .await
     }
