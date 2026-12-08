@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+- Android and iOS: About Mumcord and the servers show the Mumcord engine as version 0.12.0; the engine code is the same as before, only its version number was still 0.11.0
+
 ### Added
 
 - Android and iOS: files up to 2 GB can be received, the largest a file can be shared; before, the engine refused received files over 1 GB

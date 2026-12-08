@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
-/* Written by scripts/translations.py from Mumcord e7749000c062 (ui/src/locales/pt), i18n/mobile/pt.json and ios/Mumcord/Resources/en.lproj/Localizable.strings. Do not edit by hand. */
+/* Written by scripts/translations.py from Mumcord 1420572d0528 (ui/src/locales/pt), i18n/mobile/pt.json and ios/Mumcord/Resources/en.lproj/Localizable.strings. Do not edit by hand. */
 
 "app_name" = "Mumcord";
 "action_cancel" = "Cancelar";

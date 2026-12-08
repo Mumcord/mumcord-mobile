@@ -2690,8 +2690,8 @@ dependencies = [
 
 [[package]]
 name = "mumcord-audio"
-version = "0.11.0"
-source = "git+https://github.com/Mumcord/mumcord?rev=e7749000c062e32d2427bfda21163af67611ce8b#e7749000c062e32d2427bfda21163af67611ce8b"
+version = "0.12.0"
+source = "git+https://github.com/Mumcord/mumcord?rev=1420572d0528576ee56f17f8ee287bb3761d5fc2#1420572d0528576ee56f17f8ee287bb3761d5fc2"
 dependencies = [
  "audio_thread_priority",
  "cpal",
@@ -2711,8 +2711,8 @@ dependencies = [
 
 [[package]]
 name = "mumcord-camera"
-version = "0.11.0"
-source = "git+https://github.com/Mumcord/mumcord?rev=e7749000c062e32d2427bfda21163af67611ce8b#e7749000c062e32d2427bfda21163af67611ce8b"
+version = "0.12.0"
+source = "git+https://github.com/Mumcord/mumcord?rev=1420572d0528576ee56f17f8ee287bb3761d5fc2#1420572d0528576ee56f17f8ee287bb3761d5fc2"
 dependencies = [
  "ashpd",
  "block2",
@@ -2745,8 +2745,8 @@ dependencies = [
 
 [[package]]
 name = "mumcord-codec"
-version = "0.11.0"
-source = "git+https://github.com/Mumcord/mumcord?rev=e7749000c062e32d2427bfda21163af67611ce8b#e7749000c062e32d2427bfda21163af67611ce8b"
+version = "0.12.0"
+source = "git+https://github.com/Mumcord/mumcord?rev=1420572d0528576ee56f17f8ee287bb3761d5fc2#1420572d0528576ee56f17f8ee287bb3761d5fc2"
 dependencies = [
  "hound",
  "nnnoiseless",
@@ -2760,8 +2760,8 @@ dependencies = [
 
 [[package]]
 name = "mumcord-engine"
-version = "0.11.0"
-source = "git+https://github.com/Mumcord/mumcord?rev=e7749000c062e32d2427bfda21163af67611ce8b#e7749000c062e32d2427bfda21163af67611ce8b"
+version = "0.12.0"
+source = "git+https://github.com/Mumcord/mumcord?rev=1420572d0528576ee56f17f8ee287bb3761d5fc2#1420572d0528576ee56f17f8ee287bb3761d5fc2"
 dependencies = [
  "ammonia",
  "anyhow",
@@ -2850,8 +2850,8 @@ dependencies = [
 
 [[package]]
 name = "mumcord-p2p"
-version = "0.11.0"
-source = "git+https://github.com/Mumcord/mumcord?rev=e7749000c062e32d2427bfda21163af67611ce8b#e7749000c062e32d2427bfda21163af67611ce8b"
+version = "0.12.0"
+source = "git+https://github.com/Mumcord/mumcord?rev=1420572d0528576ee56f17f8ee287bb3761d5fc2#1420572d0528576ee56f17f8ee287bb3761d5fc2"
 dependencies = [
  "bovnar",
  "bytes",
@@ -2875,8 +2875,8 @@ dependencies = [
 
 [[package]]
 name = "mumcord-speech"
-version = "0.11.0"
-source = "git+https://github.com/Mumcord/mumcord?rev=e7749000c062e32d2427bfda21163af67611ce8b#e7749000c062e32d2427bfda21163af67611ce8b"
+version = "0.12.0"
+source = "git+https://github.com/Mumcord/mumcord?rev=1420572d0528576ee56f17f8ee287bb3761d5fc2#1420572d0528576ee56f17f8ee287bb3761d5fc2"
 dependencies = [
  "objc2",
  "objc2-app-kit",
@@ -2891,8 +2891,8 @@ dependencies = [
 
 [[package]]
 name = "mumcord-store"
-version = "0.11.0"
-source = "git+https://github.com/Mumcord/mumcord?rev=e7749000c062e32d2427bfda21163af67611ce8b#e7749000c062e32d2427bfda21163af67611ce8b"
+version = "0.12.0"
+source = "git+https://github.com/Mumcord/mumcord?rev=1420572d0528576ee56f17f8ee287bb3761d5fc2#1420572d0528576ee56f17f8ee287bb3761d5fc2"
 dependencies = [
  "argon2",
  "crc32fast",
