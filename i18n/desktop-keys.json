@@ -155,5 +155,7 @@
   "quality_music": "settings:audio.musicQuality",
   "quality_low_latency": "settings:audio.lowLatency",
   "noise_light": "settings:voice.noiseChoice.light",
-  "noise_off": "settings:voice.noiseChoice.off"
+  "noise_off": "settings:voice.noiseChoice.off",
+  "content_filter_add": "settings:otherApps.add",
+  "content_filter_remove": "files:composer.remove"
 }

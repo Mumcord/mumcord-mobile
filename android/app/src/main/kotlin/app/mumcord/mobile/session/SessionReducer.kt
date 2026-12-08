@@ -113,4 +113,11 @@ fun SessionState.fold(event: BridgeEvent): SessionState = when (event) {
     is BridgeEvent.PersonConnectionChanged ->
         copy(personConnections = personConnections + (event.info.session to event.info))
     is BridgeEvent.VoiceSettingsChanged -> copy(voiceSettingsChanges = voiceSettingsChanges + 1)
+    // The bridge masks names with the new filter: the people and the log as it shows them now.
+    is BridgeEvent.ContentFilterChanged -> copy(
+        contentFilter = event.settings,
+        contentFilterChanges = contentFilterChanges + 1,
+        server = server?.let { it.copy(people = it.people + event.people.associateBy { person -> person.session }) },
+        activity = if (server != null) event.activity.take(MAX_ACTIVITY) else activity,
+    )
 }

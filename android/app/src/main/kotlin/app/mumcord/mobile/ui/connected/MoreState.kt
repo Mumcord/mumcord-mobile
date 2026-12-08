@@ -3,6 +3,7 @@ package app.mumcord.mobile.ui.connected
 
 import app.mumcord.mobile.bridge.ActivityEntry
 import app.mumcord.mobile.bridge.AppSettings
+import app.mumcord.mobile.bridge.ContentFilterSettings
 import app.mumcord.mobile.bridge.DirectConnections
 import app.mumcord.mobile.bridge.MobileSettings
 import app.mumcord.mobile.bridge.TalkMode
@@ -24,10 +25,13 @@ import app.mumcord.mobile.ui.themes.appThemeName
 import app.mumcord.mobile.ui.themes.themesUiState
 
 /** What the More tab shows: its list, or one of the screens it leads to. */
-enum class MorePage { Main, Activity, Settings, EditProfile, Themes, About, Licences, CrashReports }
+enum class MorePage { Main, Activity, Settings, OwnWords, EditProfile, Themes, About, Licences, CrashReports }
 
 /** The choices of the settings that open a sheet. */
 enum class SettingsSheet { TalkMode, NoiseSuppression, DefaultOutput, HistoryAge, PreviewCache, Language, SkinTone }
+
+/** The content filter after a fresh install: off, no own words. */
+val CONTENT_FILTER_OFF = ContentFilterSettings(enabled = false, ownWords = emptyList())
 
 /** The days after which chat history is deleted, as the desktop app offers them; null keeps it. */
 val HISTORY_AGE_DAYS: List<UInt?> = listOf(null, 7u, 30u, 90u, 365u)
@@ -45,7 +49,17 @@ data class MoreLocal(
     val previewCacheCleared: ULong? = null,
     /** The names of skin tone 1 … 5, read when their choice first opens. */
     val toneNames: List<String> = emptyList(),
+    /** The word typed on the own words page, not added yet. */
+    val wordDraft: String = "",
+    /** The bridge refused the typed word (too long, or no letter in it). */
+    val wordRefused: Boolean = false,
 )
+
+/** "Own words" of the content filter (FR-5.152): the list and the word being typed. */
+data class OwnWordsUiState(val words: List<String>, val draft: String, val refused: Boolean) {
+    /** Adding needs a word, and one that is not in the list yet. */
+    val canAdd: Boolean get() = draft.isNotBlank() && words.none { it.equals(draft.trim(), ignoreCase = true) }
+}
 
 /** The settings screen (mockup `16-settings`). */
 data class SettingsUiState(
@@ -71,6 +85,8 @@ data class SettingsUiState(
     val languageChoice: Boolean = false,
     /** The names of skin tone 1 … 5 for their choice; empty until read. */
     val toneNames: List<String> = emptyList(),
+    /** "Hide offensive words" and the own words; off until read. */
+    val contentFilter: ContentFilterSettings = CONTENT_FILTER_OFF,
 ) {
     /**
      * The switch is on only after the user said yes, as on the desktop: while undecided it is off
@@ -94,6 +110,8 @@ data class MoreUiState(
     val filter: ActivityFilter,
     /** Null while the settings are closed or not read yet. */
     val settings: SettingsUiState?,
+    /** Null while the own words of the content filter are closed. */
+    val ownWords: OwnWordsUiState? = null,
     /** The user's own profile for the header; null until it was read. */
     val profile: OwnProfile? = null,
     /** Null while the editor is closed. */
@@ -156,6 +174,7 @@ fun moreUiState(
             previewCacheCleared = local.previewCacheCleared,
             languageChoice = languageChoice,
             toneNames = local.toneNames,
+            contentFilter = session.contentFilter ?: CONTENT_FILTER_OFF,
         )
     } else {
         null
@@ -168,6 +187,11 @@ fun moreUiState(
         activity = session.activity,
         filter = local.filter,
         settings = settings,
+        ownWords = if (local.page == MorePage.OwnWords) {
+            OwnWordsUiState((session.contentFilter ?: CONTENT_FILTER_OFF).ownWords, local.wordDraft, local.wordRefused)
+        } else {
+            null
+        },
         // The profile lives on the server.
         profile = extras.profile.takeIf { connected },
         profileEdit = if (connected && local.page == MorePage.EditProfile) {

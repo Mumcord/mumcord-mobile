@@ -475,5 +475,16 @@
   "reactions_chip_one": "{{arg1}}, {{arg2}} Reaktion",
   "reactions_chip_other": "{{arg1}}, {{arg2}} Reaktionen",
   "reactions_chip_own_one": "{{arg1}}, {{arg2}} Reaktion, auch von dir",
-  "reactions_chip_own_other": "{{arg1}}, {{arg2}} Reaktionen, auch von dir"
+  "reactions_chip_own_other": "{{arg1}}, {{arg2}} Reaktionen, auch von dir",
+  "content_filter_hide": "Anstößige Wörter ausblenden",
+  "content_filter_hide_sub": "Verdeckt anstößige Wörter in Chats, Namen und Kommentaren, etwa f***. Nur auf diesem Telefon.",
+  "content_filter_own_words": "Eigene Wörter",
+  "content_filter_own_words_count_one": "{{arg1}} Wort",
+  "content_filter_own_words_count_other": "{{arg1}} Wörter",
+  "content_filter_own_words_back": "Zurück zu den Einstellungen",
+  "content_filter_add_label": "Wort hinzufügen",
+  "content_filter_add_placeholder": "Wort oder Wortgruppe",
+  "content_filter_refused": "Dieses Wort kann nicht hinzugefügt werden. Erlaubt sind bis zu 64 Zeichen mit mindestens einem Buchstaben oder einer Ziffer.",
+  "content_filter_note": "Solange „Anstößige Wörter ausblenden“ an ist, werden auch deine eigenen Wörter verdeckt, zusätzlich zur eingebauten Liste der App-Sprache und Englisch. Es zählen ganze Wörter, egal ob groß oder klein geschrieben. Die Liste bleibt auf diesem Telefon.",
+  "content_filter_empty": "Noch keine eigenen Wörter."
 }

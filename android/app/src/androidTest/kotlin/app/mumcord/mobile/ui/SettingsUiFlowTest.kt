@@ -59,6 +59,15 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import app.mumcord.mobile.ui.connected.ownWordRemoveTestTag
+import androidx.compose.ui.test.hasSetTextAction
+import app.mumcord.mobile.ui.connected.OWN_WORDS_ADD_TEST_TAG
+import app.mumcord.mobile.ui.connected.OWN_WORDS_EMPTY_TEST_TAG
+import app.mumcord.mobile.ui.connected.SETTINGS_OWN_WORDS_TEST_TAG
+import app.mumcord.mobile.ui.connected.SETTINGS_HIDE_WORDS_TEST_TAG
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.performTextInput
 
 /**
  * The settings in the More tab (FR-5.100) and "disconnect when alone" (AC-5.30) on a
@@ -190,6 +199,31 @@ class SettingsUiFlowTest {
 
         compose.onNodeWithContentDescription("Back to More").performClick()
         await { shown(MORE_SETTINGS_TEST_TAG) }
+    }
+
+    // The content filter (FR-5.151, FR-5.152, AC-5.64): off by default, the switch and the own words.
+    @Test
+    fun hideOffensiveWordsIsOffByDefaultAndOwnWordsAreAddedAndRemoved() {
+        connect()
+        openSettings()
+
+        compose.onNodeWithTag(SETTINGS_HIDE_WORDS_TEST_TAG).performScrollTo().assertIsOff()
+        tap(SETTINGS_HIDE_WORDS_TEST_TAG)
+        await { engine.contentFilter.enabled }
+        compose.onNodeWithTag(SETTINGS_HIDE_WORDS_TEST_TAG).assertIsOn()
+
+        tap(SETTINGS_OWN_WORDS_TEST_TAG)
+        compose.onNodeWithTag(OWN_WORDS_EMPTY_TEST_TAG).assertIsDisplayed()
+        compose.onNodeWithTag(OWN_WORDS_ADD_TEST_TAG).assertIsNotEnabled()
+        compose.onNode(hasSetTextAction()).performTextInput("Brokkoli")
+        compose.onNodeWithTag(OWN_WORDS_ADD_TEST_TAG).assertIsEnabled().performClick()
+        await { engine.contentFilter.ownWords == listOf("Brokkoli") }
+        compose.onNodeWithText("Brokkoli").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Remove Brokkoli").assertIsDisplayed()
+
+        compose.onNodeWithTag(ownWordRemoveTestTag("Brokkoli")).performClick()
+        await { engine.contentFilter.ownWords.isEmpty() }
+        compose.onNodeWithTag(OWN_WORDS_EMPTY_TEST_TAG).assertIsDisplayed()
     }
 
     @Test

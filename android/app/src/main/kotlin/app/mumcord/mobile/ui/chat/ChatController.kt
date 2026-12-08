@@ -77,6 +77,8 @@ class ChatController(
             }
         }
         scope.launch { chats.changed.collect { message -> mutableLocal.update { it.changed(message) } } }
+        // The bridge masks the messages with the changed content filter: read the chat again.
+        scope.launch { chats.contentFilterChanges.collect { mutableLocal.value.chat?.let(::open) } }
         scope.launch {
             combine(shown, resumed) { tab, front -> tab && front }.distinctUntilChanged().collect { visible ->
                 mutableLocal.update { it.copy(visible = visible) }

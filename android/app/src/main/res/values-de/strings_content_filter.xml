@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- Written by scripts/translations.py from Mumcord 1420572d0528 (ui/src/locales/de) and i18n/mobile/de.json. Do not edit by hand. -->
+<resources>
+    <string name="content_filter_hide">Anstößige Wörter ausblenden</string>
+    <string name="content_filter_hide_sub">Verdeckt anstößige Wörter in Chats, Namen und Kommentaren, etwa f***. Nur auf diesem Telefon.</string>
+    <string name="content_filter_own_words">Eigene Wörter</string>
+    <plurals name="content_filter_own_words_count">
+        <item quantity="one">%1$d Wort</item>
+        <item quantity="other">%1$d Wörter</item>
+    </plurals>
+    <string name="content_filter_own_words_back">Zurück zu den Einstellungen</string>
+    <string name="content_filter_add_label">Wort hinzufügen</string>
+    <string name="content_filter_add_placeholder">Wort oder Wortgruppe</string>
+    <string name="content_filter_add">Hinzufügen</string>
+    <string name="content_filter_refused">Dieses Wort kann nicht hinzugefügt werden. Erlaubt sind bis zu 64 Zeichen mit mindestens einem Buchstaben oder einer Ziffer.</string>
+    <string name="content_filter_note">Solange „Anstößige Wörter ausblenden“ an ist, werden auch deine eigenen Wörter verdeckt, zusätzlich zur eingebauten Liste der App-Sprache und Englisch. Es zählen ganze Wörter, egal ob groß oder klein geschrieben. Die Liste bleibt auf diesem Telefon.</string>
+    <string name="content_filter_empty">Noch keine eigenen Wörter.</string>
+    <string name="content_filter_remove">%1$s entfernen</string>
+</resources>

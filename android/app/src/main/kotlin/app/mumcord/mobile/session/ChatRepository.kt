@@ -26,6 +26,7 @@ import app.mumcord.mobile.bridge.ReplyQuote
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -33,6 +34,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -137,6 +139,12 @@ class ChatRepository internal constructor(
     // open chat of the other with it.
     private val openChats = LinkedHashMap<Any, ChatId>()
 
+    /**
+     * Grows each time the content filter changed after the chat was first looked at. The bridge
+     * masks what it hands out, so a shown chat reads its messages again.
+     */
+    val contentFilterChanges: Flow<Int> = session.state.map { it.contentFilterChanges }.distinctUntilChanged().drop(1)
+
     // The engine has no event for a changed conversation list; it is read again when asked
     // for here. Conflated: several reasons in a row cost one read.
     private val conversationReads = Channel<Unit>(Channel.CONFLATED)
@@ -175,6 +183,17 @@ class ChatRepository internal constructor(
                 val list = session.call("private conversations") { it.privateConversations() }
                 // A read that was still on its way when the connection ended shows nothing.
                 if (list is Outcome.Ok && session.state.value.showsServer) mutableConversations.value = list.value
+            }
+        }
+        // Names, last messages and notes as the changed filter shows them.
+        scope.launch {
+            contentFilterChanges.collect {
+                if (!session.state.value.showsServer) return@collect
+                refreshConversations()
+                val held = session.call("message requests") { it.messageRequests() }
+                if (held is Outcome.Ok) mutableRequests.value = held.value
+                val blockedNow = session.call("blocked people") { it.blockedPeople() }
+                if (blockedNow is Outcome.Ok) mutableBlocked.value = blockedNow.value
             }
         }
         // The counts that were there before this connection was looked at (history of an

@@ -5,6 +5,8 @@ import app.mumcord.mobile.bridge.BridgeException
 import app.mumcord.mobile.bridge.BridgeEvent
 import app.mumcord.mobile.bridge.ChatId
 import app.mumcord.mobile.bridge.ConnectionState
+import app.mumcord.mobile.bridge.ContentFilterSettings
+import app.mumcord.mobile.bridge.ContentBlock
 import app.mumcord.mobile.bridge.ChatLimits
 import app.mumcord.mobile.bridge.ChatMessage
 import app.mumcord.mobile.bridge.GifFavourite
@@ -22,6 +24,7 @@ import app.mumcord.mobile.session.MOCKUP_GAMING
 import app.mumcord.mobile.session.MOCKUP_LOBBY
 import app.mumcord.mobile.session.SessionRepository
 import app.mumcord.mobile.session.chatMessage
+import app.mumcord.mobile.session.messageContent
 import app.mumcord.mobile.session.mockupServer
 import app.mumcord.mobile.session.savedServer
 import app.mumcord.mobile.ui.AppViewModel
@@ -109,6 +112,37 @@ class ChatControllerTest {
     private val AppViewModel.chatLocal get() = chat.local.value
 
     private fun incoming(id: String, chat: ChatId = lobby) = chatMessage(id, chat, "Anna", MOCKUP_ANNA, sentAtMs = 1_000_000)
+
+    // ----- content filter -----
+
+    private fun AppViewModel.shownText(id: String): String =
+        chatLocal.messages.first { it.id == id }.content.blocks.filterIsInstance<ContentBlock.Paragraph>()
+            .joinToString { block -> block.spans.joinToString("") { it.text } }
+
+    @Test
+    fun turningTheContentFilterOnOrOffReadsTheOpenChatAgainAndKeepsTheDraft() = runTest(dispatcher) {
+        val viewModel = connected {
+            it.messages[lobby] = mutableListOf(chatMessage("m1", lobby, "Anna", MOCKUP_ANNA, content = messageContent("what a zonk day")))
+        }
+        openChatTab(viewModel)
+        viewModel.chat.changeDraft("half typed", 10)
+        assertEquals("Off after a fresh install", "what a zonk day", viewModel.shownText("m1"))
+
+        viewModel.more.setHideOffensiveWords(true)
+        runCurrent()
+        assertEquals("No own word yet", "what a zonk day", viewModel.shownText("m1"))
+        viewModel.more.openOwnWords()
+        viewModel.more.changeWordDraft("Zonk")
+        viewModel.more.addOwnWord()
+        runCurrent()
+        assertEquals(ContentFilterSettings(enabled = true, ownWords = listOf("Zonk")), engine.contentFilter)
+        assertEquals("what a z*** day", viewModel.shownText("m1"))
+        assertEquals("half typed", viewModel.chatLocal.draft)
+
+        viewModel.more.setHideOffensiveWords(false)
+        runCurrent()
+        assertEquals("The original comes back", "what a zonk day", viewModel.shownText("m1"))
+    }
 
     // ----- history -----
 

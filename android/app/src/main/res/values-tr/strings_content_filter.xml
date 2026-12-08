@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- Written by scripts/translations.py from Mumcord 1420572d0528 (ui/src/locales/tr) and i18n/mobile/tr.json. Do not edit by hand. -->
+<resources>
+    <string name="content_filter_hide">Hide offensive words</string>
+    <string name="content_filter_hide_sub">Masks offensive words in chats, names and comments, like f***. Only on this phone.</string>
+    <string name="content_filter_own_words">Own words</string>
+    <plurals name="content_filter_own_words_count">
+        <item quantity="one">%1$d word</item>
+        <item quantity="other">%1$d words</item>
+    </plurals>
+    <string name="content_filter_own_words_back">Back to Settings</string>
+    <string name="content_filter_add_label">Add a word</string>
+    <string name="content_filter_add_placeholder">Word or phrase</string>
+    <string name="content_filter_add">Ekle</string>
+    <string name="content_filter_refused">This word cannot be added. Use up to 64 characters with at least one letter or digit.</string>
+    <string name="content_filter_note">While Hide offensive words is on, your own words are hidden too, besides the built-in list of the app\'s language and English. Whole words count, upper and lower case alike. The list stays on this phone.</string>
+    <string name="content_filter_empty">No own words yet.</string>
+    <string name="content_filter_remove">Kaldır: %1$s</string>
+</resources>

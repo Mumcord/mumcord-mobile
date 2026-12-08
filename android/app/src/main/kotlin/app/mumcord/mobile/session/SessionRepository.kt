@@ -3,6 +3,7 @@
 package app.mumcord.mobile.session
 
 import app.mumcord.mobile.bridge.AppSettings
+import app.mumcord.mobile.bridge.ContentFilterSettings
 import app.mumcord.mobile.bridge.AudioEndpoints
 import app.mumcord.mobile.bridge.BanInput
 import app.mumcord.mobile.bridge.BanResult
@@ -134,12 +135,15 @@ class SessionRepository(
     /** Reads the saved servers once; later changes arrive as events. A failure can be retried. */
     suspend fun loadServers() {
         if (mutableState.value.serversLoaded) return
-        val loaded = call("load servers") { Loaded(it.snapshot(), it.talkMode(), it.appSettings(), it.themeSettings(), it.builtInThemes()) }
+        val loaded = call("load servers") {
+            Loaded(it.snapshot(), it.talkMode(), it.appSettings(), it.themeSettings(), it.builtInThemes(), it.contentFilter())
+        }
         when (loaded) {
             // An event that arrived in between is newer than the snapshot.
             is Outcome.Ok -> mutableState.update {
-                val (snapshot, talkMode, appSettings, themes, builtInThemes) = loaded.value
+                val (snapshot, talkMode, appSettings, themes, builtInThemes, contentFilter) = loaded.value
                 val known = it.copy(
+                    contentFilter = it.contentFilter ?: contentFilter,
                     talkMode = talkMode,
                     mobileSettings = it.mobileSettings ?: snapshot.mobileSettings,
                     appSettings = it.appSettings ?: appSettings,
@@ -151,6 +155,7 @@ class SessionRepository(
             }
             is Outcome.Failed -> mutableState.update { it.copy(phase = ConnectionPhase.Failed(loaded.error)) }
         }
+        if (loaded is Outcome.Ok) setContentFilterLanguage(currentEmojiLanguage())
     }
 
     private data class Loaded(
@@ -159,6 +164,7 @@ class SessionRepository(
         val appSettings: AppSettings,
         val themes: ThemeSettings,
         val builtInThemes: List<Theme>,
+        val contentFilter: ContentFilterSettings,
     )
 
     suspend fun addServer(input: ServerInput): Outcome<SavedServer> =
@@ -268,6 +274,15 @@ class SessionRepository(
      * Changes the settings shared with the desktop (notifications, chat history). Reading and
      * writing are one command, as with [updateMobileSettings].
      */
+    /** Saves "Hide offensive words" and the own words; the change arrives as an event. */
+    suspend fun setContentFilter(settings: ContentFilterSettings): Outcome<ContentFilterSettings> =
+        call("save content filter") { it.setContentFilter(settings) }
+
+    /** Names the language the app shows, whose built-in word list the content filter adds to English. */
+    suspend fun setContentFilterLanguage(language: String) {
+        call("content filter language") { it.setContentFilterLanguage(language) }
+    }
+
     suspend fun updateAppSettings(change: (AppSettings) -> AppSettings): Outcome<Unit> =
         call("save app settings") { it.setAppSettings(change(it.appSettings())) }
 

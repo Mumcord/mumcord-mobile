@@ -62,6 +62,8 @@ const val SETTINGS_PREVIEW_CLEAR_TEST_TAG = "settings-preview-clear"
 const val SETTINGS_DIRECT_CONNECTIONS_TEST_TAG = "settings-direct-connections"
 const val SETTINGS_UPDATE_CHECK_TEST_TAG = "settings-update-check"
 const val SETTINGS_LANGUAGE_TEST_TAG = "settings-language"
+const val SETTINGS_HIDE_WORDS_TEST_TAG = "settings-hide-offensive-words"
+const val SETTINGS_OWN_WORDS_TEST_TAG = "settings-own-words"
 const val SETTINGS_OPTION_TEST_TAG_PREFIX = "settings-option-"
 
 /** The test tag of a choice in a settings sheet, by its position. */
@@ -126,6 +128,7 @@ fun SettingsScreen(
                     divider = true,
                 )
                 LinkPreviewRows(state, actions)
+                ContentFilterRows(state, actions)
             }
             PrivacySection(state, actions)
             if (state.languageChoice) {
@@ -364,6 +367,32 @@ private fun LinkPreviewRows(state: SettingsUiState, actions: MoreController) {
         wrapTitle = true,
         onClick = actions::clearPreviewCache,
         modifier = Modifier.testTag(SETTINGS_PREVIEW_CLEAR_TEST_TAG),
+    )
+}
+
+/**
+ * "Hide offensive words" and its own words (FR-5.151, FR-5.152). No mockup: a switch and a row
+ * to the list, as the other chat settings.
+ */
+@Composable
+private fun ContentFilterRows(state: SettingsUiState, actions: MoreController) {
+    SwitchRow(
+        title = stringResource(R.string.content_filter_hide),
+        subtitle = stringResource(R.string.content_filter_hide_sub),
+        icon = MumcordIcons.Shield,
+        checked = state.contentFilter.enabled,
+        onCheckedChange = actions::setHideOffensiveWords,
+        testTag = SETTINGS_HIDE_WORDS_TEST_TAG,
+        divider = true,
+    )
+    val count = state.contentFilter.ownWords.size
+    ValueRow(
+        title = stringResource(R.string.content_filter_own_words),
+        value = pluralStringResource(R.plurals.content_filter_own_words_count, count, count),
+        icon = MumcordIcons.List,
+        onClick = actions::openOwnWords,
+        testTag = SETTINGS_OWN_WORDS_TEST_TAG,
+        divider = true,
     )
 }
 

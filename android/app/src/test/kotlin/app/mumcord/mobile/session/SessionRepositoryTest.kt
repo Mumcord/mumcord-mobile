@@ -2,6 +2,7 @@
 
 package app.mumcord.mobile.session
 
+import app.mumcord.mobile.bridge.ContentFilterSettings
 import app.mumcord.mobile.bridge.BridgeEvent
 import app.mumcord.mobile.bridge.BridgeException
 import app.mumcord.mobile.bridge.CertificatePrompt
@@ -44,6 +45,7 @@ class SessionRepositoryTest {
         appSettings = FAKE_APP_SETTINGS,
         themes = ThemeSettings(ThemeMode.SYSTEM, FAKE_THEME.id, emptyList(), emptyMap()),
         builtInThemes = listOf(FAKE_THEME),
+        contentFilter = ContentFilterSettings(enabled = false, ownWords = emptyList()),
     )
 
     private suspend fun TestScope.repository(prompt: CertificatePrompt? = this@SessionRepositoryTest.prompt) =

@@ -2,12 +2,14 @@
 package app.mumcord.mobile.ui.connected
 
 import app.mumcord.mobile.bridge.AppSettings
+import app.mumcord.mobile.bridge.ContentFilterSettings
 import app.mumcord.mobile.bridge.DefaultOutput
 import app.mumcord.mobile.bridge.DirectConnections
 import app.mumcord.mobile.bridge.MobileSettings
 import app.mumcord.mobile.bridge.NoiseSuppression
 import app.mumcord.mobile.bridge.TalkMode
 import app.mumcord.mobile.session.AppLanguages
+import app.mumcord.mobile.session.ConnectionError
 import app.mumcord.mobile.session.EmojiData
 import app.mumcord.mobile.session.currentEmojiLanguage
 import app.mumcord.mobile.session.MessageNotificationSettings
@@ -115,6 +117,7 @@ class MoreController(
     fun back() {
         val page = mutableLocal.value.page
         if (page == MorePage.Licences || page == MorePage.CrashReports) return mutableLocal.update { it.copy(page = MorePage.About) }
+        if (page == MorePage.OwnWords) return mutableLocal.update { it.copy(page = MorePage.Settings, wordDraft = "", wordRefused = false) }
         when (mutableLocal.value.page) {
             MorePage.Themes -> themes.reset()
             MorePage.EditProfile -> profile.discard()
@@ -194,6 +197,41 @@ class MoreController(
         }
     }
 
+    /** "Hide offensive words" (FR-5.151): masks listed words in chats, names and comments. */
+    fun setHideOffensiveWords(on: Boolean) = changeContentFilter { it.copy(enabled = on) }
+
+    /** The own words of the content filter (FR-5.152), from the settings. */
+    fun openOwnWords() = mutableLocal.update { it.copy(page = MorePage.OwnWords, wordDraft = "", wordRefused = false) }
+
+    fun changeWordDraft(text: String) = mutableLocal.update { it.copy(wordDraft = text, wordRefused = false) }
+
+    /** Adds the typed word; the bridge refuses one that is too long or has no letter in it. */
+    fun addOwnWord() {
+        val word = mutableLocal.value.wordDraft.trim()
+        if (word.isEmpty()) return
+        scope.launch {
+            val filter = repository.state.value.contentFilter ?: CONTENT_FILTER_OFF
+            when (val saved = repository.setContentFilter(filter.copy(ownWords = filter.ownWords + word))) {
+                is Outcome.Ok -> mutableLocal.update { if (it.wordDraft.trim() == word) it.copy(wordDraft = "") else it }
+                is Outcome.Failed ->
+                    if (saved.error == ConnectionError.InvalidInput) {
+                        mutableLocal.update { it.copy(wordRefused = true) }
+                    } else {
+                        repository.reportFailure()
+                    }
+            }
+        }
+    }
+
+    fun removeOwnWord(word: String) = changeContentFilter { filter -> filter.copy(ownWords = filter.ownWords - word) }
+
+    private fun changeContentFilter(change: (ContentFilterSettings) -> ContentFilterSettings) {
+        scope.launch {
+            val filter = repository.state.value.contentFilter ?: CONTENT_FILTER_OFF
+            if (repository.setContentFilter(change(filter)) is Outcome.Failed) repository.reportFailure()
+        }
+    }
+
     /** Shows the app in [language], null following the phone, and saves it as the shared setting. */
     fun selectLanguage(language: String?) {
         closeSheet()
@@ -208,6 +246,8 @@ class MoreController(
      * created, which a language change does.
      */
     fun syncLanguage() {
+        // The content filter adds the built-in word list of the language the screens show.
+        scope.launch { repository.setContentFilterLanguage(currentEmojiLanguage()) }
         if (!languages.available) return
         scope.launch {
             val saved = repository.state.mapNotNull { it.appSettings }.first().language

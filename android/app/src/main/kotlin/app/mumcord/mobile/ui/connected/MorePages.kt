@@ -34,6 +34,7 @@ fun MorePages(
         MorePage.Activity -> ActivityScreen(more, actions, clock, topInsets)
         // Null for the moment the voice settings are being read.
         MorePage.Settings -> more.settings?.let { SettingsScreen(it, actions, inputLevel, topInsets) }
+        MorePage.OwnWords -> more.ownWords?.let { OwnWordsScreen(it, actions, topInsets) }
         // Null for the moment the profile or the themes are being read.
         MorePage.EditProfile -> more.profileEdit?.let { EditProfileScreen(it, actions.profile, topInsets) }
         MorePage.Themes -> more.themes?.let { ThemesScreen(it, actions.themes, onBack = actions::back, topInsets = topInsets) }

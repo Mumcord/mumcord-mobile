@@ -6,6 +6,7 @@ import app.mumcord.mobile.bridge.ActivityEntry
 import app.mumcord.mobile.bridge.AppSettings
 import app.mumcord.mobile.bridge.AudioWanted
 import app.mumcord.mobile.bridge.Channel
+import app.mumcord.mobile.bridge.ContentFilterSettings
 import app.mumcord.mobile.bridge.Identity
 import app.mumcord.mobile.bridge.MobileSettings
 import app.mumcord.mobile.bridge.OwnCamera
@@ -82,6 +83,13 @@ data class SessionState(
      * time it grows.
      */
     val voiceSettingsChanges: Int = 0,
+    /** "Hide offensive words" and the own words (FR-5.151, FR-5.152); null until read. */
+    val contentFilter: ContentFilterSettings? = null,
+    /**
+     * How often the content filter changed. The bridge masks what it hands out, so shown chats,
+     * conversations and previews are read again each time it grows.
+     */
+    val contentFilterChanges: Int = 0,
 ) {
     /** True once the server's channels are known and the connection is still alive. */
     val showsServer: Boolean

@@ -7,6 +7,7 @@ import app.mumcord.mobile.bridge.FileChipState
 import app.mumcord.mobile.bridge.FileSharingUnavailable
 import app.mumcord.mobile.bridge.ActivityEntry
 import app.mumcord.mobile.bridge.AppSettings
+import app.mumcord.mobile.bridge.ContentFilterSettings
 import app.mumcord.mobile.bridge.AudioEndpoints
 import app.mumcord.mobile.bridge.BanInput
 import app.mumcord.mobile.bridge.BanResult
@@ -847,7 +848,7 @@ class FakeEngine(
         val all = messages[chat].orEmpty().toList()
         val end = before?.let { id -> all.indexOfFirst { it.id == id }.takeIf { it >= 0 } } ?: all.size
         val start = maxOf(0, end - limit.toInt())
-        return ChatPage(messages = all.subList(start, end), hasMore = start > 0)
+        return ChatPage(messages = all.subList(start, end).map(::masked), hasMore = start > 0)
     }
 
     override suspend fun sendMessage(chat: ChatId, text: String, replyTo: ReplyQuote?): ChatMessage {
@@ -1308,6 +1309,52 @@ class FakeEngine(
         appSettings = settings
         emit(BridgeEvent.AppSettingsChanged(settings))
     }
+
+    // ----- content filter -----
+
+    /** "Hide offensive words": off as after a fresh install. */
+    @Volatile
+    var contentFilter = ContentFilterSettings(enabled = false, ownWords = emptyList())
+
+    /** The languages the app named for the filter's built-in list, in order. */
+    val contentFilterLanguages = CopyOnWriteArrayList<String>()
+
+    override fun contentFilter(): ContentFilterSettings = contentFilter
+
+    override suspend fun setContentFilter(settings: ContentFilterSettings): ContentFilterSettings {
+        if (settings.ownWords.any { it.isBlank() || it.none(Char::isLetterOrDigit) }) throw BridgeException.InvalidInput("not a word")
+        val saved = settings.copy(ownWords = settings.ownWords.map(String::trim).distinctBy(String::lowercase))
+        if (saved == contentFilter) return saved
+        contentFilter = saved
+        emit(BridgeEvent.ContentFilterChanged(saved, people.values.sortedBy { it.session }.map { it.copy(name = masked(it.name)) }, emptyList()))
+        return saved
+    }
+
+    override fun setContentFilterLanguage(language: String) {
+        contentFilterLanguages += language
+    }
+
+    /**
+     * [text] as the bridge shows it: like the real filter, the own words are masked as whole
+     * words (first letter, then asterisks) while the filter is on; the fake has no built-in list.
+     */
+    fun masked(text: String): String {
+        val filter = contentFilter
+        if (!filter.enabled) return text
+        return filter.ownWords.fold(text) { masked, word ->
+            Regex("(?<![\\p{L}\\p{N}])${Regex.escape(word)}(?![\\p{L}\\p{N}])", RegexOption.IGNORE_CASE)
+                .replace(masked) { it.value.take(1) + "*".repeat(it.value.length - 1) }
+        }
+    }
+
+    private fun masked(message: ChatMessage): ChatMessage = message.copy(
+        senderName = masked(message.senderName),
+        content = message.content.copy(
+            blocks = message.content.blocks.map { block ->
+                if (block is ContentBlock.Paragraph) ContentBlock.Paragraph(block.spans.map { it.copy(text = masked(it.text)) }) else block
+            },
+        ),
+    )
 
     // ----- themes -----
 
