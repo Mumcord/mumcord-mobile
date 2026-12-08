@@ -218,6 +218,20 @@ class IosTest(unittest.TestCase):
         self.assertFalse(t.same_text(item.entry, plural("n", "%1$d server", "%1$d hosts")))
         self.assertFalse(t.same_text(item.entry, entry("n", "%1$d servers")))
 
+    def test_own_ios_translations_win_and_name_only_texts_android_lacks(self):
+        items = t.ios_entries([("own", "Send report"), ("shared", "Hi")], Path("en"))
+        sources = {"own": t.IosSource(desktop_key="crash:send"), "shared": t.IosSource(android=entry("shared", "Hi"))}
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp) / "ios"
+            folder.mkdir()
+            (folder / "de.json").write_text(json.dumps({"own": "Meldung senden"}))
+            texts = t.read_ios_only(Path(tmp), "de", items, sources)
+            self.assertEqual(texts, {"own": "Meldung senden"})
+            self.assertEqual(t.read_ios_only(Path(tmp), "fr", items, sources), {})
+            (folder / "de.json").write_text(json.dumps({"shared": "Hallo"}))
+            with self.assertRaises(t.TranslationError):
+                t.read_ios_only(Path(tmp), "de", items, sources)
+
     def test_a_key_must_not_be_a_text_and_a_plural(self):
         with self.assertRaises(t.TranslationError):
             t.ios_entries([("n", "x"), ("n.one", "y")], Path("en"))

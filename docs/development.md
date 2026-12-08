@@ -165,8 +165,9 @@ The iOS app's English texts are written by hand in
 end in `.one` and `.other`). The same script writes `<language>.lproj/Localizable.strings` for
 the other 36 languages and a `Localizable.stringsdict` with the plurals for all 37, English too;
 run it after changing an English iOS text. An iOS text takes the Android text's translation
-where both say the same in English, otherwise a desktop text's with the same English, otherwise
-it stays English; `python3 -B scripts/translations.py generate --verbose` lists those. iOS's
+where both say the same in English, otherwise its own translation in `i18n/ios/<language>.json`
+(texts only iOS has, such as reporting; same format as `i18n/mobile/`), otherwise a desktop text's
+with the same English, otherwise it stays English; `python3 -B scripts/translations.py generate --verbose` lists those. iOS's
 `%1$@` and `%1$ld` stand for Android's `%1$s` and `%1$d`. `Strings.swift` passes the number that
 picks a plural form after the text's own arguments, and formats in the language the app shows.
 `ci-ios.yml` runs the same check as Android's CI. On iOS the language is chosen in the system

@@ -31,7 +31,8 @@ Localizable.strings`, under the names of the Android texts; plural forms end in 
 `.other`. Each language gets a `<language>.lproj/Localizable.strings` and every language,
 English too, a `Localizable.stringsdict` with the plurals. An iOS text takes the translation of
 the Android text of the same name when both say the same in English; an iOS text that Android
-does not have, or words differently, takes a desktop text's translations as above. All other
+does not have, or words differently, takes its translation in `i18n/ios/<lang>.json` (same
+format as `i18n/mobile/<lang>.json`), else a desktop text's translations as above. All other
 iOS texts are English. iOS's `%1$@` and `%1$ld` stand for Android's `%1$s` and `%1$d`; the
 stringsdict takes the number that picks the plural form as one more argument after the text's own.
 """
@@ -703,6 +704,29 @@ def ios_sources(
     return sources
 
 
+def read_ios_only(i18n: Path, lang: str, items: list[IosEntry], sources: dict[str, IosSource]) -> dict[str, str]:
+    """The translations of `i18n/ios/<lang>.json`: texts only the iOS app has, which no Android
+    text translates; they win over a desktop text of the same English. Same format as
+    `i18n/mobile/<lang>.json`."""
+    path = i18n / "ios" / f"{lang}.json"
+    if not path.exists():
+        return {}
+    texts = json.loads(path.read_text("utf-8"))
+    known = set()
+    for item in items:
+        source = sources[item.entry.name]
+        if source.android is not None:
+            continue
+        if item.entry.plural is None:
+            known.add(item.entry.name)
+        else:
+            known.update(f"{item.entry.name}_{category}" for category in CATEGORY_ORDER)
+    stale = sorted(texts.keys() - known)
+    if stale:
+        raise TranslationError(f"{path} has texts that are not iOS-only texts of the app: {stale}")
+    return texts
+
+
 @dataclass
 class IosCoverage:
     translated: int = 0
@@ -719,6 +743,7 @@ def translate_ios(
     keys: dict[str, str],
     mobile: dict[str, str],
     coverage: IosCoverage,
+    ios_only: dict[str, str] | None = None,
 ) -> str | dict[str, str]:
     """An iOS text, or its plural forms, in one language, with iOS placeholders."""
     counted = Coverage()
@@ -726,7 +751,11 @@ def translate_ios(
         android = source.android
         value = translate(android, lang, desktop, keys.get(android.name), mobile, counted)
     else:
-        value = translate(item.entry, lang, desktop, source.desktop_key, {}, counted)
+        # An own iOS translation wins over the desktop's: the desktop may word it otherwise.
+        own = ios_only is not None and any(
+            name == item.entry.name or name.startswith(item.entry.name + "_") for name in ios_only
+        )
+        value = translate(item.entry, lang, desktop, None if own else source.desktop_key, ios_only or {}, counted)
     if counted.neutral:
         coverage.neutral += 1
     elif counted.english:
@@ -813,11 +842,14 @@ def build_ios(
     files[resources / "en.lproj" / "Localizable.stringsdict"] = ios_stringsdict(english_plurals, IOS_ENGLISH.as_posix())
     for lang in LANGUAGES[1:]:
         coverage[lang] = IosCoverage()
+        ios_only = read_ios_only(repo / "i18n", lang, items, sources)
         source = f"Mumcord {ref[:12]} (ui/src/locales/{lang}), i18n/mobile/{lang}.json and {IOS_ENGLISH.as_posix()}"
         strings = []
         plurals = []
         for item in items:
-            value = translate_ios(item, lang, sources[item.entry.name], desktop, keys, mobiles[lang], coverage[lang])
+            value = translate_ios(
+                item, lang, sources[item.entry.name], desktop, keys, mobiles[lang], coverage[lang], ios_only
+            )
             if isinstance(value, str):
                 strings.append((item.entry.name, value))
             else:
