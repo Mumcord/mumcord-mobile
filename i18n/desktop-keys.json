@@ -142,5 +142,18 @@
   "reactions_you": "chat:reactions.you",
   "reactions_not_connected": "chat:reactions.notConnected",
   "reactions_show_fewer": "chat:reactions.showFewer",
-  "emoji_search_results": "chat:emoji.searchResults"
+  "emoji_search_results": "chat:emoji.searchResults",
+  "quality_ping_ms": "connection:latencyValue",
+  "channel_audio_preset_voice": "channelheader:audio.preset.voice",
+  "channel_audio_preset_voice_sub": "channelheader:audio.preset.voiceHint",
+  "channel_audio_on": "channelheader:audio.on",
+  "channel_audio_off": "channelheader:audio.off",
+  "quality_beta": "connection:quick.beta",
+  "quality_bitrate": "settings:audio.bitrate",
+  "quality_kbps": "settings:audio.bitrateValue",
+  "quality_max": "settings:audio.bitrateMax",
+  "quality_music": "settings:audio.musicQuality",
+  "quality_low_latency": "settings:audio.lowLatency",
+  "noise_light": "settings:voice.noiseChoice.light",
+  "noise_off": "settings:voice.noiseChoice.off"
 }

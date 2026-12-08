@@ -47,6 +47,8 @@ import app.mumcord.mobile.ui.connected.MorePage
 import app.mumcord.mobile.session.FakeEmojiData
 import app.mumcord.mobile.ui.connected.SettingsSheet
 import app.mumcord.mobile.ui.connected.ServerListMoreScreen
+import app.mumcord.mobile.ui.connected.VoiceQualityUi
+import app.mumcord.mobile.ui.connected.bitrateSlider
 import app.mumcord.mobile.ui.connected.SettingsSheetHost
 import app.mumcord.mobile.ui.connected.connectedUiState
 import app.mumcord.mobile.ui.profile.OwnProfile
@@ -188,10 +190,18 @@ class MoreScreenshotTest {
         about: AboutLocal = AboutLocal(SCREENSHOT_APP_INFO),
         crashes: CrashLocal = CrashLocal(),
         languageChoice: Boolean = false,
+        voiceQuality: VoiceQualityUi = SCREENSHOT_VOICE_QUALITY,
     ) =
         composeRule.captureScreenshot("$name-${if (dark) "dark" else "light"}") {
             val state = checkNotNull(connectedUiState(session, ConnectedLocal(tab = ConnectedTab.More), "Nordlicht"))
-            val moreState = more.state(session, local, output, extras = MoreExtras(profile = profile, about = about, crashes = crashes), languageChoice = languageChoice)
+            val moreState = more.state(
+                session,
+                local,
+                output,
+                extras = MoreExtras(profile = profile, about = about, crashes = crashes),
+                languageChoice = languageChoice,
+                voiceQuality = voiceQuality,
+            )
             MumcordTheme(darkTheme = dark) {
                 Box(Modifier.fillMaxSize()) {
                     ConnectedShell(
@@ -222,7 +232,7 @@ class MoreScreenshotTest {
             }
         }
 
-    private val settings = MoreLocal(page = MorePage.Settings, noiseSuppression = true)
+    private val settings = MoreLocal(page = MorePage.Settings)
 
     /** No server shown: the settings and the themes are read, nothing else. */
     private fun sessionWithoutServer(): SessionState =
@@ -343,6 +353,37 @@ class MoreScreenshotTest {
         settings.copy(sheet = SettingsSheet.TalkMode),
         session().copy(talkMode = TalkMode.CONTINUOUS),
     )
+
+    // Low-latency mode on the phone's speaker and on mobile data, with Music quality included
+    // (mobile issue #48). No mockup for this state; scrolled to the voice quality rows.
+    private fun lowLatency(dark: Boolean) = capture(
+        "android-settings-low-latency",
+        dark,
+        settings,
+        voiceQuality = SCREENSHOT_VOICE_QUALITY.copy(
+            bitrate = bitrateSlider(null, 128u),
+            musicQuality = true,
+            lowLatency = true,
+            warnSpeaker = true,
+            warnMobileData = true,
+        ),
+    )
+
+    @Config(qualifiers = "w390dp-h1850dp-xhdpi")
+    @Test
+    fun lowLatencyDark() = lowLatency(dark = true)
+
+    @Config(qualifiers = "w390dp-h1850dp-xhdpi")
+    @Test
+    fun lowLatencyLight() = lowLatency(dark = false)
+
+    // Mockup `22-noise-suppression` (mobile issue #49).
+    private fun noiseSheet(dark: Boolean) =
+        capture("android-settings-noise-suppression-sheet", dark, settings.copy(sheet = SettingsSheet.NoiseSuppression))
+
+    @Test fun noiseSheetDark() = noiseSheet(dark = true)
+
+    @Test fun noiseSheetLight() = noiseSheet(dark = false)
 
     private fun historySheet(dark: Boolean) =
         capture("android-settings-history-sheet", dark, settings.copy(sheet = SettingsSheet.HistoryAge))

@@ -76,6 +76,12 @@ data class SessionState(
     val serverInfoChanges: Int = 0,
     /** The connection figures the server last sent per person, by session (FR-5.134). */
     val personConnections: Map<UInt, PersonConnection> = emptyMap(),
+    /**
+     * How often the voice settings changed without a command of the app (the server's highest
+     * bitrate, the channel audio profile in effect); shown voice settings are read again each
+     * time it grows.
+     */
+    val voiceSettingsChanges: Int = 0,
 ) {
     /** True once the server's channels are known and the connection is still alive. */
     val showsServer: Boolean

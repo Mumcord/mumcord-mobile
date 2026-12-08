@@ -69,7 +69,9 @@ fun settingsOptionTestTag(index: Int): String = SETTINGS_OPTION_TEST_TAG_PREFIX 
 
 /**
  * The settings (mockup `16-settings`, FR-5.100). Every switch is saved at once; the rows with a
- * value open a sheet with the choices. Left out until their features exist: echo cancellation
+ * value open a sheet with the choices. Noise suppression, the bitrate, Music quality and
+ * low-latency mode follow mockups `21-voice-quality` and `22-noise-suppression` (mobile issues
+ * #48, #49). Left out until their features exist: echo cancellation
  * (the phone's own voice processing does it, there is nothing to switch). About is in the More tab as in its mockup. Dark, light or system is
  * chosen on the themes screen (mockup `19-themes`). The link preview rows of "Chat" are the
  * desktop's (FR-5.141). The level meter, the "Chat", "Language" and
@@ -165,12 +167,12 @@ private fun VoiceSection(state: SettingsUiState, actions: MoreController, inputL
             onClick = { actions.openSheet(SettingsSheet.TalkMode) },
             testTag = SETTINGS_TALK_MODE_TEST_TAG,
         )
-        state.noiseSuppression?.let { on ->
-            SwitchRow(
+        state.voiceQuality?.let { quality ->
+            ValueRow(
                 title = stringResource(R.string.settings_noise_suppression),
+                value = noiseSuppressionText(quality.noiseSuppression),
                 icon = MumcordIcons.Activity,
-                checked = on,
-                onCheckedChange = actions::setNoiseSuppression,
+                onClick = { actions.openSheet(SettingsSheet.NoiseSuppression) },
                 testTag = SETTINGS_NOISE_TEST_TAG,
                 divider = true,
             )
@@ -187,6 +189,7 @@ private fun VoiceSection(state: SettingsUiState, actions: MoreController, inputL
                 divider = true,
             )
         }
+        state.voiceQuality?.let { VoiceQualitySettingsRows(it, actions.voiceQuality) }
     }
 }
 
@@ -405,6 +408,9 @@ fun SettingsSheetHost(
             topInsets = topInsets,
             bottomInsets = bottomInsets,
         )
+        SettingsSheet.NoiseSuppression -> state.voiceQuality?.let { quality ->
+            NoiseSuppressionSheet(quality.noiseSuppression, actions::selectNoiseSuppression, actions::closeSheet, topInsets, bottomInsets)
+        }
         SettingsSheet.DefaultOutput -> ChoiceSheet(
             title = stringResource(R.string.settings_default_output),
             options = DefaultOutput.entries.map {

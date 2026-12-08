@@ -59,12 +59,13 @@ fun ConnectedSheetHost(
     onNotificationsNotNow: () -> Unit = {},
     messages: MessagesUiState,
     messagesActions: MessagesController,
+    onChannelAudio: (UInt) -> Unit = {},
 ) {
     when (sheet) {
         is ConnectedSheet.ChannelPassword -> ChannelPasswordSheet(sheet, actions, topInsets, bottomInsets)
         is ConnectedSheet.PersonSheet ->
             PersonSheet(sheet, messages.person(sheet.session), actions, messagesActions, topInsets, bottomInsets)
-        is ConnectedSheet.ChannelMenu -> ChannelMenuSheet(sheet, actions, topInsets, bottomInsets)
+        is ConnectedSheet.ChannelMenu -> ChannelMenuSheet(sheet, actions, onChannelAudio, topInsets, bottomInsets)
         ConnectedSheet.Microphone -> MicrophoneSheet(onMicrophoneContinue, onMicrophoneNotNow, topInsets, bottomInsets)
         ConnectedSheet.Notifications ->
             NotificationSheet(onNotificationsContinue, onNotificationsNotNow, topInsets, bottomInsets)
@@ -230,11 +231,15 @@ private fun SheetChevron() {
     )
 }
 
-/** What a long press on a channel offers: joining and folding, which are also on the row, and shouting. */
+/**
+ * What a long press on a channel offers: joining and folding, which are also on the row, shouting,
+ * and the channel's audio profile (mobile issue #48).
+ */
 @Composable
 private fun ChannelMenuSheet(
     sheet: ConnectedSheet.ChannelMenu,
     actions: ConnectedController,
+    onChannelAudio: (UInt) -> Unit,
     topInsets: WindowInsets,
     bottomInsets: WindowInsets,
 ) {
@@ -263,6 +268,16 @@ private fun ChannelMenuSheet(
                 divider = sheet.canJoin || sheet.expanded != null,
                 onClick = { actions.openWhisper(WhisperTarget.Channel(sheet.id)) },
                 modifier = Modifier.testTag(CHANNEL_MENU_SHOUT_TEST_TAG),
+            )
+            MumcordListRow(
+                title = stringResource(R.string.channel_audio_open),
+                icon = MumcordIcons.Headphones,
+                divider = true,
+                onClick = {
+                    actions.dismissSheet()
+                    onChannelAudio(sheet.id)
+                },
+                modifier = Modifier.testTag(CHANNEL_MENU_AUDIO_TEST_TAG),
             )
         }
     }

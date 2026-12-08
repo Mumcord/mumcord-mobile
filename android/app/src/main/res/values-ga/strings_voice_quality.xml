@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- Written by scripts/translations.py from Mumcord 1420572d0528 (ui/src/locales/ga) and i18n/mobile/ga.json. Do not edit by hand. -->
+<resources>
+    <string name="noise_light">Éadrom</string>
+    <string name="noise_light_sub">Classic filter for steady noise. Lowest battery use.</string>
+    <string name="noise_standard">Caighdeánach</string>
+    <string name="noise_standard_sub">Removes most background noise.</string>
+    <string name="noise_default">Réamhshocrú</string>
+    <string name="noise_advanced">Ardleibhéal (IS)</string>
+    <string name="noise_advanced_sub">Removes more noise. Uses about three times the processor and more battery, adds 10 ms delay.</string>
+    <string name="noise_off">As</string>
+    <string name="noise_off_sub">Your microphone as it is. The phone\'s own echo cancellation stays on.</string>
+    <string name="quality_beta">Beta</string>
+    <string name="quality_bitrate">Ráta giotán</string>
+    <string name="quality_kbps">%1$d kbit/s</string>
+    <string name="quality_max">Uas.</string>
+    <string name="quality_bitrate_max_known">Uasmhéid: %1$d kbit/s. Is féidir le caillteanas ar an gceangal é a ísliú fós.</string>
+    <string name="quality_bitrate_max_unknown">Uasmhéid: ag brath ar an bhfreastalaí. Is féidir le caillteanas ar an gceangal é a ísliú fós.</string>
+    <string name="quality_sending_now">Á sheoladh anois</string>
+    <string name="quality_music">Cáilíocht cheoil</string>
+    <string name="quality_music_sub">Tunes the encoder for music and turns off noise suppression and automatic volume. Push-to-talk works best.</string>
+    <string name="quality_low_latency">Mód moille ísle</string>
+    <string name="quality_low_latency_sub">For playing music together in real time. Use headphones: echo cancellation is off.</string>
+    <string name="quality_warning_speaker">The phone\'s speaker is on: without echo cancellation the others hear themselves. Use headphones.</string>
+    <string name="quality_warning_mobile_data">On mobile data the voice may glitch.</string>
+    <string name="quality_title">Cáilíocht gutha</string>
+    <string name="quality_status">Ping %1$s, caillteanas %2$s</string>
+    <string name="quality_ping_ms">%1$d ms</string>
+    <string name="quality_none">–</string>
+    <string name="quality_loss_percent">%1$s %%</string>
+    <string name="quality_panel_music_sub">Tunes the encoder for music. Push-to-talk works best.</string>
+    <string name="quality_panel_low_latency_sub">For playing music together in real time. Use headphones.</string>
+    <string name="quality_music_included">San áireamh fad is atá an mód moille ísle ar siúl.</string>
+    <string name="quality_channel_profile">%1$s (próifíl chainéil)</string>
+    <string name="quality_bandwidth">Estimated bandwidth incl. headers</string>
+    <string name="quality_bandwidth_share">%1$d %% of the server limit</string>
+    <string name="quality_bandwidth_of">≈ %1$d as %2$d kbit/s</string>
+    <string name="quality_bandwidth_no_limit">≈ %1$d kbit/s</string>
+    <string name="quality_voice_settings">Voice settings</string>
+    <string name="quality_open">Voice quality, ping %1$s</string>
+    <string name="channel_audio_open">Audio for this channel…</string>
+    <string name="channel_audio_title">Fuaim don chainéal seo</string>
+    <string name="channel_audio_preset_voice">Guth</string>
+    <string name="channel_audio_preset_voice_sub">Réamhshocruithe</string>
+    <string name="channel_audio_preset_music">Ceol</string>
+    <string name="channel_audio_preset_music_sub">Cáilíocht + %1$d kbit/s</string>
+    <string name="channel_audio_preset_jam">Jam</string>
+    <string name="channel_audio_preset_jam_sub">Moill íseal</string>
+    <string name="channel_audio_music_sub">Ionchódóir atá tiúnta don cheol; laghdú torainn as.</string>
+    <string name="channel_audio_low_latency_sub">Na pacáistí is lú. Níos mó bandaleithid, ach níos leochailí.</string>
+    <string name="channel_audio_on">ar siúl</string>
+    <string name="channel_audio_off">as</string>
+    <string name="channel_audio_follow">Follow global setting (%1$s)</string>
+    <string name="channel_audio_follows">Follows global setting (%1$s)</string>
+    <string name="channel_audio_bitrate">Bitrate cap</string>
+    <string name="channel_audio_server_limit">Teorainn an fhreastalaí %1$d kbit/s</string>
+    <string name="channel_audio_no_server_limit">Gan teorainn freastalaí</string>
+    <string name="channel_audio_note">Applies when you join this channel, only on this device. Other people are not affected.</string>
+    <string name="channel_audio_remove">Bain an phróifíl</string>
+    <string name="channel_audio_save">Sábháil</string>
+</resources>

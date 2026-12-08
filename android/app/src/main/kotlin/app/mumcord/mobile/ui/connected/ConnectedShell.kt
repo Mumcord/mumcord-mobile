@@ -107,6 +107,8 @@ fun ConnectedShell(
     streams: StreamsUiState = StreamsUiState(),
     streamActions: StreamsController? = null,
     camera: CameraShareUi? = null,
+    voicePingMs: UInt? = null,
+    onVoiceQuality: (() -> Unit)? = null,
 ) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val twoColumns = connectedLayout(maxWidth, maxHeight) == ConnectedLayout.TwoColumns
@@ -116,7 +118,7 @@ fun ConnectedShell(
         ConnectedContent(
             state, actions, onDisconnect, onMicrophone, chat, chatBadge, chatActions, chatEnvironment, messages,
             messagesActions, conversation, conversationActions, more, moreActions, onNotificationSettings, onIdentities,
-            topInsets, bottomInsets, streams, streamActions, camera, twoColumns,
+            topInsets, bottomInsets, streams, streamActions, camera, twoColumns, voicePingMs, onVoiceQuality,
         )
         val cameraSheet = camera?.state?.sheet
         if (camera != null && cameraSheet != null) CameraShareSheet(cameraSheet, camera, topInsets, bottomInsets)
@@ -151,6 +153,8 @@ private fun ConnectedContent(
     streamActions: StreamsController?,
     camera: CameraShareUi?,
     twoColumns: Boolean,
+    voicePingMs: UInt?,
+    onVoiceQuality: (() -> Unit)?,
 ) {
     val opened = streams.opened.takeIf { streamActions != null }
     val streamView = streams.open?.view
@@ -190,7 +194,7 @@ private fun ConnectedContent(
     LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { actions.releaseHolds() }
     val voice = state.voice
     if (voice != null && voice.open) {
-        VoiceScreen(voice, state, actions, onDisconnect, onMicrophone, topInsets, bottomInsets, camera)
+        VoiceScreen(voice, state, actions, onDisconnect, onMicrophone, topInsets, bottomInsets, camera, voicePingMs, onVoiceQuality)
         return
     }
     // One screen of a tab; in two columns the right column shows Chat for Channels.

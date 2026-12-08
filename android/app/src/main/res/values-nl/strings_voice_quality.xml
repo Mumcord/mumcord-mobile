@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- Written by scripts/translations.py from Mumcord 1420572d0528 (ui/src/locales/nl) and i18n/mobile/nl.json. Do not edit by hand. -->
+<resources>
+    <string name="noise_light">Licht</string>
+    <string name="noise_light_sub">Classic filter for steady noise. Lowest battery use.</string>
+    <string name="noise_standard">Standaard</string>
+    <string name="noise_standard_sub">Removes most background noise.</string>
+    <string name="noise_default">Standaard</string>
+    <string name="noise_advanced">Geavanceerd (AI)</string>
+    <string name="noise_advanced_sub">Removes more noise. Uses about three times the processor and more battery, adds 10 ms delay.</string>
+    <string name="noise_off">Uit</string>
+    <string name="noise_off_sub">Your microphone as it is. The phone\'s own echo cancellation stays on.</string>
+    <string name="quality_beta">Beta</string>
+    <string name="quality_bitrate">Bitrate</string>
+    <string name="quality_kbps">%1$d kbit/s</string>
+    <string name="quality_max">Max</string>
+    <string name="quality_bitrate_max_known">Maximum: %1$d kbit/s. Verlies op de verbinding kan het nog verlagen.</string>
+    <string name="quality_bitrate_max_unknown">Maximum: hangt af van de server. Verlies op de verbinding kan het nog verlagen.</string>
+    <string name="quality_sending_now">Nu verzonden</string>
+    <string name="quality_music">Muziekkwaliteit</string>
+    <string name="quality_music_sub">Tunes the encoder for music and turns off noise suppression and automatic volume. Push-to-talk works best.</string>
+    <string name="quality_low_latency">Modus voor lage latentie</string>
+    <string name="quality_low_latency_sub">For playing music together in real time. Use headphones: echo cancellation is off.</string>
+    <string name="quality_warning_speaker">The phone\'s speaker is on: without echo cancellation the others hear themselves. Use headphones.</string>
+    <string name="quality_warning_mobile_data">On mobile data the voice may glitch.</string>
+    <string name="quality_title">Spraakkwaliteit</string>
+    <string name="quality_status">Ping %1$s, verlies %2$s</string>
+    <string name="quality_ping_ms">%1$d ms</string>
+    <string name="quality_none">–</string>
+    <string name="quality_loss_percent">%1$s %%</string>
+    <string name="quality_panel_music_sub">Tunes the encoder for music. Push-to-talk works best.</string>
+    <string name="quality_panel_low_latency_sub">For playing music together in real time. Use headphones.</string>
+    <string name="quality_music_included">Inbegrepen zolang de modus voor lage latentie aan staat.</string>
+    <string name="quality_channel_profile">%1$s (kanaalprofiel)</string>
+    <string name="quality_bandwidth">Estimated bandwidth incl. headers</string>
+    <string name="quality_bandwidth_share">%1$d %% of the server limit</string>
+    <string name="quality_bandwidth_of">≈ %1$d van %2$d kbit/s</string>
+    <string name="quality_bandwidth_no_limit">≈ %1$d kbit/s</string>
+    <string name="quality_voice_settings">Voice settings</string>
+    <string name="quality_open">Voice quality, ping %1$s</string>
+    <string name="channel_audio_open">Audio for this channel…</string>
+    <string name="channel_audio_title">Audio voor dit kanaal</string>
+    <string name="channel_audio_preset_voice">Spraak</string>
+    <string name="channel_audio_preset_voice_sub">Standaard</string>
+    <string name="channel_audio_preset_music">Muziek</string>
+    <string name="channel_audio_preset_music_sub">Kwaliteit + %1$d kbit/s</string>
+    <string name="channel_audio_preset_jam">Jam</string>
+    <string name="channel_audio_preset_jam_sub">Lage latentie</string>
+    <string name="channel_audio_music_sub">Op muziek afgestemde encoder; ruisonderdrukking uit.</string>
+    <string name="channel_audio_low_latency_sub">Kleinste pakketten. Meer bandbreedte, minder robuust.</string>
+    <string name="channel_audio_on">aan</string>
+    <string name="channel_audio_off">uit</string>
+    <string name="channel_audio_follow">Follow global setting (%1$s)</string>
+    <string name="channel_audio_follows">Follows global setting (%1$s)</string>
+    <string name="channel_audio_bitrate">Bitrate cap</string>
+    <string name="channel_audio_server_limit">Serverlimiet %1$d kbit/s</string>
+    <string name="channel_audio_no_server_limit">Geen serverlimiet</string>
+    <string name="channel_audio_note">Applies when you join this channel, only on this device. Other people are not affected.</string>
+    <string name="channel_audio_remove">Profiel verwijderen</string>
+    <string name="channel_audio_save">Opslaan</string>
+</resources>

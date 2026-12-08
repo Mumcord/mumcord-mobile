@@ -57,6 +57,9 @@ import app.mumcord.mobile.ui.connected.MicrophoneNotice
 import app.mumcord.mobile.ui.connected.MoreController
 import app.mumcord.mobile.ui.connected.MoreUiState
 import app.mumcord.mobile.ui.connected.NotificationAccess
+import app.mumcord.mobile.ui.connected.VoiceQualityController
+import app.mumcord.mobile.ui.connected.VoiceQualityUiState
+import app.mumcord.mobile.ui.connected.voiceQualityUiState
 import app.mumcord.mobile.ui.connected.connectedUiState
 import app.mumcord.mobile.ui.connected.moreUiState
 import app.mumcord.mobile.ui.crash.CrashController
@@ -321,6 +324,25 @@ class AppViewModel(
         io,
     )
 
+    /** Noise suppression, the voice quality panel and the audio profiles of channels (mobile issues #48, #49). */
+    val voiceQuality: VoiceQualityController = more.voiceQuality.also { quality ->
+        quality.onOpenVoiceSettings = {
+            connected.showTab(ConnectedTab.More)
+            more.openSettings()
+        }
+    }
+
+    /** Its own flow: the live figures change every second while they are shown. */
+    val voiceQualityState: StateFlow<VoiceQualityUiState> =
+        combine(
+            voiceQuality.local,
+            repository.state,
+            outputs.state,
+            onMobileData,
+            uiState.map { it.activeServerName.orEmpty() }.distinctUntilChanged(),
+            ::voiceQualityUiState,
+        ).stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), VoiceQualityUiState())
+
     /** "Version X is available" on the server list (FR-5.101); null when there is nothing to offer. */
     val updateNotice: StateFlow<AvailableUpdate?> = more.about.update
 
@@ -334,9 +356,14 @@ class AppViewModel(
             combine(more.local, more.extras, ::Pair),
             outputs.state,
             messageSettings.senderOnly,
-            uiState.map { it.activeServerName.orEmpty() to it.moreOpen }.distinctUntilChanged(),
-        ) { session, (moreLocal, extras), output, senderOnly, (serverName, moreOpen) ->
-            moreUiState(session, moreLocal, serverName, output, senderOnly, extras, more.languageChoice, moreOpen)
+            combine(
+                uiState.map { it.activeServerName.orEmpty() to it.moreOpen }.distinctUntilChanged(),
+                voiceQualityState.map { it.settings }.distinctUntilChanged(),
+                ::Pair,
+            ),
+        ) { session, (moreLocal, extras), output, senderOnly, (names, quality) ->
+            val (serverName, moreOpen) = names
+            moreUiState(session, moreLocal, serverName, output, senderOnly, extras, more.languageChoice, moreOpen, quality)
         }.stateIn(
             viewModelScope,
             SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),

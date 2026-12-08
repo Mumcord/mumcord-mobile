@@ -5,6 +5,7 @@ import app.mumcord.mobile.bridge.AppSettings
 import app.mumcord.mobile.bridge.DefaultOutput
 import app.mumcord.mobile.bridge.DirectConnections
 import app.mumcord.mobile.bridge.MobileSettings
+import app.mumcord.mobile.bridge.NoiseSuppression
 import app.mumcord.mobile.bridge.TalkMode
 import app.mumcord.mobile.session.AppLanguages
 import app.mumcord.mobile.session.EmojiData
@@ -50,6 +51,8 @@ class MoreController(
     /** The names of the skin tones, read off the main thread on [emojiDispatcher]. */
     private val emojiData: EmojiData = EmojiData.Bridge,
     private val emojiDispatcher: CoroutineDispatcher = Dispatchers.Default,
+    /** Noise suppression and the voice quality of Settings → Voice. */
+    val voiceQuality: VoiceQualityController = VoiceQualityController(repository, scope),
 ) {
     /** Whether the settings offer a language; on Android 12 the app follows the phone's. */
     val languageChoice: Boolean = languages.available
@@ -100,14 +103,9 @@ class MoreController(
 
     fun selectFilter(filter: ActivityFilter) = mutableLocal.update { it.copy(filter = filter) }
 
-    /** Opens the settings and reads the voice settings, which have no event of their own. */
+    /** Opens the settings; the voice settings are read while they are open. */
     fun openSettings() {
-        mutableLocal.update { it.copy(page = MorePage.Settings, noiseSuppression = null, previewCacheCleared = null) }
-        scope.launch {
-            val voice = repository.voiceSettings() ?: return@launch repository.reportFailure()
-            // A switch flipped meanwhile is newer than what was read.
-            mutableLocal.update { it.copy(noiseSuppression = it.noiseSuppression ?: voice.noiseSuppression) }
-        }
+        mutableLocal.update { it.copy(page = MorePage.Settings, previewCacheCleared = null) }
     }
 
     /**
@@ -158,14 +156,9 @@ class MoreController(
         changeApp { it.copy(directConnections = if (allowed) DirectConnections.ALLOWED else DirectConnections.REFUSED) }
     }
 
-    fun setNoiseSuppression(on: Boolean) {
-        mutableLocal.update { it.copy(noiseSuppression = on) }
-        scope.launch {
-            if (repository.setNoiseSuppression(on) is Outcome.Failed) {
-                mutableLocal.update { it.copy(noiseSuppression = !on) }
-                repository.reportFailure()
-            }
-        }
+    fun selectNoiseSuppression(level: NoiseSuppression) {
+        closeSheet()
+        voiceQuality.setNoiseSuppression(level)
     }
 
     fun setSenderOnly(senderOnly: Boolean) = messageSettings.setSenderOnly(senderOnly)

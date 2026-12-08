@@ -112,4 +112,5 @@ fun SessionState.fold(event: BridgeEvent): SessionState = when (event) {
     is BridgeEvent.ServerInfoChanged -> copy(serverInfoChanges = serverInfoChanges + 1)
     is BridgeEvent.PersonConnectionChanged ->
         copy(personConnections = personConnections + (event.info.session to event.info))
+    is BridgeEvent.VoiceSettingsChanged -> copy(voiceSettingsChanges = voiceSettingsChanges + 1)
 }

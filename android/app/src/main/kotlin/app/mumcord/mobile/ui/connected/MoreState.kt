@@ -27,7 +27,7 @@ import app.mumcord.mobile.ui.themes.themesUiState
 enum class MorePage { Main, Activity, Settings, EditProfile, Themes, About, Licences, CrashReports }
 
 /** The choices of the settings that open a sheet. */
-enum class SettingsSheet { TalkMode, DefaultOutput, HistoryAge, PreviewCache, Language, SkinTone }
+enum class SettingsSheet { TalkMode, NoiseSuppression, DefaultOutput, HistoryAge, PreviewCache, Language, SkinTone }
 
 /** The days after which chat history is deleted, as the desktop app offers them; null keeps it. */
 val HISTORY_AGE_DAYS: List<UInt?> = listOf(null, 7u, 30u, 90u, 365u)
@@ -41,8 +41,6 @@ data class MoreLocal(
     /** The newest activity entry when the log was last looked at; null before that. */
     val seenActivityId: ULong? = null,
     val sheet: SettingsSheet? = null,
-    /** Read from the engine each time the settings open; null until it answered. */
-    val noiseSuppression: Boolean? = null,
     /** The bytes "Clear now" freed, said under it until the settings close. */
     val previewCacheCleared: ULong? = null,
     /** The names of skin tone 1 … 5, read when their choice first opens. */
@@ -54,8 +52,11 @@ data class SettingsUiState(
     val mobile: MobileSettings,
     val app: AppSettings,
     val talkMode: TalkMode,
-    /** Null while it is being read: the row waits for it. */
-    val noiseSuppression: Boolean?,
+    /**
+     * Noise suppression and the voice quality, read each time the settings open; null while
+     * they are being read: the rows wait for them.
+     */
+    val voiceQuality: VoiceQualityUi?,
     /** "Earpiece" is only offered on a phone that has one. */
     val hasEarpiece: Boolean,
     /**
@@ -134,6 +135,7 @@ fun moreUiState(
     extras: MoreExtras = MoreExtras(),
     languageChoice: Boolean = false,
     fromServerList: Boolean = false,
+    voiceQuality: VoiceQualityUi? = null,
 ): MoreUiState? {
     val connected = session.showsServer
     if (!connected && !fromServerList) return null
@@ -144,7 +146,7 @@ fun moreUiState(
             mobile = mobile,
             app = app,
             talkMode = session.talkMode,
-            noiseSuppression = local.noiseSuppression,
+            voiceQuality = voiceQuality,
             // Which outputs the phone has is only known while a voice session runs, so
             // "Default audio output" waits for one.
             hasEarpiece = connected && output.available.any { it.kind == OutputKind.Earpiece },

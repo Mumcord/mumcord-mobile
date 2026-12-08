@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- Written by scripts/translations.py from Mumcord 1420572d0528 (ui/src/locales/ko) and i18n/mobile/ko.json. Do not edit by hand. -->
+<resources>
+    <string name="noise_light">가볍게</string>
+    <string name="noise_light_sub">Classic filter for steady noise. Lowest battery use.</string>
+    <string name="noise_standard">표준</string>
+    <string name="noise_standard_sub">Removes most background noise.</string>
+    <string name="noise_default">기본값</string>
+    <string name="noise_advanced">고급(AI)</string>
+    <string name="noise_advanced_sub">Removes more noise. Uses about three times the processor and more battery, adds 10 ms delay.</string>
+    <string name="noise_off">끄기</string>
+    <string name="noise_off_sub">Your microphone as it is. The phone\'s own echo cancellation stays on.</string>
+    <string name="quality_beta">베타</string>
+    <string name="quality_bitrate">비트레이트</string>
+    <string name="quality_kbps">%1$dkbit/s</string>
+    <string name="quality_max">최대</string>
+    <string name="quality_bitrate_max_known">최대: %1$dkbit/s. 연결에 손실이 있으면 더 낮아질 수 있습니다.</string>
+    <string name="quality_bitrate_max_unknown">최대: 서버에 따라 다름. 연결에 손실이 있으면 더 낮아질 수 있습니다.</string>
+    <string name="quality_sending_now">현재 전송 중</string>
+    <string name="quality_music">음악 품질</string>
+    <string name="quality_music_sub">Tunes the encoder for music and turns off noise suppression and automatic volume. Push-to-talk works best.</string>
+    <string name="quality_low_latency">저지연 모드</string>
+    <string name="quality_low_latency_sub">For playing music together in real time. Use headphones: echo cancellation is off.</string>
+    <string name="quality_warning_speaker">The phone\'s speaker is on: without echo cancellation the others hear themselves. Use headphones.</string>
+    <string name="quality_warning_mobile_data">On mobile data the voice may glitch.</string>
+    <string name="quality_title">음성 품질</string>
+    <string name="quality_status">핑 %1$s, 손실 %2$s</string>
+    <string name="quality_ping_ms">%1$dms</string>
+    <string name="quality_none">–</string>
+    <string name="quality_loss_percent">%1$s %%</string>
+    <string name="quality_panel_music_sub">Tunes the encoder for music. Push-to-talk works best.</string>
+    <string name="quality_panel_low_latency_sub">For playing music together in real time. Use headphones.</string>
+    <string name="quality_music_included">저지연 모드가 켜져 있으면 포함됩니다.</string>
+    <string name="quality_channel_profile">%1$s(채널 프로필)</string>
+    <string name="quality_bandwidth">Estimated bandwidth incl. headers</string>
+    <string name="quality_bandwidth_share">%1$d %% of the server limit</string>
+    <string name="quality_bandwidth_of">≈ %1$d / %2$dkbit/s</string>
+    <string name="quality_bandwidth_no_limit">≈ %1$dkbit/s</string>
+    <string name="quality_voice_settings">Voice settings</string>
+    <string name="quality_open">Voice quality, ping %1$s</string>
+    <string name="channel_audio_open">Audio for this channel…</string>
+    <string name="channel_audio_title">이 채널의 오디오</string>
+    <string name="channel_audio_preset_voice">음성</string>
+    <string name="channel_audio_preset_voice_sub">기본값</string>
+    <string name="channel_audio_preset_music">음악</string>
+    <string name="channel_audio_preset_music_sub">품질 + %1$dkbit/s</string>
+    <string name="channel_audio_preset_jam">합주</string>
+    <string name="channel_audio_preset_jam_sub">저지연</string>
+    <string name="channel_audio_music_sub">음악에 맞춘 인코더, 소음 억제 꺼짐.</string>
+    <string name="channel_audio_low_latency_sub">가장 작은 패킷. 대역폭은 더 쓰고 안정성은 낮아집니다.</string>
+    <string name="channel_audio_on">켜짐</string>
+    <string name="channel_audio_off">꺼짐</string>
+    <string name="channel_audio_follow">Follow global setting (%1$s)</string>
+    <string name="channel_audio_follows">Follows global setting (%1$s)</string>
+    <string name="channel_audio_bitrate">Bitrate cap</string>
+    <string name="channel_audio_server_limit">서버 제한 %1$dkbit/s</string>
+    <string name="channel_audio_no_server_limit">서버 제한 없음</string>
+    <string name="channel_audio_note">Applies when you join this channel, only on this device. Other people are not affected.</string>
+    <string name="channel_audio_remove">프로필 삭제</string>
+    <string name="channel_audio_save">저장</string>
+</resources>

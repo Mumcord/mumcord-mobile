@@ -6,6 +6,7 @@ import app.mumcord.mobile.bridge.ActivityKind
 import app.mumcord.mobile.bridge.BridgeEvent
 import app.mumcord.mobile.bridge.DefaultOutput
 import app.mumcord.mobile.bridge.DirectConnections
+import app.mumcord.mobile.bridge.NoiseSuppression
 import app.mumcord.mobile.bridge.TalkMode
 import app.mumcord.mobile.session.AppLanguages
 import app.mumcord.mobile.session.FAKE_MOBILE_SETTINGS
@@ -117,6 +118,8 @@ class SettingsUiTest {
 
         viewModel.connected.selectTab(ConnectedTab.More)
         viewModel.more.openSettings()
+        // What the app does while the settings are on screen.
+        backgroundScope.launch { viewModel.voiceQuality.watch() }
         runCurrent()
 
         val settings = viewModel.settings!!
@@ -129,7 +132,7 @@ class SettingsUiTest {
         assertFalse("Show sender only", settings.senderOnly)
         assertNull("History is kept", settings.app.historyMaxAgeDays)
         assertEquals(TalkMode.VOICE_ACTIVITY, settings.talkMode)
-        assertEquals("Read from the engine", false, settings.noiseSuppression)
+        assertEquals("Read from the engine", NoiseSuppression.STANDARD, settings.voiceQuality?.noiseSuppression)
         assertFalse("This phone has no earpiece", settings.hasEarpiece)
 
         viewModel.more.back()
@@ -148,7 +151,7 @@ class SettingsUiTest {
         viewModel.more.changeMobile { it.copy(idleDisconnect = true) }
         viewModel.more.changeApp { it.copy(notifyPrivateMessages = false) }
         viewModel.more.changeApp { it.copy(notifyMentions = false) }
-        viewModel.more.setNoiseSuppression(true)
+        viewModel.more.selectNoiseSuppression(NoiseSuppression.ADVANCED)
         viewModel.more.setSenderOnly(true)
         runCurrent()
 
@@ -162,12 +165,12 @@ class SettingsUiTest {
         assertFalse(engine.appSettings.notifyPrivateMessages)
         assertFalse(engine.appSettings.notifyMentions)
         assertTrue("The other shared settings stay", engine.appSettings.linkPreviews)
-        assertTrue(engine.noiseSuppression)
+        assertEquals(NoiseSuppression.ADVANCED, engine.noiseSuppression)
         assertTrue(messageSettings.senderOnly.value)
         val shown = viewModel.settings!!
         assertEquals("The screen shows what was saved", expected, shown.mobile)
         assertEquals(engine.appSettings, shown.app)
-        assertEquals(true, shown.noiseSuppression)
+        assertEquals(NoiseSuppression.ADVANCED, shown.voiceQuality?.noiseSuppression)
         assertTrue(shown.senderOnly)
     }
 

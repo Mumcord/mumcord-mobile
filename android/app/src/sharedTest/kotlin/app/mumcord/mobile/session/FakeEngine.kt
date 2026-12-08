@@ -54,6 +54,12 @@ import app.mumcord.mobile.bridge.ThemeTokens
 import app.mumcord.mobile.bridge.ThemeVariant
 import app.mumcord.mobile.bridge.EchoCancellation
 import app.mumcord.mobile.bridge.VoiceSettings
+import app.mumcord.mobile.bridge.ActiveAudioProfile
+import app.mumcord.mobile.bridge.ChannelAudioProfile
+import app.mumcord.mobile.bridge.NoiseSuppression
+import app.mumcord.mobile.bridge.VoiceLink
+import app.mumcord.mobile.bridge.VoiceQualityChange
+import app.mumcord.mobile.bridge.VoiceQualitySettings
 import app.mumcord.mobile.bridge.WhisperTarget
 import app.mumcord.mobile.bridge.ChannelPasswordState
 import app.mumcord.mobile.bridge.Person
@@ -510,8 +516,31 @@ class FakeEngine(
         private set
 
     @Volatile
-    var noiseSuppression = false
+    var noiseSuppression = NoiseSuppression.STANDARD
         private set
+
+    /** Settings → Voice: Music quality, low-latency mode and the bitrate cap. */
+    @Volatile
+    var voiceQuality = VoiceQualitySettings(musicQuality = false, lowLatency = false, bitrateKbps = 96u)
+        private set
+
+    /** The highest bitrate of the server; null as without voice. */
+    @Volatile
+    var bitrateMaxKbps: UInt? = 128u
+
+    /** The audio profiles of the channels, saved by the sheet. */
+    val channelAudioProfiles = ConcurrentHashMap<UInt, ChannelAudioProfile>()
+
+    /** The live figures [voiceLink] answers with. */
+    @Volatile
+    var link: VoiceLink? = VoiceLink(
+        pingMs = 24u,
+        lossPermille = 0u,
+        sendBitrateKbps = 72u,
+        serverLimitKbps = 128u,
+        bandwidthKbps = 87u,
+        bandwidthPermille = 678u,
+    )
 
     @Volatile
     var autoGain = false
@@ -708,17 +737,67 @@ class FakeEngine(
         }
     }
 
-    override suspend fun voiceSettings(): VoiceSettings = VoiceSettings(
-        talkMode = talkMode,
-        noiseSuppression = noiseSuppression,
-        autoGain = autoGain,
-        echoCancellation = EchoCancellation.SYSTEM,
-        bitrateLimitKbps = bitrateLimitKbps,
-    )
-
-    override suspend fun setNoiseSuppression(on: Boolean) {
-        noiseSuppression = on
+    override suspend fun voiceSettings(): VoiceSettings {
+        val active = activeAudioProfile()
+        val effective = active?.profile?.let { profile ->
+            VoiceQualitySettings(
+                musicQuality = profile.musicQuality ?: voiceQuality.musicQuality,
+                lowLatency = profile.lowLatency ?: voiceQuality.lowLatency,
+                bitrateKbps = profile.bitrateKbps ?: voiceQuality.bitrateKbps,
+            )
+        } ?: voiceQuality
+        return VoiceSettings(
+            talkMode = talkMode,
+            noiseSuppression = noiseSuppression,
+            autoGain = autoGain,
+            echoCancellation = EchoCancellation.SYSTEM,
+            bitrateLimitKbps = bitrateLimitKbps,
+            quality = voiceQuality,
+            effectiveQuality = effective,
+            activeProfile = active,
+            bitrateMaxKbps = bitrateMaxKbps,
+        )
     }
+
+    /** The profile of the channel the user is in, as the engine applies it. */
+    private fun activeAudioProfile(): ActiveAudioProfile? {
+        val channel = people[server.selfSession]?.channelId ?: return null
+        return channelAudioProfiles[channel]?.let { ActiveAudioProfile(channel, it) }
+    }
+
+    override suspend fun setNoiseSuppression(level: NoiseSuppression) {
+        noiseSuppression = level
+    }
+
+    override suspend fun setVoiceQuality(change: VoiceQualityChange) {
+        voiceQuality = when (change) {
+            is VoiceQualityChange.Bitrate -> voiceQuality.copy(bitrateKbps = change.kbps)
+            is VoiceQualityChange.MusicQuality -> voiceQuality.copy(musicQuality = change.on)
+            is VoiceQualityChange.LowLatency -> voiceQuality.copy(lowLatency = change.on)
+        }
+    }
+
+    override suspend fun adjustVoiceQuality(change: VoiceQualityChange) {
+        val active = activeAudioProfile()
+        val profile = active?.profile
+        val routed = when {
+            profile == null -> null
+            change is VoiceQualityChange.Bitrate && profile.bitrateKbps != null -> profile.copy(bitrateKbps = change.kbps ?: 510u)
+            change is VoiceQualityChange.MusicQuality && profile.musicQuality != null -> profile.copy(musicQuality = change.on)
+            change is VoiceQualityChange.LowLatency && profile.lowLatency != null -> profile.copy(lowLatency = change.on)
+            else -> null
+        }
+        if (active != null && routed != null) channelAudioProfiles[active.channelId] = routed else setVoiceQuality(change)
+    }
+
+    override suspend fun channelAudioProfile(channelId: UInt): ChannelAudioProfile? = channelAudioProfiles[channelId]
+
+    override suspend fun setChannelAudioProfile(channelId: UInt, profile: ChannelAudioProfile?) {
+        if (profile == null) channelAudioProfiles.remove(channelId) else channelAudioProfiles[channelId] = profile
+        listener.onEvent(BridgeEvent.VoiceSettingsChanged)
+    }
+
+    override suspend fun voiceLink(): VoiceLink? = link
 
     override suspend fun setAutoGain(on: Boolean) {
         autoGain = on
