@@ -11,7 +11,7 @@ plugins {
 
 // The release workflow passes the version of the tag (scripts/release-version.sh); every other
 // build keeps the defaults.
-val appVersionName = providers.gradleProperty("mumcord.versionName").getOrElse("0.1.0")
+val appVersionName = providers.gradleProperty("mumcord.versionName").getOrElse("0.2.0")
 val appVersionCode = providers.gradleProperty("mumcord.versionCode").map(String::toInt).getOrElse(1)
 
 /**
