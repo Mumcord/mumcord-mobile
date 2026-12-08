@@ -17,7 +17,7 @@
     <string name="content_filter_add_placeholder">Word or phrase</string>
     <string name="content_filter_add">Żid</string>
     <string name="content_filter_refused">This word cannot be added. Use up to 64 characters with at least one letter or digit.</string>
-    <string name="content_filter_note">While Hide offensive words is on, your own words are hidden too, besides the built-in list of the app\'s language and English. Whole words count, upper and lower case alike. The list stays on this phone.</string>
+    <string name="content_filter_note">While \"Hide offensive words\" is on, your own words are hidden too, besides the built-in list of the app\'s language and English. Whole words count, upper and lower case alike. The list stays on this phone.</string>
     <string name="content_filter_empty">No own words yet.</string>
     <string name="content_filter_remove">Neħħi %1$s</string>
 </resources>
