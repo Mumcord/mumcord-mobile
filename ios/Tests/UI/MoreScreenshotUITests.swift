@@ -106,7 +106,7 @@ final class MoreScreenshotUITests: XCTestCase {
     private func historySheet(theme: String) {
         let app = openSettings(theme: theme)
         let history = app.element("settings-history")
-        revealAboveTheVoiceBar(history, in: app)
+        revealByDragging(history, in: app)
         history.tapCenter()
         expectAppears(app.element("settings-option-4"))
         capture(app, "settings-history-sheet", theme: theme)

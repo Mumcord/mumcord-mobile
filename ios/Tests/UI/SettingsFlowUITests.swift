@@ -179,7 +179,8 @@ final class SettingsFlowUITests: XCTestCase {
         expectGone(app.element("settings-option-2"))
         expectAppears(app.row("settings-default-output", containing: "Earpiece"))
 
-        revealAboveTheVoiceBar(app.element("settings-history"), in: app)
+        // The settings grew below the voice section: a swipe can fling the row under the app bar.
+        revealByDragging(app.element("settings-history"), in: app)
         tapWhenReady(app.element("settings-history"))
         expectAppears(app.element(containing: "Older messages are deleted from this phone automatically. The server is not affected."))
         for choice in ["Never", "7 days", "30 days", "90 days", "365 days"] {

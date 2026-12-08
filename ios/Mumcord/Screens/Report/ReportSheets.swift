@@ -107,6 +107,8 @@ private struct ReportPreviewSheet: View {
                     PreviewRow(row: row, divider: index > 0)
                 }
             }
+            // A container, so the rows keep their own identifiers instead of taking this one.
+            .accessibilityElement(children: .contain)
             .accessibilityIdentifier("report-preview")
             if let error {
                 ReportErrorText(text: error.text)
