@@ -25,6 +25,13 @@
 //! [`BridgeEvent::ChatMessageChanged`] and replaces the one with the same id: it carries when
 //! it was edited, whether it is deleted, and an own change that was not sent yet.
 //!
+//! Reactions follow the desktop's rules (Mumcord spec 27): a message carries its chips
+//! ([`ChatMessage::reactions`]), [`MumcordEngine::react_to_message`] adds or removes the user's
+//! own, and every change, whoever made it, arrives as [`BridgeEvent::ChatReactionsChanged`].
+//! The emoji picker reads the desktop's emoji list with names in every language
+//! ([`emoji_catalog`], [`MumcordEngine::search_emoji`], [`MumcordEngine::emoji_picks`]); the
+//! skin tone is [`AppSettings::emoji_skin_tone`].
+//!
 //! # Identities and the transfer from the desktop
 //!
 //! An identity is the certificate the user is known by on servers. Certificate and key live
@@ -186,6 +193,7 @@ mod camera_send;
 mod chat;
 mod convert;
 mod crash;
+mod emoji;
 mod engine;
 mod error;
 mod events;
@@ -219,12 +227,14 @@ pub use chat::{
     ContentBlock, Conversation, EditOffer, GifFavourite, ImageData, ImageRef, LinkKind,
     MentionCandidate, MessageContent, MessageRequest, MessageRequests, NotificationKind,
     PendingChange, PendingChangeKind, PendingChangeState, PrivateMessageRule,
-    PrivateMessageSettings, ReplyQuote, SafeLink, SentChatRequest, Span,
+    PrivateMessageSettings, Reaction, Reactor, ReplyQuote, SafeLink, SentChatRequest, Span,
+    emoji_catalog, emoji_name, emoji_tone_names,
 };
 pub use crash::{
     CrashKind, CrashReport, crash_delete, crash_delete_all, crash_install, crash_list, crash_read,
     crash_record_foreign, crash_take_unseen, crash_upload_preview,
 };
+pub use emoji::{EmojiCatalog, EmojiCategory, EmojiInfo, EmojiPicks, EmojiSection};
 pub use engine::MumcordEngine;
 pub use error::BridgeError;
 pub use events::{BridgeEvent, EngineListener};

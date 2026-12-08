@@ -672,6 +672,7 @@ async fn the_shared_settings_are_saved_checked_and_survive_a_restart() {
         notify_private_messages: true,
         notify_mentions: true,
         direct_connections: DirectConnections::Ask,
+        emoji_skin_tone: 0,
     };
     assert_eq!(phone.engine.app_settings(), defaults);
 
@@ -683,6 +684,7 @@ async fn the_shared_settings_are_saved_checked_and_survive_a_restart() {
         notify_private_messages: false,
         notify_mentions: false,
         direct_connections: DirectConnections::Refused,
+        emoji_skin_tone: 4,
     };
     phone
         .engine

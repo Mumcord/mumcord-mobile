@@ -180,6 +180,10 @@ pub struct AppSettings {
     /// Whether streams may use a direct connection to the other person; answered by the
     /// question as well.
     pub direct_connections: DirectConnections,
+    /// The skin tone of emoji, 0 (none, yellow) or 1 … 5 (light to dark): one choice for the
+    /// quick row, the picker and "Recently used" (FR-27.11). Stays on the phone.
+    #[uniffi(default = 0)]
+    pub emoji_skin_tone: u8,
 }
 
 /// What a person's profile shows. The comment is the server's text, sanitised by the engine and

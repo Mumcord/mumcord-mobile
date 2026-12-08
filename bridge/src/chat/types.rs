@@ -130,6 +130,30 @@ pub enum PendingChangeState {
     Expired,
 }
 
+/// One person who reacted with an emoji.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct Reactor {
+    /// Their current name when they are on the server, else the last one seen; one clean line.
+    pub name: String,
+    /// The user, on this or another device with the same certificate.
+    pub own: bool,
+}
+
+/// One reaction chip under a message (Mumcord spec 27): an emoji and who reacted with it.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct Reaction {
+    /// One fully-qualified emoji, a skin tone included.
+    pub emoji: String,
+    pub count: u32,
+    /// The user's own reaction is among them: the chip is tinted and a tap removes it.
+    pub own: bool,
+    /// The user first, then the others in the order they reacted.
+    pub reactors: Vec<Reactor>,
+    /// People whose history some of these reactions came from rather than from the reactors
+    /// themselves (FR-27.34); "View reactions" names them.
+    pub reporters: Vec<String>,
+}
+
 /// An own edit or deletion that other people have not received yet.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Record)]
 pub struct PendingChange {
@@ -185,6 +209,14 @@ pub struct ChatMessage {
     /// [`BridgeEvent::FileCardChanged`](crate::BridgeEvent::FileCardChanged).
     #[uniffi(default = None)]
     pub file: Option<crate::files::FileCard>,
+    /// The reaction chips, in the order the emoji were first used. Later changes arrive as
+    /// [`BridgeEvent::ChatReactionsChanged`](crate::BridgeEvent::ChatReactionsChanged).
+    #[uniffi(default = [])]
+    pub reactions: Vec<Reaction>,
+    /// The message can get reactions while the server is connected: it is stored and not
+    /// deleted (FR-27.23).
+    #[uniffi(default = false)]
+    pub can_react: bool,
 }
 
 /// The preview card of a web link in a message (FR-5.139, FR-5.140). The texts are plain, on

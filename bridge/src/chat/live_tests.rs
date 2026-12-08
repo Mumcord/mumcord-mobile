@@ -212,6 +212,17 @@ impl Client {
         })
     }
 
+    /// The next chips of the message `id` that `done` accepts.
+    fn reactions_of(&self, id: &str, done: impl Fn(&[Reaction]) -> bool) -> Vec<Reaction> {
+        wait_for(&self.events, "changed reactions", |event| match event {
+            BridgeEvent::ChatReactionsChanged {
+                message_id,
+                reactions,
+            } if message_id == id && done(&reactions) => Some(reactions),
+            _ => None,
+        })
+    }
+
     async fn disconnect(self) {
         self.engine.disconnect().await.expect("disconnect");
         wait_for(&self.events, "the disconnect", |event| match event {
@@ -278,6 +289,7 @@ async fn live_chat() {
     message_requests_flow(&alice, &bob).await;
     let private = private_messages(&alice, &bob).await;
     edits_and_deletions(&alice, &bob).await;
+    reactions(&alice, &bob).await;
     blocking(&alice, &bob, &private).await;
 
     // History survives a restart of the app and pages correctly.
@@ -356,6 +368,61 @@ async fn live_chat() {
     for name in ["alice", "bob"] {
         let _ = std::fs::remove_dir_all(data_dir(name));
     }
+}
+
+/// Reactions (Mumcord spec 27, AC-5.46): one person reacts, the other sees the chip with the
+/// name, a second tap takes it back, and the quick row learns from it.
+async fn reactions(alice: &Client, bob: &Client) {
+    let channel = alice.channel.clone();
+    let sent = alice.say(&channel, "react to this").await;
+    assert!(sent.can_react && sent.reactions.is_empty());
+    let (received, _) = bob.next_message();
+    assert!(received.can_react);
+
+    let started = Instant::now();
+    let chips = bob
+        .engine
+        .react_to_message(received.id.clone(), "👍🏽".into(), true)
+        .await
+        .expect("react");
+    assert_eq!(
+        (chips[0].emoji.as_str(), chips[0].count, chips[0].own),
+        ("👍🏽", 1, true)
+    );
+    let arrived = alice.reactions_of(&sent.id, |chips| !chips.is_empty());
+    // A second of settling (FR-27.29), then the notice is on its way.
+    assert!(started.elapsed() < Duration::from_secs(5));
+    assert_eq!(arrived[0].emoji, "👍🏽");
+    assert!(!arrived[0].own);
+    assert_eq!(arrived[0].reactors[0].name, bob.name);
+    // The chips are part of the message when the chat is read again.
+    let page = alice
+        .engine
+        .chat_page(channel.clone(), None, 5)
+        .await
+        .expect("page");
+    let stored = page
+        .messages
+        .iter()
+        .find(|m| m.id == sent.id)
+        .expect("stored");
+    assert_eq!(stored.reactions, arrived);
+
+    bob.engine
+        .react_to_message(received.id.clone(), "👍🏽".into(), false)
+        .await
+        .expect("take back");
+    alice.reactions_of(&sent.id, <[Reaction]>::is_empty);
+
+    assert!(matches!(
+        bob.engine
+            .react_to_message(received.id.clone(), "ok".into(), true)
+            .await,
+        Err(BridgeError::InvalidInput { .. })
+    ));
+    let picks = bob.engine.emoji_picks("en".into()).await.expect("picks");
+    assert_eq!(picks.quick[0].emoji, "👍");
+    assert_eq!(picks.recent[0].emoji, "👍");
 }
 
 /// Editing and deleting own messages (Mumcord spec 21): the other person sees the change, in

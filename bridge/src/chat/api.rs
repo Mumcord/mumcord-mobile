@@ -694,7 +694,7 @@ impl MumcordEngine {
 }
 
 impl MumcordEngine {
-    fn chat_parts(&self) -> (Engine, SharedConnection, SharedChat) {
+    pub(super) fn chat_parts(&self) -> (Engine, SharedConnection, SharedChat) {
         (
             self.engine.clone(),
             self.connection.clone(),

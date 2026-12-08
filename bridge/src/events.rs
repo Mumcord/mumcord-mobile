@@ -97,6 +97,13 @@ pub enum BridgeEvent {
     ChatMessageChanged {
         message: ChatMessage,
     },
+    /// The reaction chips of a message changed, by anyone, the user's own reactions included:
+    /// replace [`ChatMessage::reactions`] of the message with this id. Never a notification
+    /// and never unread (FR-27.59).
+    ChatReactionsChanged {
+        message_id: String,
+        reactions: Vec<crate::Reaction>,
+    },
     /// The unread count of a chat changed. The sums are the badges of the Chat tab (channels)
     /// and the Messages tab (people).
     ChatUnreadChanged {
@@ -1637,6 +1644,7 @@ mod tests {
             notify_private_messages: private,
             notify_mentions: mentions,
             direct_connections: crate::DirectConnections::Ask,
+            emoji_skin_tone: 0,
         };
         let pm = notification(NotificationKind::PrivateMessage);
         let mention = notification(NotificationKind::Mention);

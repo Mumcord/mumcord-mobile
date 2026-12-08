@@ -9,7 +9,8 @@
 #
 # Usage: scripts/testenv.sh <fetch|up [--cert A|B]|down>
 #   fetch   check out testenv/ and the desktop translations (ui/src/locales/, read by
-#           scripts/translations.py) of the pinned Mumcord commit into .engine/
+#           scripts/translations.py) and the emoji data (assets/emoji/, read by
+#           scripts/emoji_data.py) of the pinned Mumcord commit into .engine/
 #   up      fetch, then start the server and wait until it accepts connections. With
 #           --cert B the server presents the test environment's second certificate (A is the
 #           default); a running server is restarted with it and keeps its data.
@@ -28,7 +29,7 @@ export MUMCORD_PROJECT="${MUMCORD_PROJECT:-mumcord-mobile-e2e}"
 # Seconds to wait for the started server to accept connections.
 READY_TIMEOUT=60
 # Folders of the Mumcord repository that are checked out; the whole tree is some 300 MB.
-ENGINE_PATHS=(testenv ui/src/locales)
+ENGINE_PATHS=(testenv ui/src/locales assets/emoji/names)
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 ENGINE_DIR="${REPO_ROOT}/.engine"
