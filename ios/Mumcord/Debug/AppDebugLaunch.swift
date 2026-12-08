@@ -662,7 +662,8 @@ extension AppDebugLaunch {
             message.content = messageContent("Evening all! Ready for tonight's game?")
             message.editedAtMs = Int64(Date().timeIntervalSince1970 * 1000)
             engine.value?.changed(message)
-            try? await Task.sleep(nanoseconds: 2_000_000_000)
+            // Long enough for a slow CI simulator to see the edit before the deletion follows.
+            try? await Task.sleep(nanoseconds: 6_000_000_000)
             message.content = messageContent(blocks: [])
             message.quote.snippet = ""
             message.deleted = true
