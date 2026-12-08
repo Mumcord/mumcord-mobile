@@ -286,8 +286,8 @@ final class CameraShareControllerTests: XCTestCase {
         await assertEventually { controller.uiState.sharing != nil }
         model.disconnect()
         await assertEventually { self.source.running == nil }
-        XCTAssertFalse(controller.uiState.on)
-        XCTAssertEqual(model.uiState.session.ownCamera, cameraOff)
+        // The camera stops before the session's end arrives as an event: wait for both.
+        await assertEventually { !controller.uiState.on && model.uiState.session.ownCamera == cameraOff }
     }
 
     func testAConnectionEndingClosesTheCameraEvenIfTheEngineNeverStopsIt() async {
