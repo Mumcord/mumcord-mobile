@@ -71,6 +71,7 @@ struct ModerationActions {
 extension ConnectedActions {
     @MainActor
     init(model: AppModel) {
+        let reportPerson: ((UInt32) -> Void)? = model.report.available ? { model.reportPerson($0) } : nil
         self.init(
             selectTab: model.selectTab,
             toggleCollapsed: model.toggleCollapsed,
@@ -84,7 +85,7 @@ extension ConnectedActions {
             closeSearch: model.closeSearch,
             changeQuery: model.changeQuery,
             openPerson: model.openPerson,
-            reportPerson: model.report.available ? model.reportPerson : nil,
+            reportPerson: reportPerson,
             changeVolume: model.changeVolume,
             setLocalMute: model.setLocalMute,
             changePassword: model.changeChannelPassword,

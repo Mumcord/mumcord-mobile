@@ -97,7 +97,10 @@ private struct ReportPreviewSheet: View {
     @Environment(\.mumcordTheme) private var theme
 
     var body: some View {
-        SheetOverlay(title: Strings.reportPreviewTitle, onDismiss: sending ? nil : actions.close) {
+        // While the report is on its way the sheet stays.
+        let dismiss: (() -> Void)? = sending ? nil : { actions.close() }
+        let sendTitle = sending ? Strings.reportSending : (error == .notSent ? Strings.errorRetry : Strings.reportSend)
+        SheetOverlay(title: Strings.reportPreviewTitle, onDismiss: dismiss) {
             Paragraph(Strings.reportPreviewLead)
             MumcordList(horizontalMargin: 0, background: theme.colors.bgHover) {
                 ForEach(Array(reportPreviewRows(report).enumerated()), id: \.offset) { index, row in
@@ -110,7 +113,7 @@ private struct ReportPreviewSheet: View {
                     .accessibilityIdentifier("report-error")
             }
             MumcordButton(
-                text: sending ? Strings.reportSending : (error == .notSent ? Strings.errorRetry : Strings.reportSend),
+                text: sendTitle,
                 icon: MumcordIcons.send,
                 fullWidth: true,
                 action: actions.send
@@ -157,7 +160,9 @@ private struct ReportSentSheet: View {
     let actions: ReportController
 
     var body: some View {
-        SheetOverlay(title: Strings.reportSentTitle, onDismiss: block == .blocking || block == .undoing ? nil : actions.close) {
+        let busy = block == .blocking || block == .undoing
+        let dismiss: (() -> Void)? = busy ? nil : { actions.close() }
+        SheetOverlay(title: Strings.reportSentTitle, onDismiss: dismiss) {
             MumcordBanner(text: Strings.reportSentNumber(id), icon: MumcordIcons.check, horizontalMargin: 0)
                 .accessibilityIdentifier("report-number")
                 .onAppear { AccessibilityNotification.Announcement(Strings.reportSentNumber(id)).post() }
@@ -169,7 +174,7 @@ private struct ReportSentSheet: View {
                     .accessibilityIdentifier("report-undo-block")
             }
             MumcordButton(text: Strings.actionClose, fullWidth: true, action: actions.close)
-                .disabled(block == .blocking || block == .undoing)
+                .disabled(busy)
                 .accessibilityIdentifier("report-done")
         }
     }
