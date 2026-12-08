@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import SwiftUI
+import UIKit
 
 /// One step of nesting: the indent of a channel's people and sub-channels (`.channel-body`).
 private let indent: CGFloat = 28
@@ -84,7 +85,7 @@ private struct ChannelList: View {
                         ChannelLine(item: item, actions: actions)
                             .padding(.leading, indent * CGFloat(item.depth))
                     case .person(let item):
-                        PersonLine(item: item, onOpen: actions.openPerson)
+                        PersonLine(item: item, onOpen: actions.openPerson, onReport: actions.reportPerson)
                             .padding(.leading, indent * CGFloat(item.depth))
                     case .botsHeader(let count, let expanded):
                         MumcordBotsHeader(
@@ -156,9 +157,12 @@ private struct ChannelLine: View {
     }
 }
 
+/// A tap or a long press opens the person's sheet, which is the person's menu (FR-5.142);
+/// VoiceOver also offers "Report" on the row itself.
 private struct PersonLine: View {
     let item: PersonItem
     let onOpen: (UInt32) -> Void
+    let onReport: ((UInt32) -> Void)?
 
     var body: some View {
         MumcordPersonRow(
@@ -173,6 +177,12 @@ private struct PersonLine: View {
             badge: item.badge.nameBadge,
             action: { onOpen(item.session) }
         )
+        .onHoldOpens { onOpen(item.session) }
+        .accessibilityActions {
+            if let onReport, !item.isSelf {
+                Button(action: { onReport(item.session) }, label: { Text(verbatim: Strings.reportAction) })
+            }
+        }
         .accessibilityIdentifier("person-row")
     }
 }
@@ -206,5 +216,19 @@ extension UnsupportedHint {
         case .watchTogether: Strings.hintWatchTogether(personName)
         case .pluginContent: Strings.hintPluginContent(personName)
         }
+    }
+}
+
+extension View {
+    /// Holding a person's row or tile opens their sheet, with the short tap of the phone that
+    /// confirms a hold. It runs next to the view's own tap, so it never keeps a list from
+    /// scrolling.
+    func onHoldOpens(_ action: @escaping () -> Void) -> some View {
+        simultaneousGesture(
+            LongPressGesture(minimumDuration: 0.45).onEnded { _ in
+                UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                action()
+            }
+        )
     }
 }

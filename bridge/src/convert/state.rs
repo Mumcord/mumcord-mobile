@@ -97,6 +97,8 @@ pub(crate) fn person(user: &UserView, flags: PersonFlags) -> Person {
         }),
         bot: user.mumcord_bot.as_ref().map(person_bot),
         uses_mumcord: user.mumcord_features.is_some(),
+        cert_hash: user.cert_hash.clone(),
+        registered: user.registered,
     }
 }
 

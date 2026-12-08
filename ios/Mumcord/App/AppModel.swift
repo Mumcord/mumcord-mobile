@@ -40,6 +40,8 @@ final class AppModel {
     /// Crash reports (FR-5.103): the notice on the server list, the list under About and the
     /// upload sheet. Read only by the crash views.
     @ObservationIgnored let crashes: CrashController
+    /// Reporting a person or a message to the Mumcord team (FR-5.142 … FR-5.144).
+    @ObservationIgnored let report: ReportController
     /// About Mumcord, its licences and the update notice (FR-5.100, FR-5.102). Read only by
     /// their views.
     @ObservationIgnored let about: AboutController
@@ -107,7 +109,8 @@ final class AppModel {
         appInfo: AppInfo = AppInfo(appVersion: "0.0.0", engineVersion: "", debuggable: true),
         updates: UpdateChecker? = nil,
         notices: NoticesSource = BundledNotices(),
-        botsSection: BotsSectionStore = InMemoryBotsSectionStore()
+        botsSection: BotsSectionStore = InMemoryBotsSectionStore(),
+        reportSender: AbuseReportSender? = nil
     ) {
         self.botsSection = botsSection
         connectedLocal = ConnectedLocal(botsOpen: botsSection.open)
@@ -130,6 +133,14 @@ final class AppModel {
         messages = MessagesController(store: store, chats: chatStore)
         more = MoreController(store: store, messageSettings: messageSettings, languages: languages)
         crashes = CrashController(source: crashSource, log: AppLog.write)
+        report = ReportController(
+            store: store,
+            chats: chatStore,
+            sender: reportSender,
+            client: ReportClient(version: appInfo.appVersion, osVersion: systemVersion())
+        )
+        chat.reports = report
+        conversation.reports = report
         about = AboutController(info: appInfo, updates: updates, store: store, notices: notices, log: AppLog.write)
         self.camera = camera
         self.qrSource = qrSource

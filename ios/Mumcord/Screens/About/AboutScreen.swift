@@ -2,9 +2,13 @@
 
 import SwiftUI
 
+/// The legal notice of mumcord.app, which names how to contact the Mumcord team.
+let legalNoticeURL = URL(string: "https://mumcord.app/en/legal-notice")!
+
 /// About Mumcord (FR-5.100, no mockup): the app and engine versions, the third-party licences,
-/// the source code of this version (AGPL-3.0), the saved crash reports (FR-5.103) and what the
-/// app contacts besides the servers. A newer release is offered at the top (FR-5.102).
+/// the source code of this version (AGPL-3.0), the saved crash reports (FR-5.103), how to report
+/// abuse (FR-5.142) and what the app contacts besides the servers. A newer release is offered at
+/// the top (FR-5.102).
 struct AboutScreen: View {
     let state: AboutUiState
     let onBack: () -> Void
@@ -61,10 +65,23 @@ struct AboutScreen: View {
                             trailing: { chevron }
                         )
                         .accessibilityIdentifier("about-crash-reports")
+                        // Reporting itself is in the person's and the message's menu (FR-5.142);
+                        // this says where it is and how else to reach the team.
+                        MumcordListRow(
+                            title: Strings.aboutReportAbuse,
+                            subtitle: Strings.aboutReportAbuseSub,
+                            icon: MumcordIcons.shield,
+                            divider: true,
+                            action: { openURL(legalNoticeURL) },
+                            trailing: { chevron }
+                        )
+                        .wrapping()
+                        .accessibilityIdentifier("about-report-abuse")
                     }
                     VStack(alignment: .leading, spacing: MumcordSpace.s3) {
                         Paragraph(Strings.aboutLicenceText)
                         Paragraph(Strings.aboutPrivacyText)
+                        Paragraph(Strings.aboutPrivacyReports)
                     }
                     .padding(.horizontal, MumcordSpace.s4)
                 }

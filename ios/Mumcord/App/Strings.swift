@@ -994,6 +994,64 @@ enum Strings {
     static var fileSaved: String { text("file_saved") }
     static var fileNotSaved: String { text("file_not_saved") }
 
+    static var reportAction: String { text("report_action") }
+    static func reportPersonTitle(_ p1: String) -> String { format("report_person_title", p1) }
+    static var reportMessageTitle: String { text("report_message_title") }
+    static var reportReason: String { text("report_reason") }
+    static var reportReasonSpam: String { text("report_reason_spam") }
+    static var reportReasonHarassment: String { text("report_reason_harassment") }
+    static var reportReasonHate: String { text("report_reason_hate") }
+    static var reportReasonSexual: String { text("report_reason_sexual") }
+    static var reportReasonViolence: String { text("report_reason_violence") }
+    static var reportReasonOther: String { text("report_reason_other") }
+    static var reportComment: String { text("report_comment") }
+    static func reportCommentCount(_ p1: Int, _ p2: Int) -> String { format("report_comment_count", p1, p2) }
+    static var reportEmail: String { text("report_email") }
+    static var reportEmailHint: String { text("report_email_hint") }
+    static var reportEmailInvalid: String { text("report_email_invalid") }
+    static var reportNote: String { text("report_note") }
+    static var reportReview: String { text("report_review") }
+    static var reportPreviewTitle: String { text("report_preview_title") }
+    static var reportPreviewLead: String { text("report_preview_lead") }
+    static var reportSend: String { text("report_send") }
+    static var reportSending: String { text("report_sending") }
+    static var reportFieldReason: String { text("report_field_reason") }
+    static var reportFieldComment: String { text("report_field_comment") }
+    static var reportFieldEmail: String { text("report_field_email") }
+    static var reportFieldServer: String { text("report_field_server") }
+    static var reportFieldServerName: String { text("report_field_server_name") }
+    static var reportFieldChannel: String { text("report_field_channel") }
+    static var reportFieldPerson: String { text("report_field_person") }
+    static var reportFieldCertHash: String { text("report_field_cert_hash") }
+    static var reportFieldRegistered: String { text("report_field_registered") }
+    static var reportFieldPersonComment: String { text("report_field_person_comment") }
+    static var reportFieldMessage: String { text("report_field_message") }
+    static var reportFieldSentAt: String { text("report_field_sent_at") }
+    static var reportFieldChat: String { text("report_field_chat") }
+    static var reportFieldTruncated: String { text("report_field_truncated") }
+    static var reportFieldApp: String { text("report_field_app") }
+    static var reportFieldPlatform: String { text("report_field_platform") }
+    static var reportValueYes: String { text("report_value_yes") }
+    static var reportValueNo: String { text("report_value_no") }
+    static var reportValueEmpty: String { text("report_value_empty") }
+    static var reportChatChannel: String { text("report_chat_channel") }
+    static var reportChatPrivate: String { text("report_chat_private") }
+    static var reportRateLimited: String { text("report_rate_limited") }
+    static var reportNotSent: String { text("report_not_sent") }
+    static var reportRefused: String { text("report_refused") }
+    static var reportTooLarge: String { text("report_too_large") }
+    static var reportSentTitle: String { text("report_sent_title") }
+    static func reportSentNumber(_ p1: String) -> String { format("report_sent_number", p1) }
+    static var reportSentAnswer: String { text("report_sent_answer") }
+    static func reportBlocking(_ p1: String) -> String { format("report_blocking", p1) }
+    static func reportBlocked(_ p1: String) -> String { format("report_blocked", p1) }
+    static var reportUndoBlock: String { text("report_undo_block") }
+    static func reportUnblocked(_ p1: String) -> String { format("report_unblocked", p1) }
+    static func reportNotBlocked(_ p1: String) -> String { format("report_not_blocked", p1) }
+    static var aboutReportAbuse: String { text("about_report_abuse") }
+    static var aboutReportAbuseSub: String { text("about_report_abuse_sub") }
+    static var aboutPrivacyReports: String { text("about_privacy_reports") }
+
     private static func text(_ key: String) -> String {
         NSLocalizedString(key, comment: "")
     }

@@ -63,7 +63,7 @@ struct VoiceScreen: View {
                             .layoutPriority(1)
                     }
                 }
-                VoiceTiles(rows: voice.tileRows)
+                VoiceTiles(rows: voice.tileRows, actions: actions)
                 ConnectedBanners(state: state, actions: actions, horizontalMargin: 0)
                 if let whisper = voice.whisper {
                     WhisperBar(whisper: whisper, onHeldChange: actions.setWhisperHeld, onClose: actions.closeWhisper)
@@ -134,9 +134,11 @@ private struct CollapseHandle: View {
     }
 }
 
-/// The people in rows of three, each row centred (`.vgrid`); it scrolls when there are many.
+/// The people in rows of three, each row centred (`.vgrid`); it scrolls when there are many. A
+/// tap or a long press on someone else opens their sheet, the person's menu (FR-5.142).
 private struct VoiceTiles: View {
     let rows: [[VoiceTile]]
+    let actions: ConnectedActions
 
     var body: some View {
         GeometryReader { geometry in
@@ -157,6 +159,7 @@ private struct VoiceTiles: View {
                                     badge: tile.badge.nameBadge
                                 )
                                 .frame(width: tileWidth)
+                                .modifier(TileActions(tile: tile, actions: actions))
                                 .accessibilityIdentifier("voice-tile")
                             }
                         }
@@ -168,6 +171,31 @@ private struct VoiceTiles: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
+
+/// Opens the person's sheet on a tap or a hold; VoiceOver also offers "Report". The own tile
+/// has no sheet.
+private struct TileActions: ViewModifier {
+    let tile: VoiceTile
+    let actions: ConnectedActions
+
+    func body(content: Content) -> some View {
+        if tile.isSelf {
+            content
+        } else {
+            content
+                .contentShape(Rectangle())
+                .onTapGesture { actions.openPerson(tile.session) }
+                .onHoldOpens { actions.openPerson(tile.session) }
+                .accessibilityAddTraits(.isButton)
+                .accessibilityAction(.default) { actions.openPerson(tile.session) }
+                .accessibilityActions {
+                    if let report = actions.reportPerson {
+                        Button(action: { report(tile.session) }, label: { Text(verbatim: Strings.reportAction) })
+                    }
+                }
+        }
     }
 }
 

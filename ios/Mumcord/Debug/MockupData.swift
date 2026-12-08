@@ -47,7 +47,10 @@ func person(_ session: UInt32, _ name: String, channelId: UInt32 = 0, isSelf: Bo
         blocked: false,
         supportsChatRequests: false,
         bot: bot,
-        usesMumcord: usesMumcord
+        usesMumcord: usesMumcord,
+        // A certificate of its own for everybody else, so a report names one.
+        certHash: isSelf ? nil : String(repeating: String(format: "%02x", session % 256), count: 20),
+        registered: !isSelf
     )
 }
 

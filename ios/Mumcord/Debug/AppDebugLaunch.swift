@@ -127,6 +127,12 @@ import UIKit
 ///                                    failure or an uncaught Objective-C exception, to try the
 ///                                    crash reports (AC-5.40)
 ///     -mumcordIdentities <preset>    put the identity screens into a state (`IdentitiesPreset`)
+///         report           "Report" is offered; the report service stands in and answers with
+///                          the number 7KQ2XD
+///         report-limited   with report: the service answers that there were too many reports
+///         report-offline   with report: the first report is not sent, as without a network
+///     -mumcordReportURL <address>    reports go to this address (http or https) instead of the
+///                                    stand-in, e.g. a local copy of the report service
 ///     -mumcordSplitWidth <points>    in portrait the app gets only this width of the screen, as
 ///                                    in a narrow Split View on an iPad; in landscape the whole
 ///                                    screen. Turning the iPad then resizes the app's window
@@ -576,7 +582,8 @@ extension AppDebugLaunch {
                     store: InMemoryUpdateStore(),
                     log: AppLog.write
                 )
-                : nil
+                : nil,
+            reportSender: reportSender
         )
         // The real settings app, so that a test sees the language row leave the app.
         model.more.openLanguageSettings = AppModel.openSystemSettings
@@ -610,6 +617,18 @@ extension AppDebugLaunch {
             return AppInfo(appVersion: build.appVersion, engineVersion: build.engineVersion, debuggable: true, testFlightURL: testFlight)
         }
         return AppInfo(appVersion: "0.2.0", engineVersion: build.engineVersion, debuggable: false, testFlightURL: testFlight)
+    }
+
+    /// Where reports go: the address of `-mumcordReportURL`, else the stand-in of the options;
+    /// without either the app offers no "Report".
+    private var reportSender: AbuseReportSender? {
+        if let url = debugReportURL() { return HTTPAbuseReportSender(url: url, log: AppLog.write) }
+        guard options.contains("report") else { return nil }
+        if options.contains("report-limited") { return FakeReportSender([.rateLimited(retryAfter: 30)]) }
+        if options.contains("report-offline") {
+            return FakeReportSender([.notSent, .sent(id: FakeReportSender.reportId)])
+        }
+        return FakeReportSender([.sent(id: FakeReportSender.reportId)])
     }
 
     /// The crash reports as the options describe them; none when they say nothing.

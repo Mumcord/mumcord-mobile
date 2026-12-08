@@ -43,6 +43,8 @@ final class ChatController {
     /// The background time asked for each running download, given back when it ends.
     @ObservationIgnored private var finishing: [String: BackgroundFinish] = [:]
     @ObservationIgnored private let backgroundFinish: @MainActor () -> BackgroundFinish?
+    /// Where "Report" in the message's actions leads (FR-5.142); set by the app's model.
+    @ObservationIgnored var reports: ReportController?
 
     init(
         chats: ChatStore,
@@ -350,6 +352,17 @@ final class ChatController {
     func openActions(_ message: ChatMessage) {
         guard message.hasActions else { return }
         local.actions = MessageActions(messageId: message.id, edit: editAction(message, nowMs: now(), windowMs: editWindow()))
+    }
+
+    /// "Report" is offered for messages of others (FR-5.142).
+    func canReport(_ message: ChatMessage) -> Bool {
+        reports?.canReport(message) ?? false
+    }
+
+    /// "Report": the actions close and the report sheet opens.
+    func report(_ message: ChatMessage) {
+        local.actions = nil
+        reports?.openMessage(message)
     }
 
     /// "Edit": the text of the message goes into the message field.

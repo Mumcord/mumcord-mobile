@@ -18,6 +18,8 @@ struct ConnectedActions {
     let closeSearch: () -> Void
     let changeQuery: (String) -> Void
     let openPerson: (UInt32) -> Void
+    /// Opens the report of a person (FR-5.142); nil when the app cannot send reports.
+    let reportPerson: ((UInt32) -> Void)?
     let changeVolume: (Int) -> Void
     let setLocalMute: (Bool) -> Void
     let changePassword: (String) -> Void
@@ -82,6 +84,7 @@ extension ConnectedActions {
             closeSearch: model.closeSearch,
             changeQuery: model.changeQuery,
             openPerson: model.openPerson,
+            reportPerson: model.report.available ? model.reportPerson : nil,
             changeVolume: model.changeVolume,
             setLocalMute: model.setLocalMute,
             changePassword: model.changeChannelPassword,

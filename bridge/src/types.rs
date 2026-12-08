@@ -494,6 +494,13 @@ pub struct Person {
     /// Mumcord badge (FR-1.61, FR-5.138).
     #[uniffi(default = false)]
     pub uses_mumcord: bool,
+    /// Hex SHA-1 of the person's certificate as the server reports it; `None` without one.
+    /// A report about the person names them by it (Spec 29 section 5).
+    #[uniffi(default = None)]
+    pub cert_hash: Option<String>,
+    /// Registered on the server.
+    #[uniffi(default = false)]
+    pub registered: bool,
 }
 
 /// What a bot says about itself in its hello. Shown like the desktop app shows it: a bot that

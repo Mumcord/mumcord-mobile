@@ -577,6 +577,18 @@ from the same list. `scripts/build-ios.sh --check-groups` (a CI job that runs fi
 any OS) fails when a UI test class is in no group, in two groups, or a listed class does not
 exist. New unit tests need nothing: the whole unit bundle runs in `core`.
 
+### Reporting a person or a message (iOS)
+
+"Report" (Spec 29 in the Mumcord repository, FR-5.142 … FR-5.144) posts a JSON report to the
+address of the build setting `MUMCORD_REPORT_URL` in `ios/project.yml`
+(`https://crash.mumcord.app/api/v1/abuse-reports`); only an https address counts, and without one
+the app offers no "Report". The request is made by the app itself (`ios/Mumcord/Report`), like the
+update check, because the engine has no report upload. The unit tests answer it with a stand-in
+inside the URL loading system, the UI tests with `FakeReportSender` (options `report`,
+`report-limited`, `report-offline` of `-mumcordFakeEngine`). To try a debug build against a local
+copy of the report service (Mumcord/mumcord-www `crashreports/`), start the app with
+`-mumcordReportURL http://localhost:<port>/api/v1/abuse-reports`; release builds ignore it.
+
 ### Message notifications (iOS)
 
 Private messages and mentions become local notifications (`UNUserNotificationCenter`) only while

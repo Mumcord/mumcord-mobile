@@ -1154,6 +1154,20 @@ mod tests {
     }
 
     #[test]
+    fn a_person_carries_the_certificate_hash_and_registration_a_report_names() {
+        let connection = connected_to(1);
+        let guest = person_of(&connection, EngineEvent::UserUpserted(user(6)));
+        assert_eq!((guest.cert_hash, guest.registered), (None, false));
+        let mut member = with_cert(7, "0123456789abcdef0123456789abcdef01234567");
+        member.registered = true;
+        let member = person_of(&connection, EngineEvent::UserUpserted(member));
+        assert_eq!(
+            (member.cert_hash.as_deref(), member.registered),
+            (Some("0123456789abcdef0123456789abcdef01234567"), true)
+        );
+    }
+
+    #[test]
     fn a_bot_passes_whether_it_talks_and_its_modules_in_the_desktop_order() {
         let connection = connected_to(1);
         assert_eq!(

@@ -23,10 +23,10 @@ private extension View {
 }
 
 /// One message of somebody (or an own one that is out). Holding its text opens its actions
-/// (reply, and for an own one edit and delete); the small "more" button at its end does the
-/// same. A screen reader gets the message as one stop: who, when and what, with the same actions,
-/// opening its pictures and its links. A deleted message keeps its place with name and time and
-/// offers nothing.
+/// (reply, for an own one edit and delete, for one of somebody else report); the small "more"
+/// button at its end does the same. A screen reader gets the message as one stop: who, when and
+/// what, with the same actions, opening its pictures and its links. A deleted message keeps its
+/// place with name and time and offers nothing.
 struct MessageItem: View {
     let row: MessageRow
     let actions: ChatController
@@ -82,6 +82,9 @@ struct MessageItem: View {
             }
             if message.canDelete {
                 Button(action: { actions.askDelete(message.id) }, label: { Text(verbatim: Strings.chatDeleteAction) })
+            }
+            if actions.canReport(message) {
+                Button(action: { actions.report(message) }, label: { Text(verbatim: Strings.reportAction) })
             }
             if let pending = message.pendingChange {
                 if pending.state == .expired {

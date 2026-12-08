@@ -149,6 +149,12 @@ extension AppModel {
     }
 
     /// Closes the person sheet and the moderation step that replaced it.
+    /// "Report" in the person sheet: the sheet closes and the report sheet opens (FR-5.142).
+    func reportPerson(_ session: UInt32) {
+        closePerson()
+        report.openPerson(session)
+    }
+
     func closePerson() {
         closeConnectionInfo()
         connectedLocal.personSession = nil

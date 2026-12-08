@@ -137,6 +137,9 @@ struct AppContent: View {
                 )
             } else if let camera, let cameraSheet {
                 CameraShareSheet(sheet: cameraSheet, controller: camera)
+            } else if let report = model.report.local {
+                // Opened from the person sheet or a message's actions, which close for it.
+                ReportSheetHost(state: report, actions: model.report)
             } else if let connectedSheet {
                 ConnectedSheetHost(sheet: connectedSheet, actions: ConnectedActions(model: model), model: model)
             } else if uiState.connected != nil || uiState.screen == .more {
