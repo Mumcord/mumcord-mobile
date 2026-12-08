@@ -13,6 +13,7 @@
   "servers_empty_title": "No servers yet",
   "servers_empty_text": "Add a Mumble server to start talking.",
   "servers_find_more": "Find more",
+  "servers_more_back": "Back to the server list",
   "public_back": "Back to the server list",
   "public_load_failed_title": "The list could not be loaded",
   "public_load_failed": "Check your internet connection and try again.",

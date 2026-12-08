@@ -37,6 +37,8 @@
     <string name="servers_empty_text">Add a Mumble server to start talking.</string>
     <string name="servers_find_more">Find more</string>
     <string name="servers_browse_public">Nyilvános szerverek böngészése</string>
+    <string name="servers_settings">Beállítások</string>
+    <string name="servers_more_back">Back to the server list</string>
     <string name="public_title">Nyilvános szerverek</string>
     <string name="public_back">Back to the server list</string>
     <string name="public_loading">A lista betöltése…</string>

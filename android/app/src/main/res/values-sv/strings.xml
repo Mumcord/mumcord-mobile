@@ -37,6 +37,8 @@
     <string name="servers_empty_text">Add a Mumble server to start talking.</string>
     <string name="servers_find_more">Find more</string>
     <string name="servers_browse_public">Bläddra bland offentliga servrar</string>
+    <string name="servers_settings">Inställningar</string>
+    <string name="servers_more_back">Back to the server list</string>
     <string name="public_title">Offentliga servrar</string>
     <string name="public_back">Back to the server list</string>
     <string name="public_loading">Läser in listan…</string>

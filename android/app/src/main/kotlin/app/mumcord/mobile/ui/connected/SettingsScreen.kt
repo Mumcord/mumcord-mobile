@@ -165,7 +165,8 @@ private fun VoiceSection(state: SettingsUiState, actions: MoreController, inputL
                 divider = true,
             )
         }
-        LevelRow(inputLevel)
+        // The level only moves while the voice runs: not on the server list's More screen.
+        if (state.connected) LevelRow(inputLevel)
         if (state.hasEarpiece) {
             ValueRow(
                 title = stringResource(R.string.settings_default_output),

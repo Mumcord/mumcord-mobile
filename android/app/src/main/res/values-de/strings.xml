@@ -37,6 +37,8 @@
     <string name="servers_empty_text">Füge einen Mumble-Server hinzu, um loszulegen.</string>
     <string name="servers_find_more">Mehr finden</string>
     <string name="servers_browse_public">Öffentliche Server durchsuchen</string>
+    <string name="servers_settings">Einstellungen</string>
+    <string name="servers_more_back">Zurück zur Serverliste</string>
     <string name="public_title">Öffentliche Server</string>
     <string name="public_back">Zurück zur Serverliste</string>
     <string name="public_loading">Liste wird geladen…</string>

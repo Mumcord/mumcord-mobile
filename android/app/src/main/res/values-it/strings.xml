@@ -38,6 +38,8 @@
     <string name="servers_empty_text">Add a Mumble server to start talking.</string>
     <string name="servers_find_more">Find more</string>
     <string name="servers_browse_public">Sfoglia i server pubblici</string>
+    <string name="servers_settings">Impostazioni</string>
+    <string name="servers_more_back">Back to the server list</string>
     <string name="public_title">Server pubblici</string>
     <string name="public_back">Back to the server list</string>
     <string name="public_loading">Caricamento dell\'elenco…</string>

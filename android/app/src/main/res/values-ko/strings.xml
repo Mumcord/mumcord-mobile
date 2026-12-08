@@ -36,6 +36,8 @@
     <string name="servers_empty_text">Add a Mumble server to start talking.</string>
     <string name="servers_find_more">Find more</string>
     <string name="servers_browse_public">공개 서버 찾아보기</string>
+    <string name="servers_settings">설정</string>
+    <string name="servers_more_back">Back to the server list</string>
     <string name="public_title">공개 서버</string>
     <string name="public_back">Back to the server list</string>
     <string name="public_loading">목록을 불러오는 중…</string>

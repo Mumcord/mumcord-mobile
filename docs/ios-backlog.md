@@ -170,8 +170,9 @@ written files are current (`ci-ios.yml`, job "Test groups"). Unit tests `Strings
 
 Texts that stay English on iOS (in every language unless named):
 
-- iOS only, with no desktop text of the same English: `servers_more_back` ("Back to the server
-  list"), `form_address_placeholder`.
+- iOS only, with no desktop text of the same English: `form_address_placeholder`.
+- `servers_more_back` ("Back to the server list"), shared with Android, has no desktop text of
+  the same English: English in every language but German.
 - Worded differently than on Android, because iOS says something else: `local_network_text`,
   `local_network_denied`, `local_network_suspected` (iOS's "Local Network" instead of Android's
   "Nearby devices"), `notifications_text` (iOS explains message notifications, Android the voice

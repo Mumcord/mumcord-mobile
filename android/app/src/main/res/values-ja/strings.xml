@@ -36,6 +36,8 @@
     <string name="servers_empty_text">Add a Mumble server to start talking.</string>
     <string name="servers_find_more">Find more</string>
     <string name="servers_browse_public">公開サーバーを探す</string>
+    <string name="servers_settings">設定</string>
+    <string name="servers_more_back">Back to the server list</string>
     <string name="public_title">公開サーバー</string>
     <string name="public_back">Back to the server list</string>
     <string name="public_loading">リストを読み込み中…</string>

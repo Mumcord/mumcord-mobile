@@ -56,6 +56,11 @@ data class SettingsUiState(
     val noiseSuppression: Boolean?,
     /** "Earpiece" is only offered on a phone that has one. */
     val hasEarpiece: Boolean,
+    /**
+     * False on the server list's More screen: the microphone level only moves while the voice
+     * runs, so its row is left out there.
+     */
+    val connected: Boolean,
     val senderOnly: Boolean,
     val sheet: SettingsSheet?,
     val previewCacheCleared: ULong? = null,
@@ -71,6 +76,11 @@ data class SettingsUiState(
 
 data class MoreUiState(
     val page: MorePage,
+    /**
+     * False for the server list's More screen, which shows only what works without a server:
+     * no profile, activity, blocked people or Disconnect.
+     */
+    val connected: Boolean,
     val serverName: String,
     /** Entries by others since the log was last looked at. */
     val activityBadge: Int,
@@ -107,7 +117,10 @@ data class MoreExtras(
     val crashes: CrashLocal = CrashLocal(),
 )
 
-/** The More tab as a value, or null while no server is shown. */
+/**
+ * The More tab as a value; with [fromServerList] and no server shown, the server list's More
+ * screen. Null while neither is shown.
+ */
 fun moreUiState(
     session: SessionState,
     local: MoreLocal,
@@ -116,8 +129,10 @@ fun moreUiState(
     senderOnly: Boolean,
     extras: MoreExtras = MoreExtras(),
     languageChoice: Boolean = false,
+    fromServerList: Boolean = false,
 ): MoreUiState? {
-    if (!session.showsServer) return null
+    val connected = session.showsServer
+    if (!connected && !fromServerList) return null
     val mobile = session.mobileSettings
     val app = session.appSettings
     val settings = if (local.page == MorePage.Settings && mobile != null && app != null) {
@@ -126,7 +141,10 @@ fun moreUiState(
             app = app,
             talkMode = session.talkMode,
             noiseSuppression = local.noiseSuppression,
-            hasEarpiece = output.available.any { it.kind == OutputKind.Earpiece },
+            // Which outputs the phone has is only known while a voice session runs, so
+            // "Default audio output" waits for one.
+            hasEarpiece = connected && output.available.any { it.kind == OutputKind.Earpiece },
+            connected = connected,
             senderOnly = senderOnly,
             sheet = local.sheet,
             previewCacheCleared = local.previewCacheCleared,
@@ -137,13 +155,15 @@ fun moreUiState(
     }
     return MoreUiState(
         page = local.page,
+        connected = connected,
         serverName = serverName,
         activityBadge = if (local.page == MorePage.Activity) 0 else unseenActivity(session.activity, local.seenActivityId),
         activity = session.activity,
         filter = local.filter,
         settings = settings,
-        profile = extras.profile,
-        profileEdit = if (local.page == MorePage.EditProfile) {
+        // The profile lives on the server.
+        profile = extras.profile.takeIf { connected },
+        profileEdit = if (connected && local.page == MorePage.EditProfile) {
             extras.profile?.let { own -> extras.profileEdit?.let { profileEditUiState(own, it) } }
         } else {
             null

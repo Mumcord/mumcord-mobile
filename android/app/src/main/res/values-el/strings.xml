@@ -37,6 +37,8 @@
     <string name="servers_empty_text">Add a Mumble server to start talking.</string>
     <string name="servers_find_more">Find more</string>
     <string name="servers_browse_public">Περιήγηση σε δημόσιους διακομιστές</string>
+    <string name="servers_settings">Ρυθμίσεις</string>
+    <string name="servers_more_back">Back to the server list</string>
     <string name="public_title">Δημόσιοι διακομιστές</string>
     <string name="public_back">Back to the server list</string>
     <string name="public_loading">Φόρτωση λίστας…</string>

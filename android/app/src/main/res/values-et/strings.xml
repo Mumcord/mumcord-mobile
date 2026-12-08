@@ -37,6 +37,8 @@
     <string name="servers_empty_text">Add a Mumble server to start talking.</string>
     <string name="servers_find_more">Find more</string>
     <string name="servers_browse_public">Sirvi avalikke servereid</string>
+    <string name="servers_settings">Seaded</string>
+    <string name="servers_more_back">Back to the server list</string>
     <string name="public_title">Avalikud serverid</string>
     <string name="public_back">Back to the server list</string>
     <string name="public_loading">Laadin loendit…</string>

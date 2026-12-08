@@ -66,6 +66,7 @@ const val LOCAL_NETWORK_SETTINGS_TEST_TAG = "local-network-settings"
 const val CONNECT_RETRY_TEST_TAG = "connect-retry"
 const val SERVER_SCAN_TEST_TAG = "server-scan"
 const val SERVER_BROWSE_PUBLIC_TEST_TAG = "server-browse-public"
+const val SERVER_SETTINGS_TEST_TAG = "server-settings"
 
 /** What the local network permission has to do with a failed connection. */
 enum class LocalNetworkHint {
@@ -89,7 +90,9 @@ data class ConnectFailure(
 /**
  * The saved servers with people online and latency, and the way to add, edit, remove and
  * connect. While [editing], every row offers Edit and Remove instead of Connect. "Find more"
- * leads to the public server browser. A newer release of the app is offered at the top
+ * leads to the public server browser, the settings icon (mockup `01-server-list`) to what works
+ * without a connection: identities, themes, settings and About. The mockup's search icon is left
+ * out until searching the list exists. A newer release of the app is offered at the top
  * ([update], FR-5.101; no mockup), and so is a crash report after a crash in an earlier run
  * ([crashNotice], FR-5.103; no mockup).
  */
@@ -104,6 +107,7 @@ fun ServerListScreen(
     onAdd: () -> Unit,
     onScan: () -> Unit,
     onBrowsePublic: () -> Unit,
+    onMore: () -> Unit,
     onToggleEditing: () -> Unit,
     onEdit: (Long) -> Unit,
     onRemove: (Long) -> Unit,
@@ -119,7 +123,14 @@ fun ServerListScreen(
     bottomInsets: WindowInsets = WindowInsets.navigationBars,
 ) {
     MumcordScreen {
-        MumcordAppBar(title = stringResource(R.string.servers_title), large = true, windowInsets = topInsets)
+        MumcordAppBar(title = stringResource(R.string.servers_title), large = true, windowInsets = topInsets) {
+            MumcordIconButton(
+                icon = MumcordIcons.Settings,
+                contentDescription = stringResource(R.string.servers_settings),
+                onClick = onMore,
+                modifier = Modifier.testTag(SERVER_SETTINGS_TEST_TAG),
+            )
+        }
         if (failure != null) FailureBanner(failure, onRetry, onOpenSettings, onDismissError)
         if (crashNotice != null) CrashNoticeBanner(crashNotice, onReportCrash, onDismissCrash)
         if (update != null) UpdateNotice(update, onDismissUpdate)

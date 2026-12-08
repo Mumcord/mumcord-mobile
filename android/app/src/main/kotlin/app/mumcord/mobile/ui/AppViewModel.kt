@@ -146,6 +146,9 @@ class AppViewModel(
         viewModelScope.launch {
             repository.state.map { it.showsServer }.distinctUntilChanged().drop(1).collect { shown ->
                 if (!shown) refreshPings()
+                // A connection (from a link, say) brings its own More tab; the end of it leads
+                // back to the server list, not to the More screen left behind.
+                if (shown) local.update { it.copy(moreOpen = false) }
             }
         }
         viewModelScope.launch {
@@ -316,9 +319,9 @@ class AppViewModel(
             combine(more.local, more.extras, ::Pair),
             outputs.state,
             messageSettings.senderOnly,
-            uiState.map { it.activeServerName.orEmpty() }.distinctUntilChanged(),
-        ) { session, (moreLocal, extras), output, senderOnly, serverName ->
-            moreUiState(session, moreLocal, serverName, output, senderOnly, extras, more.languageChoice)
+            uiState.map { it.activeServerName.orEmpty() to it.moreOpen }.distinctUntilChanged(),
+        ) { session, (moreLocal, extras), output, senderOnly, (serverName, moreOpen) ->
+            moreUiState(session, moreLocal, serverName, output, senderOnly, extras, more.languageChoice, moreOpen)
         }.stateIn(
             viewModelScope,
             SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
@@ -328,6 +331,7 @@ class AppViewModel(
                 uiState.value.activeServerName.orEmpty(),
                 outputs.state.value,
                 messageSettings.senderOnly.value,
+                fromServerList = uiState.value.moreOpen,
             ),
         )
 
@@ -474,6 +478,14 @@ class AppViewModel(
     fun closePublicServers() {
         publicServers.close()
         local.update { it.copy(browsingPublic = false) }
+    }
+
+    /** The settings icon of the server list: the More screen with what works without a server. */
+    fun openMore() = local.update { it.copy(moreOpen = true, editing = false) }
+
+    fun closeMore() {
+        more.back()
+        local.update { it.copy(moreOpen = false) }
     }
 
     fun saveForm() {

@@ -76,6 +76,7 @@ class ServerScreensScreenshotTest {
             onAdd = {},
             onScan = {},
             onBrowsePublic = {},
+            onMore = {},
             onToggleEditing = {},
             onEdit = {},
             onRemove = {},

@@ -13,6 +13,7 @@
   "servers_empty_title": "Noch keine Server",
   "servers_empty_text": "Füge einen Mumble-Server hinzu, um loszulegen.",
   "servers_find_more": "Mehr finden",
+  "servers_more_back": "Zurück zur Serverliste",
   "public_back": "Zurück zur Serverliste",
   "public_load_failed_title": "Die Liste konnte nicht geladen werden",
   "public_load_failed": "Prüfe deine Internetverbindung und versuche es erneut.",
