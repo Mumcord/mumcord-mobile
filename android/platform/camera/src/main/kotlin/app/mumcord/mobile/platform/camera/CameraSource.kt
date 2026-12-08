@@ -28,8 +28,9 @@ interface CameraSource {
     val facings: StateFlow<Set<CameraFacing>>
 
     /**
-     * The camera delivers pictures: from its first picture after [start] until [stop]. Before
-     * that the own picture shows the camera as paused (FR-5.77).
+     * The camera delivers pictures: from its first picture after [start] until [stop], or
+     * until the system takes the camera (a call, another app) and again from its next picture.
+     * Meanwhile the own picture shows the camera as paused (FR-5.77) and so do viewers (FR-5.75).
      */
     val pictures: StateFlow<Boolean>
 

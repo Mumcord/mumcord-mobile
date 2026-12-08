@@ -13,6 +13,7 @@ final class CameraSessionWatchTests: XCTestCase {
     private var pending: [(Bool) -> Void] = []
     private var resumes = 0
     private var failures = 0
+    private var interruptions = 0
 
     private func watch() -> CameraSessionWatch {
         CameraSessionWatch(
@@ -21,6 +22,7 @@ final class CameraSessionWatchTests: XCTestCase {
                 if let runsAgain { done(runsAgain) } else { pending.append(done) }
             },
             fail: { [unowned self] in failures += 1 },
+            interrupt: { [unowned self] in interruptions += 1 },
             log: { _ in }
         )
     }
@@ -29,6 +31,7 @@ final class CameraSessionWatchTests: XCTestCase {
         let watch = watch()
         watch.started()
         watch.interrupted(reason: 1)
+        XCTAssertEqual(interruptions, 1, "FR-5.75: viewers are told the camera is paused")
         XCTAssertEqual(resumes, 0, "nothing to do while another app has the camera")
         XCTAssertEqual(failures, 0, "sharing stays on")
         watch.interruptionEnded()
@@ -61,8 +64,10 @@ final class CameraSessionWatchTests: XCTestCase {
 
     func testAStoppedCameraIgnoresTheSession() {
         let watch = watch()
+        watch.interrupted(reason: 1)
         watch.interruptionEnded()
         watch.failed(mediaServicesWereReset: false, code: -11800)
+        XCTAssertEqual(interruptions, 0)
         XCTAssertEqual(resumes, 0, "nothing before the camera started")
         XCTAssertEqual(failures, 0)
 

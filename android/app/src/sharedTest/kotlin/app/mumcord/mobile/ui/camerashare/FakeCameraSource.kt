@@ -23,7 +23,8 @@ private const val BODY_ALPHA = 0.45f
 /**
  * A camera without a camera: it records what it is asked to do, and its picture is a drawn
  * person like the mockup's. [trouble] makes it fail as a camera would. Its pictures come at
- * once after a start, or, with [holdPictures], only at [deliverPictures].
+ * once after a start, or, with [holdPictures], only at [deliverPictures]; [interrupt] stops
+ * them as the system does when it takes the camera.
  */
 class FakeCameraSource(
     private val onTrouble: (CameraTrouble) -> Unit = {},
@@ -61,6 +62,14 @@ class FakeCameraSource(
     /** The first picture of the running camera arrives. */
     fun deliverPictures() {
         if (running != null) delivering.value = true
+    }
+
+    /**
+     * The system takes the running camera (a call, another app):
+     * no pictures until [deliverPictures].
+     */
+    fun interrupt() {
+        delivering.value = false
     }
 
     fun trouble(trouble: CameraTrouble) = onTrouble(trouble)

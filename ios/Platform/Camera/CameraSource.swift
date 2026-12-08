@@ -28,8 +28,9 @@ protocol CameraSource: AnyObject {
     var facings: Set<CameraFacing> { get }
 
     /// Told on the main thread whether the camera delivers pictures: true with its first picture
-    /// after `start`, false at `stop`. Until then the own picture shows the camera as paused
-    /// (FR-5.77).
+    /// after `start`, false at `stop`, and false when the system takes the running camera (a
+    /// call, another app) until its next picture. Meanwhile the own picture shows the camera as
+    /// paused (FR-5.77) and so do viewers (FR-5.75).
     var onPictures: ((Bool) -> Void)? { get set }
 
     /// Starts the camera facing `facing`, or switches to it while it runs; its pictures go to

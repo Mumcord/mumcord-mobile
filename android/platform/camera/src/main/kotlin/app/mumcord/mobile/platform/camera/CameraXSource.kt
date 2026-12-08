@@ -151,7 +151,13 @@ class CameraXSource(
             }
             previewBound = withPreview
             opened.cameraInfo.cameraState.observe(owner) { state ->
-                if (state.error?.type == CameraState.ErrorType.CRITICAL) onTrouble(CameraTrouble.Failed)
+                when (state.error?.type) {
+                    CameraState.ErrorType.CRITICAL -> onTrouble(CameraTrouble.Failed)
+                    // The system or another app took the camera (FR-5.75); CameraX opens it again
+                    // by itself when it is free, and the next picture says so.
+                    CameraState.ErrorType.RECOVERABLE -> delivering.value = false
+                    null -> Unit
+                }
             }
             camera = opened
             bound = facing
@@ -169,7 +175,7 @@ class CameraXSource(
     }
 
     private fun push(image: ImageProxy) {
-        // Written once per run, not for every picture.
+        // Written once per run or interruption, not for every picture.
         if (!delivering.value) delivering.value = true
         val (y, u, v) = image.planes
         frames.push(

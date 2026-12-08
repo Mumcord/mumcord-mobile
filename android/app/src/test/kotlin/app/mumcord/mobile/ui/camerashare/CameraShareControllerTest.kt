@@ -159,6 +159,47 @@ class CameraShareControllerTest {
     }
 
     @Test
+    fun anInterruptionOfTheCameraIsToldAsPausedUntilPicturesComeAgain() = runTest(dispatcher) {
+        val controller = connected()
+        controller.open()
+        runCurrent()
+        controller.start()
+        runCurrent()
+        assertFalse(engine.cameraPaused)
+
+        source.interrupt()
+        runCurrent()
+        assertEquals("FR-5.75: the system took the camera", CameraFacing.Front, source.running)
+        assertEquals("sharing goes on", OwnCameraState.SHARING, engine.ownCameraState)
+        assertTrue("viewers see the camera paused", engine.cameraPaused)
+        assertEquals(true, controller.state.value.sharing?.paused)
+
+        source.deliverPictures()
+        runCurrent()
+        assertFalse("viewers see pictures again", engine.cameraPaused)
+        assertEquals(false, controller.state.value.sharing?.paused)
+    }
+
+    @Test
+    fun aCameraThatStartsIsNotToldAsPausedBeforeItsFirstPicture() = runTest(dispatcher) {
+        val controller = connected()
+        controller.open()
+        runCurrent()
+        controller.start()
+        runCurrent()
+        camera.setOnScreen(false)
+        runCurrent()
+
+        source.holdPictures = true
+        camera.setOnScreen(true)
+        runCurrent()
+        assertFalse(engine.cameraPaused)
+        controller.switchCamera()
+        runCurrent()
+        assertFalse("a switch is no interruption", engine.cameraPaused)
+    }
+
+    @Test
     fun theOwnPictureFollowsTheSwitchedCamera() = runTest(dispatcher) {
         val controller = connected()
         controller.open()

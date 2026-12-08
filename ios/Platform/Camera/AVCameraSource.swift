@@ -47,6 +47,7 @@ final class AVCameraSource: CameraSource {
             }
         },
         fail: { [weak self] in self?.onTrouble(.failed) },
+        interrupt: { [weak self] in self?.interrupted() },
         log: self.log
     )
 
@@ -132,6 +133,12 @@ final class AVCameraSource: CameraSource {
         onPictures?(true)
     }
 
+    /// The system took the camera: no pictures until the next one, which is told again.
+    private func interrupted() {
+        capture.awaitPicture()
+        onPictures?(false)
+    }
+
     /// The engine refuses the pictures: it has closed the camera, so the camera stops.
     private func notOpen() {
         guard wanted != nil else { return }
@@ -177,7 +184,8 @@ private final class CameraRunner: NSObject, AVCaptureVideoDataOutputSampleBuffer
 
     /// - Parameters:
     ///   - notOpen: called on the frame queue when the engine has not opened the camera.
-    ///   - firstPicture: called on the frame queue with the first picture after the camera opened.
+    ///   - firstPicture: called on the frame queue with the first picture after the camera opened
+    ///     or after `awaitPicture`.
     init(frames: CameraFrames, notOpen: @escaping @Sendable () -> Void, firstPicture: @escaping @Sendable () -> Void) {
         feed = CameraFrameFeed(frames: frames, notOpen: notOpen)
         self.firstPicture = firstPicture
@@ -243,6 +251,11 @@ private final class CameraRunner: NSObject, AVCaptureVideoDataOutputSampleBuffer
             for input in session.inputs { session.removeInput(input) }
             session.commitConfiguration()
         }
+        awaitPicture()
+    }
+
+    /// The next picture is told as a first one, after the system stopped the pictures.
+    func awaitPicture() {
         framesQueue.async { [self] in pictureTold = false }
     }
 

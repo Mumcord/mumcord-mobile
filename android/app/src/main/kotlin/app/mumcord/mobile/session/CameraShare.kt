@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.update
@@ -23,8 +24,10 @@ import kotlinx.coroutines.launch
  * The phone's camera for sharing it (FR-5.74, FR-5.75). The engine decides when the camera is
  * open (from the preview until sharing ends) and calls [start] and [stop]; this runs the
  * camera only while the engine wants it and the app is on screen, so it pauses in the
- * background (viewers are told) and resumes on return while sharing goes on (voice is unaffected). It follows the
- * session by itself and outlives the screens.
+ * background (viewers are told) and resumes on return while sharing goes on (voice is
+ * unaffected). A camera the system takes while it runs (a call, another app) is told as paused
+ * as well, until its pictures come again. It follows the session by itself and outlives the
+ * screens.
  *
  * @param newSource makes the camera when the engine opens it, with the callback for a camera
  *   that cannot run; on the main thread.
@@ -52,12 +55,21 @@ class CameraShare(
 
     /** The camera delivers pictures (since its last start); false while it is closed or paused. */
     @OptIn(ExperimentalCoroutinesApi::class)
-    val pictures: Flow<Boolean> = sourceState.flatMapLatest { it?.pictures ?: flowOf(false) }
+    val pictures: Flow<Boolean> = sourceState.flatMapLatest { it?.pictures ?: flowOf(false) }.distinctUntilChanged()
 
     init {
         scope.launch {
             combine(engineWants, onScreen, facingState) { wanted, shown, facing -> Triple(wanted, shown, facing) }
                 .collect { (wanted, shown, facing) -> follow(wanted, shown, facing) }
+        }
+        scope.launch {
+            // While the camera runs, pictures only stop when the system takes the camera; before
+            // its first picture a started camera counts as running, as [follow] told.
+            pictures.collect { delivering ->
+                if (engineWants.value && onScreen.value && sourceState.value != null) {
+                    repository.setCameraPaused(!delivering)
+                }
+            }
         }
     }
 

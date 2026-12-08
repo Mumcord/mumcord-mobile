@@ -9,9 +9,10 @@ import Observation
 /// camera only while the engine wants it, the app's own state shows it on, the app is on screen
 /// and the user sees the camera (its preview or the "Camera on" bar). So it pauses in the
 /// background and behind another sheet (viewers are told) and resumes on return while sharing
-/// goes on (voice is unaffected), and it closes by itself whenever the app's state says the
-/// camera is off, also when the engine never stops it. Nothing of the camera exists before the
-/// user opened the preview.
+/// goes on (voice is unaffected). A camera the system takes while it runs (a call, another app)
+/// is told as paused as well, until its pictures come again. It closes by itself whenever the
+/// app's state says the camera is off, also when the engine never stops it. Nothing of the
+/// camera exists before the user opened the preview.
 @MainActor
 @Observable
 final class CameraShare {
@@ -121,7 +122,7 @@ final class CameraShare {
         if wanted && onScreen && visible {
             let camera = source ?? newSource { [weak self] trouble in self?.trouble(trouble) }
             if source == nil {
-                camera.onPictures = { [weak self] delivering in self?.pictures = delivering }
+                camera.onPictures = { [weak self] delivering in self?.picturesChanged(delivering) }
                 source = camera
             }
             if running != facing {
@@ -144,6 +145,14 @@ final class CameraShare {
             pictures = false
             toldPaused = nil
         }
+    }
+
+    /// While the camera runs, pictures only stop when the system takes the camera (FR-5.75):
+    /// viewers see "paused" until they come again. Before its first picture a started camera
+    /// counts as running, as `follow` told.
+    private func picturesChanged(_ delivering: Bool) {
+        pictures = delivering
+        if running != nil { tellPaused(!delivering) }
     }
 
     private func tellPaused(_ paused: Bool) {
