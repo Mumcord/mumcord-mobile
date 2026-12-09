@@ -3,14 +3,17 @@ package app.mumcord.mobile.platform.call
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.app.Notification
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.pm.ServiceInfo
 import android.media.AudioManager
 import android.os.IBinder
+import android.util.Log
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -100,7 +103,11 @@ class CallSession(
     /** The session the service and the notification show; kept until the service has stopped. */
     private var shown: CallInfo? = null
     private var startedAtMillis = 0L
-    private var serviceRunning = false
+
+    /** The service while it is in the foreground, and the start it last took, which [end] stops. */
+    private var service: CallSessionService? = null
+    private var serviceStartId = 0
+    private val serviceRunning get() = service != null
     private var serviceTypes = 0
     private var held = false
 
@@ -154,8 +161,10 @@ class CallSession(
         telecom.end()
         devices.stop()
         outputState.value = OutputState()
-        context.stopService(Intent(context, CallSessionService::class.java))
-        serviceRunning = false
+        // Never stopped from outside: a service that was started but is not in the foreground yet
+        // would end the app. A service still on its way stops itself once it finds no session.
+        service?.leave(serviceStartId)
+        service = null
         shown = null
         held = false
         onInterruption(InterruptionEvent.SessionEnded)
@@ -170,26 +179,25 @@ class CallSession(
         }
     }
 
-    /** Called by the service once it exists: makes it a foreground service with the notification. */
-    internal fun promote(service: Service): Boolean {
+    /**
+     * Called by the service for each start: makes it a foreground service with the notification.
+     * The system refuses the microphone type for a service started from the background, so the
+     * service is then tried without it; the session goes on without the microphone in the
+     * background, and [onAppVisible] adds it again.
+     */
+    internal fun promote(service: CallSessionService, startId: Int): Boolean {
         val current = shown ?: return false
-        val types = wantedTypes()
-        return try {
-            service.startForeground(CALL_NOTIFICATION_ID, notification(current), types)
-            serviceRunning = true
-            serviceTypes = types
-            true
-        } catch (refused: RuntimeException) {
-            // The system refuses the microphone type for a service started from the background
-            // (SecurityException), and any type while the app may not start one at all.
-            log("the voice session's service was refused: ${refused.javaClass.simpleName}")
-            serviceRunning = false
-            false
-        }
+        val notification = notification(current)
+        val types = listOf(wantedTypes(), ServiceInfo.FOREGROUND_SERVICE_TYPE_PHONE_CALL).distinct()
+            .firstOrNull { service.enterForeground(notification, it, log) }
+        this.service = service.takeIf { types != null }
+        serviceStartId = startId
+        serviceTypes = types ?: 0
+        return types != null
     }
 
     internal fun serviceDestroyed() {
-        serviceRunning = false
+        service = null
     }
 
     private fun post(current: CallInfo) {
@@ -210,7 +218,8 @@ class CallSession(
         @SuppressLint("StaticFieldLeak")
         @Volatile
         var active: CallSession? = null
-            private set
+            // Settable for the tests, which play a new process where no session exists yet.
+            internal set
     }
 }
 
@@ -221,8 +230,37 @@ class CallSession(
  */
 internal class CallSessionService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (CallSession.active?.promote(this) != true) stopSelf()
+        if (CallSession.active?.promote(this, startId) != true) {
+            // Started with startForegroundService: the system ends the whole app when such a
+            // service stops before it was in the foreground, so it goes there for a moment, also
+            // when the session has already ended or this is a new process without one.
+            createCallChannel(this)
+            enterForeground(placeholderNotification(this), ServiceInfo.FOREGROUND_SERVICE_TYPE_PHONE_CALL) {
+                Log.w(LOG_TAG, it)
+            }
+            leave(startId)
+        }
         return START_NOT_STICKY
+    }
+
+    /** Whether the system took the service into the foreground with [types]. */
+    fun enterForeground(notification: Notification, types: Int, log: (String) -> Unit): Boolean = try {
+        startForeground(CALL_NOTIFICATION_ID, notification, types)
+        true
+    } catch (refused: RuntimeException) {
+        // SecurityException for a type the app may not use now, and
+        // ForegroundServiceStartNotAllowedException while it may not start one at all.
+        log("the voice session's service was refused: ${refused.javaClass.simpleName}")
+        false
+    }
+
+    /**
+     * Leaves the foreground and stops, unless a later start is still on its way: that one has to
+     * reach the foreground first and stops the service then.
+     */
+    fun leave(startId: Int) {
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        stopSelf(startId)
     }
 
     override fun onDestroy() {
@@ -231,4 +269,8 @@ internal class CallSessionService : Service() {
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
+
+    private companion object {
+        const val LOG_TAG = "Mumcord"
+    }
 }
