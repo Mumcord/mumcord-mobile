@@ -324,6 +324,12 @@ warm_up_app() {
   log "warning: the simulator was still slow after ${WARM_UP_ROUNDS} starts"
 }
 
+# A test that hangs (a wait that never ends, such as XCTest looking for an alert's button
+# forever) fails after seven minutes instead of holding its group until the job limit; the
+# longest tests take about three minutes on GitHub's runners.
+TEST_TIMEOUTS=(-test-timeouts-enabled YES -default-test-execution-time-allowance 420
+  -maximum-test-execution-time-allowance 420)
+
 test_group() {
   local group="$1" bundle="${BUILD_DIR}/TestResults-$1.xcresult" selection=() test
   while IFS= read -r test; do selection+=("-only-testing:${test}"); done < <(group_tests "${group}")
@@ -335,6 +341,7 @@ test_group() {
     -testProductsPath "${TEST_PRODUCTS}" \
     -destination "platform=iOS Simulator,id=${SIMULATOR_ID}" \
     -resultBundlePath "${bundle}" \
+    "${TEST_TIMEOUTS[@]}" \
     "${selection[@]}"
 }
 
@@ -362,6 +369,7 @@ retry_tests() {
       -testProductsPath "${TEST_PRODUCTS}" \
       -destination "platform=iOS Simulator,id=${SIMULATOR_ID}" \
       -resultBundlePath "${bundle}" \
+      "${TEST_TIMEOUTS[@]}" \
       "${selection[@]}" || status=1
   done
   return "${status}"

@@ -143,11 +143,31 @@ struct MumcordTextField: View {
         if password {
             SecureField("", text: text, prompt: prompt)
         } else if minLines > 1 {
-            TextField("", text: text, prompt: prompt, axis: .vertical)
+            TextField("", text: returnEndsEditing(text), prompt: prompt, axis: .vertical)
                 .lineLimit(minLines...)
         } else {
             TextField("", text: text, prompt: prompt)
         }
+    }
+
+    /// A field with several lines adds a line on its return key, which shows the submit label
+    /// (a tick for Done), and keeps the keyboard up. In a sheet whose buttons lie below the
+    /// field, the keyboard then covered them for good: the sheet does not scroll while the field
+    /// has the focus. So the return key ends the editing, as its label says; a pasted text keeps
+    /// its line breaks.
+    private func returnEndsEditing(_ text: Binding<String>) -> Binding<String> {
+        Binding(
+            get: { text.wrappedValue },
+            set: { new in
+                let old = text.wrappedValue
+                let breaks = { (value: String) in value.filter { $0 == "\n" }.count }
+                if new.count == old.count + 1, breaks(new) == breaks(old) + 1 {
+                    focused = false
+                } else {
+                    text.wrappedValue = new
+                }
+            }
+        )
     }
 
     private var borderColor: Color {

@@ -60,6 +60,8 @@ struct SheetOverlay<Content: View>: View {
             .accessibilityElement(children: .contain)
             .accessibilityLabel(accessibilityTitle)
             .accessibilityAddTraits(.isModal)
+            // Lets the UI tests tell the app's own sheets from the system's alerts.
+            .accessibilityIdentifier("mumcord-sheet")
             .accessibilityAction(.escape) { onDismiss?() }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

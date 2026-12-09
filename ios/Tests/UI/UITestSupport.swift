@@ -88,6 +88,13 @@ extension XCTestCase {
         if accessibilityProbe { arguments += ["-mumcordAccessibilityProbe", "YES"] }
         arguments += extra
         app.launchArguments = arguments
+        // The app's sheets are modal for VoiceOver, so XCTest reads them as alerts. When a tap
+        // seemed to land outside one, its default handler looked for a button to close the
+        // "alert" and, on GitHub's runners, went on looking until the job limit. A sheet is no
+        // interruption: the handler claims it, so such a tap fails at once instead.
+        addUIInterruptionMonitor(withDescription: "Mumcord's own sheets") { element in
+            element.identifier == "mumcord-sheet"
+        }
         app.launch()
         // A cold simulator takes its time; nothing is tapped before the app is on screen.
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 120), "the app did not come on screen")
