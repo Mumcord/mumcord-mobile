@@ -84,7 +84,7 @@ die() { printf 'error: %s\n' "$*" >&2; exit 1; }
 # runner, the simulator and the warm-up) stays under fifteen minutes; the longest first, so they
 # start first.
 TEST_GROUPS=(core themes-language settings-screens settings-output identities-screens camera-streams moderation-screens
-  messages-screens messages-chat app-screens profile-screens voice-screens identities-accessibility
+  chat-screens messages-screens messages-chat app-screens profile-screens voice-screens identities-accessibility
   camera-screens moderation crash-reports about-update report tablet)
 group_tests() {
   case "$1" in
@@ -105,7 +105,9 @@ group_tests() {
       printf '%s\n' MumcordUITests/CameraShareFlowUITests MumcordUITests/StreamsFlowUITests \
         MumcordUITests/PublicServersFlowUITests ;;
     moderation-screens)
-      printf '%s\n' MumcordUITests/ModerationScreenshotUITests MumcordUITests/ChatScreenshotUITests ;;
+      printf '%s\n' MumcordUITests/ModerationScreenshotUITests ;;
+    chat-screens)
+      printf '%s\n' MumcordUITests/ChatScreenshotUITests ;;
     messages-screens)
       printf '%s\n' MumcordUITests/MessagesScreenshotUITests MumcordUITests/PublicServersScreenshotUITests ;;
     messages-chat)

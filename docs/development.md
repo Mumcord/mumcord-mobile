@@ -548,7 +548,8 @@ about nine minutes of tests each, so that no CI job takes more than about fiftee
 | `settings-output` | settings and "disconnect when alone" flow, audio output flow |
 | `identities-screens` | identities and "Scan from desktop app" screenshots, session-ended notice |
 | `camera-streams` | camera sharing flow, streams flow, public server browser flow |
-| `moderation-screens` | moderation screenshots, chat screenshots |
+| `moderation-screens` | moderation screenshots |
+| `chat-screens` | chat screenshots |
 | `messages-screens` | messages screenshots, public server browser screenshots |
 | `messages-chat` | messages flow, chat flow |
 | `app-screens` | app screenshots, design reference, launch test, the server list's settings icon screenshots |
@@ -562,7 +563,7 @@ about nine minutes of tests each, so that no CI job takes more than about fiftee
 | `report` | reporting a person or a message: its flow and its screenshots |
 | `tablet` | the two-column iPad layout: its flow, its screenshots and its accessibility, on an iPad simulator ("iPad Air 11-inch (M3)", the size of the tablet mockups, else the newest iPad; created when there is none) |
 
-The organisation runs five macOS jobs at a time, so the nineteen groups run in about four rounds
+The organisation runs five macOS jobs at a time, so the twenty groups run in about four rounds
 after the build. Fewer, longer groups would end about as late (the same test minutes on the same
 five runners, and each group adds about five minutes of start-up), but report a failure later
 and make a rerun of a failed group cost more; more groups would only add start-up time.
