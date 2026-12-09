@@ -148,6 +148,22 @@ android {
     }
 }
 
+
+// Robolectric downloads its Android system image (about 250 MB) from Maven Central while the
+// tests run, without retries, and a failed download fails every test class. Gradle fetches it
+// instead, with its retries and its cache, and the tests run Robolectric offline.
+val robolectricAndroidAll: Configuration by configurations.creating { isTransitive = false }
+val robolectricJars = layout.buildDirectory.dir("robolectric")
+val syncRobolectricJars by tasks.registering(Sync::class) {
+    from(robolectricAndroidAll)
+    into(robolectricJars)
+}
+tasks.withType<Test>().configureEach {
+    dependsOn(syncRobolectricJars)
+    systemProperty("robolectric.offline", "true")
+    systemProperty("robolectric.dependency.dir", robolectricJars.get().asFile.absolutePath)
+}
+
 dependencies {
     implementation(project(":design"))
     implementation(project(":engine"))
@@ -170,6 +186,7 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.robolectric)
+    robolectricAndroidAll(libs.robolectric.android.all)
     testImplementation(libs.roborazzi)
     testImplementation(libs.roborazzi.compose)
     testImplementation(libs.accessibility.test.framework)
