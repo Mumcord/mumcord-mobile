@@ -235,6 +235,9 @@ private fun ChatNotice.text(): Int = when (this) {
     ChatNotice.NoFileViewer -> R.string.file_no_viewer
     ChatNotice.FileSaved -> R.string.file_saved
     ChatNotice.FileNotSaved -> R.string.file_not_saved
+    ChatNotice.ReactionFailed -> R.string.reactions_failed
+    ChatNotice.ReactionMessageFull -> R.string.reactions_message_full
+    ChatNotice.ReactionPersonFull -> R.string.reactions_person_full
 }
 
 @Composable
@@ -279,6 +282,8 @@ private fun OwnChangeAnnouncement(announcement: ChatAnnouncement?, onSaid: () ->
         ChatAnnouncement.Deleted -> stringResource(R.string.chat_message_deleted)
         ChatAnnouncement.EditNotSent -> stringResource(R.string.chat_edit_not_sent_label)
         ChatAnnouncement.NotDeletedYet -> stringResource(R.string.chat_not_deleted_yet_label)
+        ChatAnnouncement.ReactionAdded -> stringResource(R.string.reactions_added)
+        ChatAnnouncement.ReactionRemoved -> stringResource(R.string.reactions_removed)
         null -> return
     }
     // Put away again, so the same words are said the next time too.
@@ -333,7 +338,7 @@ private fun MessageList(state: ChatUiState, actions: ChatController, loader: Cha
                         is DayLabel.Date -> clock.date(label.day)
                     },
                 )
-                is ChatRow.Message -> MessageItem(row, actions, loader, clock)
+                is ChatRow.Message -> MessageItem(row, actions, loader, clock, state.connected)
                 is ChatRow.Pending -> PendingItem(row, state.selfName, actions)
                 is ChatRow.Hint -> MumcordChatHint(row.hint.text())
             }

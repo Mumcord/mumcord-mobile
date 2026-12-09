@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- Written by scripts/translations.py from Mumcord 1420572d0528 (ui/src/locales/hr) and i18n/mobile/hr.json. Do not edit by hand. -->
+<resources>
+    <string name="reactions_react">Dodaj reakciju</string>
+    <string name="reactions_quick_row">Brze reakcije</string>
+    <string name="reactions_more">Više reakcija</string>
+    <string name="reactions_view">Prikaži reakcije</string>
+    <string name="reactions_title">Reakcije</string>
+    <string name="reactions_you">Ti</string>
+    <string name="reactions_from_history">Neke reakcije dolaze iz povijesti korisnika %1$s.</string>
+    <string name="reactions_from_history_many">Neke reakcije dolaze iz povijesti korisnika %1$s i drugih.</string>
+    <string name="reactions_not_connected">Nisi povezan.</string>
+    <string name="reactions_message_full">Ova poruka već ima 20 različitih reakcija.</string>
+    <string name="reactions_person_full">Na jednu poruku možeš staviti do 10 različitih reakcija.</string>
+    <string name="reactions_show_more">Prikaži više reakcija (%1$d)</string>
+    <string name="reactions_show_fewer">Prikaži manje</string>
+    <string name="reactions_added">Reakcija dodana</string>
+    <string name="reactions_removed">Reakcija uklonjena</string>
+    <string name="reactions_failed">Reakciju nije bilo moguće spremiti.</string>
+    <string name="reactions_add_own">Add your reaction</string>
+    <string name="reactions_remove_own">Remove your reaction</string>
+    <plurals name="reactions_chip">
+        <item quantity="one">%1$s, %2$d reaction</item>
+        <item quantity="few">%1$s, %2$d reactions</item>
+        <item quantity="other">%1$s, %2$d reactions</item>
+    </plurals>
+    <plurals name="reactions_chip_own">
+        <item quantity="one">%1$s, %2$d reaction, including you</item>
+        <item quantity="few">%1$s, %2$d reactions, including you</item>
+        <item quantity="other">%1$s, %2$d reactions, including you</item>
+    </plurals>
+    <string name="emoji_search">Pretraži emoji</string>
+    <string name="emoji_search_results">Rezultati pretraživanja</string>
+    <string name="emoji_no_results">Nije pronađen nijedan emoji</string>
+    <string name="emoji_skin_tone">Boja kože</string>
+    <string name="emoji_no_skin_tone">Bez boje kože</string>
+    <string name="emoji_category_recent">Nedavno korišteno</string>
+    <string name="emoji_category_smileys">Smajlići i emocije</string>
+    <string name="emoji_category_people">Ljudi i tijelo</string>
+    <string name="emoji_category_animals">Životinje i priroda</string>
+    <string name="emoji_category_food">Hrana i piće</string>
+    <string name="emoji_category_activities">Aktivnosti</string>
+    <string name="emoji_category_travel">Putovanja i mjesta</string>
+    <string name="emoji_category_objects">Predmeti</string>
+    <string name="emoji_category_symbols">Simboli</string>
+    <string name="emoji_category_flags">Zastave</string>
+</resources>

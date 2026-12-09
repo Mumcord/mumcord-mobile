@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- Written by scripts/translations.py from Mumcord 1420572d0528 (ui/src/locales/ro) and i18n/mobile/ro.json. Do not edit by hand. -->
+<resources>
+    <string name="reactions_react">Adaugă reacție</string>
+    <string name="reactions_quick_row">Reacții rapide</string>
+    <string name="reactions_more">Mai multe reacții</string>
+    <string name="reactions_view">Vezi reacțiile</string>
+    <string name="reactions_title">Reacții</string>
+    <string name="reactions_you">Tu</string>
+    <string name="reactions_from_history">Unele reacții provin din istoricul lui %1$s.</string>
+    <string name="reactions_from_history_many">Unele reacții provin din istoricul lui %1$s și al altora.</string>
+    <string name="reactions_not_connected">Nu ești conectat.</string>
+    <string name="reactions_message_full">Acest mesaj are deja 20 de reacții diferite.</string>
+    <string name="reactions_person_full">Poți folosi până la 10 reacții diferite pe un mesaj.</string>
+    <string name="reactions_show_more">Arată mai multe reacții (%1$d)</string>
+    <string name="reactions_show_fewer">Arată mai puține</string>
+    <string name="reactions_added">Reacție adăugată</string>
+    <string name="reactions_removed">Reacție eliminată</string>
+    <string name="reactions_failed">Reacția nu a putut fi salvată.</string>
+    <string name="reactions_add_own">Add your reaction</string>
+    <string name="reactions_remove_own">Remove your reaction</string>
+    <plurals name="reactions_chip">
+        <item quantity="one">%1$s, %2$d reaction</item>
+        <item quantity="few">%1$s, %2$d reactions</item>
+        <item quantity="other">%1$s, %2$d reactions</item>
+    </plurals>
+    <plurals name="reactions_chip_own">
+        <item quantity="one">%1$s, %2$d reaction, including you</item>
+        <item quantity="few">%1$s, %2$d reactions, including you</item>
+        <item quantity="other">%1$s, %2$d reactions, including you</item>
+    </plurals>
+    <string name="emoji_search">Caută emoji</string>
+    <string name="emoji_search_results">Rezultatele căutării</string>
+    <string name="emoji_no_results">Nu s-a găsit niciun emoji</string>
+    <string name="emoji_skin_tone">Nuanța pielii</string>
+    <string name="emoji_no_skin_tone">Fără nuanță a pielii</string>
+    <string name="emoji_category_recent">Folosite recent</string>
+    <string name="emoji_category_smileys">Emoticoane și emoții</string>
+    <string name="emoji_category_people">Oameni și corp</string>
+    <string name="emoji_category_animals">Animale și natură</string>
+    <string name="emoji_category_food">Mâncare și băutură</string>
+    <string name="emoji_category_activities">Activități</string>
+    <string name="emoji_category_travel">Călătorii și locuri</string>
+    <string name="emoji_category_objects">Obiecte</string>
+    <string name="emoji_category_symbols">Simboluri</string>
+    <string name="emoji_category_flags">Steaguri</string>
+</resources>

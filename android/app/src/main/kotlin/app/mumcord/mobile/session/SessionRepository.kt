@@ -3,6 +3,7 @@
 package app.mumcord.mobile.session
 
 import app.mumcord.mobile.bridge.AppSettings
+import app.mumcord.mobile.bridge.ContentFilterSettings
 import app.mumcord.mobile.bridge.AudioEndpoints
 import app.mumcord.mobile.bridge.BanInput
 import app.mumcord.mobile.bridge.BanResult
@@ -14,11 +15,13 @@ import app.mumcord.mobile.bridge.BridgeException
 import app.mumcord.mobile.bridge.BridgeSnapshot
 import app.mumcord.mobile.bridge.CameraCapture
 import app.mumcord.mobile.bridge.CaptureFailure
+import app.mumcord.mobile.bridge.ChannelAudioProfile
 import app.mumcord.mobile.bridge.ChatId
 import app.mumcord.mobile.bridge.EngineListener
 import app.mumcord.mobile.bridge.Identity
 import app.mumcord.mobile.bridge.MobileSettings
 import app.mumcord.mobile.bridge.MumbleLink
+import app.mumcord.mobile.bridge.NoiseSuppression
 import app.mumcord.mobile.bridge.PublicServer
 import app.mumcord.mobile.bridge.PublicServerQuery
 import app.mumcord.mobile.bridge.SavedServer
@@ -29,6 +32,8 @@ import app.mumcord.mobile.bridge.TalkMode
 import app.mumcord.mobile.bridge.Theme
 import app.mumcord.mobile.bridge.ThemeSettings
 import app.mumcord.mobile.bridge.TransferScan
+import app.mumcord.mobile.bridge.VoiceLink
+import app.mumcord.mobile.bridge.VoiceQualityChange
 import app.mumcord.mobile.bridge.VoiceSettings
 import app.mumcord.mobile.bridge.WhisperTarget
 import app.mumcord.mobile.bridge.parseMumbleLink
@@ -90,6 +95,7 @@ class SessionRepository(
                     is BridgeEvent.InputLevelChanged -> mutableInputLevel.value = event.percent.toInt()
                     is BridgeEvent.ChatMessageReceived,
                     is BridgeEvent.ChatMessageChanged,
+                    is BridgeEvent.ChatReactionsChanged,
                     is BridgeEvent.ChatUnreadChanged,
                     is BridgeEvent.ChatNotification,
                     is BridgeEvent.MessageRequestsChanged,
@@ -129,12 +135,15 @@ class SessionRepository(
     /** Reads the saved servers once; later changes arrive as events. A failure can be retried. */
     suspend fun loadServers() {
         if (mutableState.value.serversLoaded) return
-        val loaded = call("load servers") { Loaded(it.snapshot(), it.talkMode(), it.appSettings(), it.themeSettings(), it.builtInThemes()) }
+        val loaded = call("load servers") {
+            Loaded(it.snapshot(), it.talkMode(), it.appSettings(), it.themeSettings(), it.builtInThemes(), it.contentFilter())
+        }
         when (loaded) {
             // An event that arrived in between is newer than the snapshot.
             is Outcome.Ok -> mutableState.update {
-                val (snapshot, talkMode, appSettings, themes, builtInThemes) = loaded.value
+                val (snapshot, talkMode, appSettings, themes, builtInThemes, contentFilter) = loaded.value
                 val known = it.copy(
+                    contentFilter = it.contentFilter ?: contentFilter,
                     talkMode = talkMode,
                     mobileSettings = it.mobileSettings ?: snapshot.mobileSettings,
                     appSettings = it.appSettings ?: appSettings,
@@ -146,6 +155,7 @@ class SessionRepository(
             }
             is Outcome.Failed -> mutableState.update { it.copy(phase = ConnectionPhase.Failed(loaded.error)) }
         }
+        if (loaded is Outcome.Ok) setContentFilterLanguage(currentEmojiLanguage())
     }
 
     private data class Loaded(
@@ -154,6 +164,7 @@ class SessionRepository(
         val appSettings: AppSettings,
         val themes: ThemeSettings,
         val builtInThemes: List<Theme>,
+        val contentFilter: ContentFilterSettings,
     )
 
     suspend fun addServer(input: ServerInput): Outcome<SavedServer> =
@@ -263,12 +274,51 @@ class SessionRepository(
      * Changes the settings shared with the desktop (notifications, chat history). Reading and
      * writing are one command, as with [updateMobileSettings].
      */
+    /** Saves "Hide offensive words" and the own words; the change arrives as an event. */
+    suspend fun setContentFilter(settings: ContentFilterSettings): Outcome<ContentFilterSettings> =
+        call("save content filter") { it.setContentFilter(settings) }
+
+    /** The words of the content filter's built-in lists in use that are not own words yet. */
+    suspend fun contentFilterStandardWords(): Outcome<List<String>> =
+        call("content filter standard words") { it.contentFilterStandardWords() }
+
+    /** Names the language the app shows, whose built-in word list the content filter adds to English. */
+    suspend fun setContentFilterLanguage(language: String) {
+        call("content filter language") { it.setContentFilterLanguage(language) }
+    }
+
     suspend fun updateAppSettings(change: (AppSettings) -> AppSettings): Outcome<Unit> =
         call("save app settings") { it.setAppSettings(change(it.appSettings())) }
 
-    /** Saves whether noise suppression runs; the engine applies it at once. */
-    suspend fun setNoiseSuppression(on: Boolean): Outcome<Unit> =
-        call("set noise suppression") { it.setNoiseSuppression(on) }
+    /** Saves the noise suppression level; the engine applies it at once. */
+    suspend fun setNoiseSuppression(level: NoiseSuppression): Outcome<Unit> =
+        call("set noise suppression") { it.setNoiseSuppression(level) }
+
+    /** Changes a value of Settings → Voice, always the global setting; applied at once. */
+    suspend fun setVoiceQuality(change: VoiceQualityChange): Outcome<Unit> =
+        call("set voice quality") { it.setVoiceQuality(change) }
+
+    /**
+     * Changes a value as the voice quality panel shows it: in the channel audio profile in
+     * effect where that sets the value, otherwise in the global settings.
+     */
+    suspend fun adjustVoiceQuality(change: VoiceQualityChange): Outcome<Unit> =
+        call("adjust voice quality") { it.adjustVoiceQuality(change) }
+
+    /** The audio profile of a channel of the connected server; null inside Ok when it has none. */
+    suspend fun channelAudioProfile(channelId: UInt): Outcome<ChannelAudioProfile?> =
+        call("read channel audio profile") { it.channelAudioProfile(channelId) }
+
+    /** Saves the audio profile of a channel, or removes it with null. */
+    suspend fun setChannelAudioProfile(channelId: UInt, profile: ChannelAudioProfile?): Outcome<Unit> =
+        call("save channel audio profile") { it.setChannelAudioProfile(channelId, profile) }
+
+    /** The live figures of the voice connection, or null without a connection or on a failure. */
+    suspend fun voiceLink(): VoiceLink? =
+        when (val link = call("read voice link") { it.voiceLink() }) {
+            is Outcome.Ok -> link.value
+            is Outcome.Failed -> null
+        }
 
     /** The target of a `mumble://` link. Nothing is saved or connected by reading it. */
     fun parseLink(url: String): Outcome<MumbleLink> =

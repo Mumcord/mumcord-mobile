@@ -6,6 +6,7 @@
 use crate::chat::{ChatId, ChatUnread, ImageData, MessageContent};
 use crate::error::BridgeError;
 use crate::streams::Stream;
+use crate::voice_quality::{ActiveAudioProfile, NoiseSuppression, VoiceQualitySettings};
 
 /// Start-up settings of [`MumcordEngine`](crate::MumcordEngine).
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
@@ -61,16 +62,25 @@ pub enum EchoCancellation {
     Engine,
 }
 
-/// The voice settings. Talk mode, noise suppression and automatic gain are saved; the bitrate
-/// limit lasts until the engine object is released.
+/// The voice settings. Talk mode, noise suppression, automatic gain and the voice quality are
+/// saved; the bitrate limit lasts until the engine object is released.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Record)]
 pub struct VoiceSettings {
     pub talk_mode: TalkMode,
-    pub noise_suppression: bool,
+    pub noise_suppression: NoiseSuppression,
     pub auto_gain: bool,
     pub echo_cancellation: EchoCancellation,
     /// Limit set with `set_bitrate_limit_kbps`; `None` for no limit.
     pub bitrate_limit_kbps: Option<u32>,
+    /// Music quality, low-latency mode and the bitrate cap as Settings → Voice sets them.
+    pub quality: VoiceQualitySettings,
+    /// What the voice runs with now: `quality` with the channel profile in effect on top.
+    pub effective_quality: VoiceQualitySettings,
+    /// The channel profile in effect, if the user is in a channel that has one.
+    pub active_profile: Option<ActiveAudioProfile>,
+    /// The highest bitrate the bitrate slider can reach on the server, in kbit/s; `None`
+    /// without voice on a server ("depends on server").
+    pub bitrate_max_kbps: Option<u32>,
 }
 
 /// Who hears the user while a whisper or shout is held.
@@ -180,6 +190,10 @@ pub struct AppSettings {
     /// Whether streams may use a direct connection to the other person; answered by the
     /// question as well.
     pub direct_connections: DirectConnections,
+    /// The skin tone of emoji, 0 (none, yellow) or 1 … 5 (light to dark): one choice for the
+    /// quick row, the picker and "Recently used" (FR-27.11). Stays on the phone.
+    #[uniffi(default = 0)]
+    pub emoji_skin_tone: u8,
 }
 
 /// What a person's profile shows. The comment is the server's text, sanitised by the engine and
@@ -494,6 +508,13 @@ pub struct Person {
     /// Mumcord badge (FR-1.61, FR-5.138).
     #[uniffi(default = false)]
     pub uses_mumcord: bool,
+    /// Hex SHA-1 of the person's certificate as the server reports it; `None` without one.
+    /// A report about the person names them by it (Spec 29 section 5).
+    #[uniffi(default = None)]
+    pub cert_hash: Option<String>,
+    /// Registered on the server.
+    #[uniffi(default = false)]
+    pub registered: bool,
 }
 
 /// What a bot says about itself in its hello. Shown like the desktop app shows it: a bot that

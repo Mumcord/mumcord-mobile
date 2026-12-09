@@ -22,6 +22,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.mumcord.mobile.R
+import app.mumcord.mobile.ui.chat.SKIN_TONE_SWATCHES
 import app.mumcord.mobile.bridge.DefaultOutput
 import app.mumcord.mobile.design.components.MumcordAppBar
 import app.mumcord.mobile.design.components.MumcordIcon
@@ -43,6 +44,7 @@ import kotlinx.coroutines.flow.StateFlow
 
 const val SETTINGS_SCREEN_TEST_TAG = "settings"
 const val SETTINGS_TALK_MODE_TEST_TAG = "settings-talk-mode"
+const val SETTINGS_SKIN_TONE_TEST_TAG = "settings-skin-tone"
 const val SETTINGS_NOISE_TEST_TAG = "settings-noise-suppression"
 const val SETTINGS_LEVEL_TEST_TAG = "settings-input-level"
 const val SETTINGS_OUTPUT_TEST_TAG = "settings-default-output"
@@ -60,6 +62,8 @@ const val SETTINGS_PREVIEW_CLEAR_TEST_TAG = "settings-preview-clear"
 const val SETTINGS_DIRECT_CONNECTIONS_TEST_TAG = "settings-direct-connections"
 const val SETTINGS_UPDATE_CHECK_TEST_TAG = "settings-update-check"
 const val SETTINGS_LANGUAGE_TEST_TAG = "settings-language"
+const val SETTINGS_HIDE_WORDS_TEST_TAG = "settings-hide-offensive-words"
+const val SETTINGS_OWN_WORDS_TEST_TAG = "settings-own-words"
 const val SETTINGS_OPTION_TEST_TAG_PREFIX = "settings-option-"
 
 /** The test tag of a choice in a settings sheet, by its position. */
@@ -67,7 +71,9 @@ fun settingsOptionTestTag(index: Int): String = SETTINGS_OPTION_TEST_TAG_PREFIX 
 
 /**
  * The settings (mockup `16-settings`, FR-5.100). Every switch is saved at once; the rows with a
- * value open a sheet with the choices. Left out until their features exist: echo cancellation
+ * value open a sheet with the choices. Noise suppression, the bitrate, Music quality and
+ * low-latency mode follow mockups `21-voice-quality` and `22-noise-suppression` (mobile issues
+ * #48, #49). Left out until their features exist: echo cancellation
  * (the phone's own voice processing does it, there is nothing to switch). About is in the More tab as in its mockup. Dark, light or system is
  * chosen on the themes screen (mockup `19-themes`). The link preview rows of "Chat" are the
  * desktop's (FR-5.141). The level meter, the "Chat", "Language" and
@@ -113,7 +119,16 @@ fun SettingsScreen(
                     onClick = { actions.openSheet(SettingsSheet.HistoryAge) },
                     testTag = SETTINGS_HISTORY_TEST_TAG,
                 )
+                ValueRow(
+                    title = stringResource(R.string.emoji_skin_tone),
+                    value = SKIN_TONE_SWATCHES[state.app.emojiSkinTone.toInt().coerceIn(SKIN_TONE_SWATCHES.indices)],
+                    icon = MumcordIcons.Smile,
+                    onClick = { actions.openSheet(SettingsSheet.SkinTone) },
+                    testTag = SETTINGS_SKIN_TONE_TEST_TAG,
+                    divider = true,
+                )
                 LinkPreviewRows(state, actions)
+                ContentFilterRows(state, actions)
             }
             PrivacySection(state, actions)
             if (state.languageChoice) {
@@ -155,12 +170,12 @@ private fun VoiceSection(state: SettingsUiState, actions: MoreController, inputL
             onClick = { actions.openSheet(SettingsSheet.TalkMode) },
             testTag = SETTINGS_TALK_MODE_TEST_TAG,
         )
-        state.noiseSuppression?.let { on ->
-            SwitchRow(
+        state.voiceQuality?.let { quality ->
+            ValueRow(
                 title = stringResource(R.string.settings_noise_suppression),
+                value = noiseSuppressionText(quality.noiseSuppression),
                 icon = MumcordIcons.Activity,
-                checked = on,
-                onCheckedChange = actions::setNoiseSuppression,
+                onClick = { actions.openSheet(SettingsSheet.NoiseSuppression) },
                 testTag = SETTINGS_NOISE_TEST_TAG,
                 divider = true,
             )
@@ -177,6 +192,7 @@ private fun VoiceSection(state: SettingsUiState, actions: MoreController, inputL
                 divider = true,
             )
         }
+        state.voiceQuality?.let { VoiceQualitySettingsRows(it, actions.voiceQuality) }
     }
 }
 
@@ -354,6 +370,32 @@ private fun LinkPreviewRows(state: SettingsUiState, actions: MoreController) {
     )
 }
 
+/**
+ * "Hide offensive words" and its own words (FR-5.151, FR-5.152). No mockup: a switch and a row
+ * to the list, as the other chat settings.
+ */
+@Composable
+private fun ContentFilterRows(state: SettingsUiState, actions: MoreController) {
+    SwitchRow(
+        title = stringResource(R.string.content_filter_hide),
+        subtitle = stringResource(R.string.content_filter_hide_sub),
+        icon = MumcordIcons.Shield,
+        checked = state.contentFilter.enabled,
+        onCheckedChange = actions::setHideOffensiveWords,
+        testTag = SETTINGS_HIDE_WORDS_TEST_TAG,
+        divider = true,
+    )
+    val count = state.contentFilter.ownWords.size
+    ValueRow(
+        title = stringResource(R.string.content_filter_own_words),
+        value = pluralStringResource(R.plurals.content_filter_own_words_count, count, count),
+        icon = MumcordIcons.List,
+        onClick = actions::openOwnWords,
+        testTag = SETTINGS_OWN_WORDS_TEST_TAG,
+        divider = true,
+    )
+}
+
 /** A setting with its current value at the end; tapping it opens the choices. */
 @Composable
 private fun ValueRow(
@@ -395,6 +437,9 @@ fun SettingsSheetHost(
             topInsets = topInsets,
             bottomInsets = bottomInsets,
         )
+        SettingsSheet.NoiseSuppression -> state.voiceQuality?.let { quality ->
+            NoiseSuppressionSheet(quality.noiseSuppression, actions::selectNoiseSuppression, actions::closeSheet, topInsets, bottomInsets)
+        }
         SettingsSheet.DefaultOutput -> ChoiceSheet(
             title = stringResource(R.string.settings_default_output),
             options = DefaultOutput.entries.map {
@@ -424,6 +469,20 @@ fun SettingsSheetHost(
             topInsets = topInsets,
             bottomInsets = bottomInsets,
         )
+        SettingsSheet.SkinTone -> {
+            val none = stringResource(R.string.emoji_no_skin_tone)
+            ChoiceSheet(
+                title = stringResource(R.string.emoji_skin_tone),
+                options = SKIN_TONE_SWATCHES.mapIndexed { tone, swatch ->
+                    val name = if (tone == 0) none else state.toneNames.getOrNull(tone - 1).orEmpty()
+                    Choice("$swatch  $name", MumcordIcons.Smile, tone == state.app.emojiSkinTone.toInt())
+                },
+                onSelect = { actions.selectSkinTone(it) },
+                onDismiss = actions::closeSheet,
+                topInsets = topInsets,
+                bottomInsets = bottomInsets,
+            )
+        }
         SettingsSheet.Language -> {
             val languages = remember { listOf(null) + languagesByEndonym() }
             ChoiceSheet(

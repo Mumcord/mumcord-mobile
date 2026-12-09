@@ -9,6 +9,7 @@ struct StreamActions {
     let fillScreen: () -> Void
     let close: () -> Void
     let toggleLandscape: () -> Void
+    let moveMiniWindow: (MiniCorner) -> Void
     let retry: (StreamKey) -> Void
     let changeVolume: (StreamKey, Int) -> Void
     let answerDirectConnections: (Bool) -> Void
@@ -25,6 +26,7 @@ extension StreamActions {
             fillScreen: controller.fillScreen,
             close: controller.close,
             toggleLandscape: controller.toggleLandscape,
+            moveMiniWindow: controller.moveMiniWindow,
             retry: controller.retry,
             changeVolume: controller.changeVolume,
             answerDirectConnections: controller.answerDirectConnections

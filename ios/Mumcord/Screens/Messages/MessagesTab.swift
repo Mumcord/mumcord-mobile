@@ -74,7 +74,7 @@ struct MessagesOverlayHost: View {
     }
 }
 
-/// The rows of the person sheet about private messages, chat requests and blocking.
+/// The rows of the person sheet about private messages, chat requests, blocking and reporting.
 struct PersonMessagingRows: View {
     let session: UInt32
     let model: AppModel
@@ -113,6 +113,16 @@ struct PersonMessagingRows: View {
                 }
             )
             .accessibilityIdentifier("person-block")
+            if model.report.available {
+                MumcordListRow(
+                    title: Strings.reportAction,
+                    icon: MumcordIcons.alert,
+                    divider: true,
+                    danger: true,
+                    action: { model.reportPerson(session) }
+                )
+                .accessibilityIdentifier("person-report")
+            }
         }
     }
 

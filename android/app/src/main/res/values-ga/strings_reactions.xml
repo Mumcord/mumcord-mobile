@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- Written by scripts/translations.py from Mumcord 1420572d0528 (ui/src/locales/ga) and i18n/mobile/ga.json. Do not edit by hand. -->
+<resources>
+    <string name="reactions_react">Cuir imoibriú leis</string>
+    <string name="reactions_quick_row">Imoibrithe tapa</string>
+    <string name="reactions_more">Tuilleadh imoibrithe</string>
+    <string name="reactions_view">Féach ar imoibrithe</string>
+    <string name="reactions_title">Imoibrithe</string>
+    <string name="reactions_you">Tusa</string>
+    <string name="reactions_from_history">Tá roinnt imoibrithe ó stair %1$s.</string>
+    <string name="reactions_from_history_many">Tá roinnt imoibrithe ó stair %1$s agus daoine eile.</string>
+    <string name="reactions_not_connected">Níl tú ceangailte.</string>
+    <string name="reactions_message_full">Tá 20 imoibriú éagsúil ar an teachtaireacht seo cheana.</string>
+    <string name="reactions_person_full">Is féidir leat suas le 10 n-imoibriú éagsúla a úsáid ar theachtaireacht amháin.</string>
+    <string name="reactions_show_more">Taispeáin tuilleadh imoibrithe (%1$d)</string>
+    <string name="reactions_show_fewer">Taispeáin níos lú</string>
+    <string name="reactions_added">Cuireadh an t-imoibriú leis</string>
+    <string name="reactions_removed">Baineadh an t-imoibriú</string>
+    <string name="reactions_failed">Níorbh fhéidir an t-imoibriú a shábháil.</string>
+    <string name="reactions_add_own">Add your reaction</string>
+    <string name="reactions_remove_own">Remove your reaction</string>
+    <plurals name="reactions_chip">
+        <item quantity="one">%1$s, %2$d reaction</item>
+        <item quantity="two">%1$s, %2$d reactions</item>
+        <item quantity="few">%1$s, %2$d reactions</item>
+        <item quantity="many">%1$s, %2$d reactions</item>
+        <item quantity="other">%1$s, %2$d reactions</item>
+    </plurals>
+    <plurals name="reactions_chip_own">
+        <item quantity="one">%1$s, %2$d reaction, including you</item>
+        <item quantity="two">%1$s, %2$d reactions, including you</item>
+        <item quantity="few">%1$s, %2$d reactions, including you</item>
+        <item quantity="many">%1$s, %2$d reactions, including you</item>
+        <item quantity="other">%1$s, %2$d reactions, including you</item>
+    </plurals>
+    <string name="emoji_search">Cuardaigh emoji</string>
+    <string name="emoji_search_results">Torthaí cuardaigh</string>
+    <string name="emoji_no_results">Níor aimsíodh emoji</string>
+    <string name="emoji_skin_tone">Ton craicinn</string>
+    <string name="emoji_no_skin_tone">Gan ton craicinn</string>
+    <string name="emoji_category_recent">Úsáidte le déanaí</string>
+    <string name="emoji_category_smileys">Straoiseoga agus mothúcháin</string>
+    <string name="emoji_category_people">Daoine agus corp</string>
+    <string name="emoji_category_animals">Ainmhithe agus nádúr</string>
+    <string name="emoji_category_food">Bia agus deoch</string>
+    <string name="emoji_category_activities">Gníomhaíochtaí</string>
+    <string name="emoji_category_travel">Taisteal agus áiteanna</string>
+    <string name="emoji_category_objects">Rudaí</string>
+    <string name="emoji_category_symbols">Siombailí</string>
+    <string name="emoji_category_flags">Bratacha</string>
+</resources>

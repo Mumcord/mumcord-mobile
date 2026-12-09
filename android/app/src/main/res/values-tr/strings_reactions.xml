@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- Written by scripts/translations.py from Mumcord 1420572d0528 (ui/src/locales/tr) and i18n/mobile/tr.json. Do not edit by hand. -->
+<resources>
+    <string name="reactions_react">Tepki ekle</string>
+    <string name="reactions_quick_row">Hızlı tepkiler</string>
+    <string name="reactions_more">Daha fazla tepki</string>
+    <string name="reactions_view">Tepkileri gör</string>
+    <string name="reactions_title">Tepkiler</string>
+    <string name="reactions_you">Sen</string>
+    <string name="reactions_from_history">Bazı tepkiler %1$s geçmişinden geliyor.</string>
+    <string name="reactions_from_history_many">Bazı tepkiler %1$s ve diğerlerinin geçmişinden geliyor.</string>
+    <string name="reactions_not_connected">Bağlı değilsin.</string>
+    <string name="reactions_message_full">Bu mesajda zaten 20 farklı tepki var.</string>
+    <string name="reactions_person_full">Bir mesajda en fazla 10 farklı tepki kullanabilirsin.</string>
+    <string name="reactions_show_more">Daha fazla tepki göster (%1$d)</string>
+    <string name="reactions_show_fewer">Daha az göster</string>
+    <string name="reactions_added">Tepki eklendi</string>
+    <string name="reactions_removed">Tepki kaldırıldı</string>
+    <string name="reactions_failed">Tepki kaydedilemedi.</string>
+    <string name="reactions_add_own">Add your reaction</string>
+    <string name="reactions_remove_own">Remove your reaction</string>
+    <plurals name="reactions_chip">
+        <item quantity="one">%1$s, %2$d reaction</item>
+        <item quantity="other">%1$s, %2$d reactions</item>
+    </plurals>
+    <plurals name="reactions_chip_own">
+        <item quantity="one">%1$s, %2$d reaction, including you</item>
+        <item quantity="other">%1$s, %2$d reactions, including you</item>
+    </plurals>
+    <string name="emoji_search">Emoji ara</string>
+    <string name="emoji_search_results">Arama sonuçları</string>
+    <string name="emoji_no_results">Emoji bulunamadı</string>
+    <string name="emoji_skin_tone">Ten rengi</string>
+    <string name="emoji_no_skin_tone">Ten rengi yok</string>
+    <string name="emoji_category_recent">Son kullanılanlar</string>
+    <string name="emoji_category_smileys">İfadeler ve duygular</string>
+    <string name="emoji_category_people">İnsanlar ve vücut</string>
+    <string name="emoji_category_animals">Hayvanlar ve doğa</string>
+    <string name="emoji_category_food">Yiyecek ve içecek</string>
+    <string name="emoji_category_activities">Etkinlikler</string>
+    <string name="emoji_category_travel">Seyahat ve yerler</string>
+    <string name="emoji_category_objects">Nesneler</string>
+    <string name="emoji_category_symbols">Semboller</string>
+    <string name="emoji_category_flags">Bayraklar</string>
+</resources>

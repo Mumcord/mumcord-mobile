@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- Written by scripts/translations.py from Mumcord 1420572d0528 (ui/src/locales/sk) and i18n/mobile/sk.json. Do not edit by hand. -->
+<resources>
+    <string name="reactions_react">Pridať reakciu</string>
+    <string name="reactions_quick_row">Rýchle reakcie</string>
+    <string name="reactions_more">Ďalšie reakcie</string>
+    <string name="reactions_view">Zobraziť reakcie</string>
+    <string name="reactions_title">Reakcie</string>
+    <string name="reactions_you">Ty</string>
+    <string name="reactions_from_history">Niektoré reakcie pochádzajú z histórie používateľa %1$s.</string>
+    <string name="reactions_from_history_many">Niektoré reakcie pochádzajú z histórie používateľa %1$s a ďalších.</string>
+    <string name="reactions_not_connected">Nie si pripojený.</string>
+    <string name="reactions_message_full">Táto správa už má 20 rôznych reakcií.</string>
+    <string name="reactions_person_full">Na jednu správu môžeš použiť až 10 rôznych reakcií.</string>
+    <string name="reactions_show_more">Zobraziť ďalšie reakcie (%1$d)</string>
+    <string name="reactions_show_fewer">Zobraziť menej</string>
+    <string name="reactions_added">Reakcia pridaná</string>
+    <string name="reactions_removed">Reakcia odstránená</string>
+    <string name="reactions_failed">Reakciu sa nepodarilo uložiť.</string>
+    <string name="reactions_add_own">Add your reaction</string>
+    <string name="reactions_remove_own">Remove your reaction</string>
+    <plurals name="reactions_chip">
+        <item quantity="one">%1$s, %2$d reaction</item>
+        <item quantity="few">%1$s, %2$d reactions</item>
+        <item quantity="many">%1$s, %2$d reactions</item>
+        <item quantity="other">%1$s, %2$d reactions</item>
+    </plurals>
+    <plurals name="reactions_chip_own">
+        <item quantity="one">%1$s, %2$d reaction, including you</item>
+        <item quantity="few">%1$s, %2$d reactions, including you</item>
+        <item quantity="many">%1$s, %2$d reactions, including you</item>
+        <item quantity="other">%1$s, %2$d reactions, including you</item>
+    </plurals>
+    <string name="emoji_search">Hľadať emoji</string>
+    <string name="emoji_search_results">Výsledky hľadania</string>
+    <string name="emoji_no_results">Nenašlo sa žiadne emoji</string>
+    <string name="emoji_skin_tone">Farba pleti</string>
+    <string name="emoji_no_skin_tone">Bez farby pleti</string>
+    <string name="emoji_category_recent">Naposledy použité</string>
+    <string name="emoji_category_smileys">Smajlíky a emócie</string>
+    <string name="emoji_category_people">Ľudia a telo</string>
+    <string name="emoji_category_animals">Zvieratá a príroda</string>
+    <string name="emoji_category_food">Jedlo a pitie</string>
+    <string name="emoji_category_activities">Aktivity</string>
+    <string name="emoji_category_travel">Cestovanie a miesta</string>
+    <string name="emoji_category_objects">Predmety</string>
+    <string name="emoji_category_symbols">Symboly</string>
+    <string name="emoji_category_flags">Vlajky</string>
+</resources>

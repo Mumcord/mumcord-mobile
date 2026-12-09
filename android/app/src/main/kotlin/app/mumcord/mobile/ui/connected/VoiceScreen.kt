@@ -106,6 +106,8 @@ fun VoiceScreen(
     topInsets: WindowInsets,
     bottomInsets: WindowInsets,
     camera: CameraShareUi? = null,
+    pingMs: UInt? = null,
+    onVoiceQuality: (() -> Unit)? = null,
 ) {
     BackHandler(onBack = actions::closeVoice)
     val colors = MumcordTheme.colors
@@ -125,7 +127,11 @@ fun VoiceScreen(
                 .testTag(VOICE_VIEW_TEST_TAG)
                 .semantics { paneTitle = title },
         ) {
-            CollapseHandle(actions::closeVoice)
+            Box(contentAlignment = Alignment.CenterEnd, modifier = Modifier.fillMaxWidth()) {
+                CollapseHandle(actions::closeVoice)
+                // Mockup `24-voice-quality-panel`: the connection chip opens the voice quality panel.
+                onVoiceQuality?.let { VoiceQualityChip(pingMs, it) }
+            }
             Row(
                 horizontalArrangement = Arrangement.spacedBy(MumcordSpace.s3),
                 verticalAlignment = Alignment.CenterVertically,

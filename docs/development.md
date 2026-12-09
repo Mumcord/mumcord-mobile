@@ -165,8 +165,9 @@ The iOS app's English texts are written by hand in
 end in `.one` and `.other`). The same script writes `<language>.lproj/Localizable.strings` for
 the other 36 languages and a `Localizable.stringsdict` with the plurals for all 37, English too;
 run it after changing an English iOS text. An iOS text takes the Android text's translation
-where both say the same in English, otherwise a desktop text's with the same English, otherwise
-it stays English; `python3 -B scripts/translations.py generate --verbose` lists those. iOS's
+where both say the same in English, otherwise its own translation in `i18n/ios/<language>.json`
+(texts only iOS has, such as reporting; same format as `i18n/mobile/`), otherwise a desktop text's
+with the same English, otherwise it stays English; `python3 -B scripts/translations.py generate --verbose` lists those. iOS's
 `%1$@` and `%1$ld` stand for Android's `%1$s` and `%1$d`. `Strings.swift` passes the number that
 picks a plural form after the text's own arguments, and formats in the language the app shows.
 `ci-ios.yml` runs the same check as Android's CI. On iOS the language is chosen in the system
@@ -543,23 +544,30 @@ about nine minutes of tests each, so that no CI job takes more than about fiftee
 | --- | --- |
 | `core` | all unit tests (`MumcordTests`), app flow, voice flow |
 | `themes-language` | profile and themes flow, the app in German (flow and screenshots) |
-| `settings-output` | More screenshots, settings and "disconnect when alone" flow, audio output flow |
+| `settings-screens` | More screenshots (settings, voice quality, reactions and content filter rows) |
+| `settings-output` | settings and "disconnect when alone" flow, audio output flow |
 | `identities-screens` | identities and "Scan from desktop app" screenshots, session-ended notice |
 | `camera-streams` | camera sharing flow, streams flow, public server browser flow |
-| `moderation-screens` | moderation screenshots, chat screenshots |
+| `moderation-screens` | moderation screenshots |
+| `chat-screens` | chat screenshots |
 | `messages-screens` | messages screenshots, public server browser screenshots |
-| `messages-chat` | messages flow, chat flow |
+| `messages-flow` | messages flow |
+| `chat-flow` | chat flow, including reactions |
 | `app-screens` | app screenshots, design reference, launch test, the server list's settings icon screenshots |
 | `profile-screens` | profile and themes screenshots, phone screenshots |
-| `voice-screens` | voice screenshots, streams screenshots |
+| `voice-screens` | voice screenshots |
+| `streams-screens` | streams screenshots |
 | `identities-accessibility` | identities and "Scan from desktop app" flow, accessibility |
-| `camera-screens` | camera sharing screenshots, large text screenshots |
+| `camera-screens` | camera sharing screenshots |
+| `large-text-screens` | large text screenshots |
 | `moderation` | moderation flow, activity log flow, the server list's settings icon flow |
 | `crash-reports` | crash reports flow (two runs end the app on purpose) and its screenshots |
 | `about-update` | About and update notice flow and their screenshots |
+| `report-flow` | reporting a person or a message: its flow |
+| `report-screens` | reporting screenshots |
 | `tablet` | the two-column iPad layout: its flow, its screenshots and its accessibility, on an iPad simulator ("iPad Air 11-inch (M3)", the size of the tablet mockups, else the newest iPad; created when there is none) |
 
-The organisation runs five macOS jobs at a time, so the seventeen groups run in about four rounds
+The organisation runs five macOS jobs at a time, so the twenty-four groups run in about five rounds
 after the build. Fewer, longer groups would end about as late (the same test minutes on the same
 five runners, and each group adds about five minutes of start-up), but report a failure later
 and make a rerun of a failed group cost more; more groups would only add start-up time.
@@ -576,6 +584,18 @@ with the shortest run time (see the Actions run) in `group_tests`; nothing else 
 from the same list. `scripts/build-ios.sh --check-groups` (a CI job that runs first, works on
 any OS) fails when a UI test class is in no group, in two groups, or a listed class does not
 exist. New unit tests need nothing: the whole unit bundle runs in `core`.
+
+### Reporting a person or a message (iOS)
+
+"Report" (Spec 29 in the Mumcord repository, FR-5.142 … FR-5.144) posts a JSON report to the
+address of the build setting `MUMCORD_REPORT_URL` in `ios/project.yml`
+(`https://crash.mumcord.app/api/v1/abuse-reports`); only an https address counts, and without one
+the app offers no "Report". The request is made by the app itself (`ios/Mumcord/Report`), like the
+update check, because the engine has no report upload. The unit tests answer it with a stand-in
+inside the URL loading system, the UI tests with `FakeReportSender` (options `report`,
+`report-limited`, `report-offline` of `-mumcordFakeEngine`). To try a debug build against a local
+copy of the report service (Mumcord/mumcord-www `crashreports/`), start the app with
+`-mumcordReportURL http://localhost:<port>/api/v1/abuse-reports`; release builds ignore it.
 
 ### Message notifications (iOS)
 

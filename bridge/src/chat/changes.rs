@@ -7,6 +7,7 @@
 
 use std::collections::{HashMap, VecDeque};
 
+use mumcord_engine::react::ReactionView;
 use mumcord_engine::{ChatMessageView, MessageChange};
 
 use super::typed::EditableParts;
@@ -56,6 +57,13 @@ impl KnownMessages {
             && let Some(oldest) = self.order.pop_front()
         {
             self.by_id.remove(&oldest);
+        }
+    }
+
+    /// New reaction chips of a message the app got.
+    pub(crate) fn set_reactions(&mut self, message_id: &str, reactions: &[ReactionView]) {
+        if let Some(known) = self.by_id.get_mut(message_id) {
+            known.view.reactions = reactions.to_vec();
         }
     }
 

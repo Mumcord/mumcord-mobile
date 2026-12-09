@@ -43,6 +43,13 @@ final class ChatController {
     /// The background time asked for each running download, given back when it ends.
     @ObservationIgnored private var finishing: [String: BackgroundFinish] = [:]
     @ObservationIgnored private let backgroundFinish: @MainActor () -> BackgroundFinish?
+    /// Where "Report" in the message's actions leads (FR-5.142); set by the app's model.
+    @ObservationIgnored var reports: ReportController?
+    /// The emoji data that needs no connection (catalog, names), read off the main thread.
+    @ObservationIgnored private let emojiData: EmojiData
+    /// The language of emoji names and the search.
+    @ObservationIgnored private let emojiLanguage: () -> String
+    @ObservationIgnored private var emojiSearchTask: Task<Void, Never>?
 
     init(
         chats: ChatStore,
@@ -51,9 +58,13 @@ final class ChatController {
         editWindowMs: @escaping () -> Int64? = { nil },
         network: NetworkMonitor? = nil,
         copier: @escaping FileCopier = systemFileCopier,
-        backgroundFinish: @escaping @MainActor () -> BackgroundFinish? = { BackgroundFinish.begin() }
+        backgroundFinish: @escaping @MainActor () -> BackgroundFinish? = { BackgroundFinish.begin() },
+        emojiData: EmojiData = BridgeEmojiData(),
+        emojiLanguage: @escaping () -> String = currentEmojiLanguage
     ) {
         self.backgroundFinish = backgroundFinish
+        self.emojiData = emojiData
+        self.emojiLanguage = emojiLanguage
         self.chats = chats
         self.keepDraft = keepDraft
         self.now = now
@@ -84,6 +95,7 @@ final class ChatController {
             for await message in incoming {
                 guard let self else { return }
                 self.local = self.local.received(message)
+                self.nameChipEmoji()
                 self.markSeen()
             }
         }
@@ -92,6 +104,23 @@ final class ChatController {
             for await message in changed {
                 guard let self else { return }
                 self.local = self.local.changed(message)
+                self.nameChipEmoji()
+            }
+        }
+        let reactionChanges = chats.reactionChanges()
+        Task { [weak self] in
+            for await change in reactionChanges {
+                guard let self else { return }
+                self.local = self.local.reactionsChanged(change.messageId, change.reactions)
+                self.nameChipEmoji()
+            }
+        }
+        // The bridge masks the messages with the changed content filter: read the chat again.
+        let filterChanges = chats.contentFilterChanges()
+        Task { [weak self] in
+            for await _ in filterChanges {
+                guard let self else { return }
+                if let chat = self.local.chat { self.load(chat) }
             }
         }
         let unreadStates = chats.unreadStates()
@@ -124,6 +153,8 @@ final class ChatController {
         next.cursor = keep ? before.cursor : 0
         next.visible = local.visible
         next.onMobileData = local.onMobileData
+        // What is known about emoji belongs to no chat.
+        next.emoji = local.emoji
         // The chosen files belong to their channel: leaving it drops them and their copies.
         if before.chat == chat {
             next.attached = before.attached
@@ -139,6 +170,7 @@ final class ChatController {
             switch page {
             case .ok(let page):
                 self.local = self.local.loaded(page)
+                self.nameChipEmoji()
             case .failed:
                 self.local.loading = false
                 self.local.loadFailed = true
@@ -167,6 +199,7 @@ final class ChatController {
             switch page {
             case .ok(let page):
                 self.local = self.local.prepended(page)
+                self.nameChipEmoji()
             case .failed:
                 // Scrolling up again asks once more.
                 self.local.loadingOlder = false
@@ -350,6 +383,136 @@ final class ChatController {
     func openActions(_ message: ChatMessage) {
         guard message.hasActions else { return }
         local.actions = MessageActions(messageId: message.id, edit: editAction(message, nowMs: now(), windowMs: editWindow()))
+        if message.canReact { loadPicks() }
+    }
+
+    // MARK: Reactions (FR-5.122, FR-5.123)
+
+    /// The chips are read out by the names of their emoji, in the app's language. Names that
+    /// are not known yet are looked up off the main thread.
+    private func nameChipEmoji() {
+        let language = emojiLanguage()
+        let known = local.emoji.language == language ? local.emoji.names : [:]
+        let missing = Set(local.messages.flatMap { $0.reactions.map(\.emoji) }).subtracting(known.keys)
+        guard !missing.isEmpty else { return }
+        let data = emojiData
+        Task { [weak self] in
+            let names = await Task.detached {
+                Dictionary(uniqueKeysWithValues: missing.map { ($0, data.name($0, language: language)) })
+            }.value
+            guard let self else { return }
+            self.local.emoji = self.local.emoji.forLanguage(language)
+            self.local.emoji.names.merge(names) { _, new in new }
+        }
+    }
+
+    /// The quick row and "Recently used", and the names of the skin tones.
+    private func loadPicks() {
+        let language = emojiLanguage()
+        let data = emojiData
+        Task { [weak self, chats] in
+            guard let picks = await chats.emojiPicks(language: language) else { return }
+            let toneNames = await Task.detached { data.toneNames(language: language) }.value
+            guard let self else { return }
+            var emoji = self.local.emoji.forLanguage(language)
+            emoji.quick = picks.quick
+            emoji.recent = picks.recent
+            emoji.toneNames = toneNames
+            self.local.emoji = emoji
+        }
+    }
+
+    /// Adds the user's reaction `emoji` (with its skin tone) to the message `messageId`, or takes
+    /// it back when it is there. Over a limit it says why instead (FR-27.43, FR-27.44).
+    func react(_ messageId: String, emoji: String) {
+        guard let message = local.messages.first(where: { $0.id == messageId }), message.canReact else { return }
+        let add = !message.reactedWith(emoji)
+        if add, let block = reactionBlock(message.reactions, emoji: emoji) {
+            local.notice = block == .messageFull ? .reactionMessageFull : .reactionPersonFull
+            return
+        }
+        local.actions = nil
+        local.picker = nil
+        Task { [weak self, chats] in
+            let result = await chats.react(messageId: messageId, emoji: emoji, add: add)
+            guard let self else { return }
+            switch result {
+            case .ok(let reactions):
+                self.local = self.local.reactionsChanged(messageId, reactions)
+                self.local.announcement = add ? .reactionAdded : .reactionRemoved
+                self.nameChipEmoji()
+            case .failed:
+                self.local.notice = .reactionFailed
+            }
+        }
+    }
+
+    /// "More reactions" in the quick row or the "+" chip: the emoji picker for `messageId`.
+    func openPicker(_ messageId: String) {
+        guard let message = local.messages.first(where: { $0.id == messageId }), message.canReact else { return }
+        emojiSearchTask?.cancel()
+        local.actions = nil
+        local.picker = EmojiPickerLocal(messageId: messageId)
+        loadPicks()
+        let language = emojiLanguage()
+        if local.emoji.catalog != nil, local.emoji.language == language { return }
+        let data = emojiData
+        Task { [weak self] in
+            let catalog = await Task.detached { data.catalog(language: language) }.value
+            guard let self else { return }
+            self.local.emoji = self.local.emoji.forLanguage(language)
+            self.local.emoji.catalog = catalog
+        }
+    }
+
+    /// The search field of the picker; an empty search shows the categories again.
+    func searchEmoji(_ query: String) {
+        guard var picker = local.picker else { return }
+        emojiSearchTask?.cancel()
+        picker.query = query
+        picker.results = nil
+        local.picker = picker
+        if query.trimmingCharacters(in: .whitespaces).isEmpty { return }
+        let language = emojiLanguage()
+        emojiSearchTask = Task { [weak self, chats] in
+            let results = await chats.searchEmoji(query, language: language)
+            guard let self, !Task.isCancelled, self.local.picker?.query == query else { return }
+            self.local.picker?.results = results
+        }
+    }
+
+    /// The skin tone of every emoji, 0 (none) to 5; saved for the whole app.
+    func setSkinTone(_ tone: Int) {
+        Task { [weak self, chats] in
+            if case .failed = await chats.setSkinTone(tone) { self?.local.notice = .reactionFailed }
+        }
+    }
+
+    /// "View reactions", or holding a chip: who reacted with which emoji.
+    func openReactions(_ messageId: String) {
+        guard local.messages.contains(where: { $0.id == messageId && !$0.reactions.isEmpty }) else { return }
+        local.actions = nil
+        local.reactionsOf = messageId
+    }
+
+    /// "+N" and "Show fewer" under a message with more than ten chips.
+    func toggleChips(_ messageId: String) {
+        if local.expandedChips.contains(messageId) {
+            local.expandedChips.remove(messageId)
+        } else {
+            local.expandedChips.insert(messageId)
+        }
+    }
+
+    /// "Report" is offered for messages of others (FR-5.142).
+    func canReport(_ message: ChatMessage) -> Bool {
+        reports?.canReport(message) ?? false
+    }
+
+    /// "Report": the actions close and the report sheet opens.
+    func report(_ message: ChatMessage) {
+        local.actions = nil
+        reports?.openMessage(message)
     }
 
     /// "Edit": the text of the message goes into the message field.
@@ -689,6 +852,9 @@ final class ChatController {
         local.sheet = nil
         local.linkWarning = nil
         local.actions = nil
+        local.picker = nil
+        local.reactionsOf = nil
+        emojiSearchTask?.cancel()
         local.downloadAsk = nil
         local.openAsk = nil
         if !local.deleting { local.deleteAsk = nil }

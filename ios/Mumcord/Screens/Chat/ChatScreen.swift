@@ -210,6 +210,9 @@ extension ChatNotice {
         case .fileGone: Strings.fileGone
         case .fileSaved: Strings.fileSaved
         case .fileNotSaved: Strings.fileNotSaved
+        case .reactionFailed: Strings.reactionsFailed
+        case .reactionMessageFull: Strings.reactionsMessageFull
+        case .reactionPersonFull: Strings.reactionsPersonFull
         }
     }
 }
@@ -222,6 +225,8 @@ extension ChatAnnouncement {
         case .deleted: Strings.chatMessageDeleted
         case .editNotSent: Strings.chatEditNotSentLabel
         case .notDeletedYet: Strings.chatNotDeletedYetLabel
+        case .reactionAdded: Strings.reactionsAdded
+        case .reactionRemoved: Strings.reactionsRemoved
         }
     }
 }

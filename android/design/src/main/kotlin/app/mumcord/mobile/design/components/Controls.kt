@@ -45,6 +45,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import app.mumcord.mobile.design.icons.MumcordIcons
@@ -90,6 +91,8 @@ fun MumcordToggle(
  * Slider (`.slider`) for a [value] from 0 to 1, such as a volume. [contentDescription] names
  * what it changes. TalkBack and keyboards change it in steps through the accessibility action.
  * [onMedia] draws it white on dark, for the stream's full screen, which is dark in both themes.
+ * [stateDescription] is read instead of a percentage where the value has a unit, such as
+ * "96 kbit/s".
  */
 @Composable
 fun MumcordSlider(
@@ -98,6 +101,7 @@ fun MumcordSlider(
     contentDescription: String,
     modifier: Modifier = Modifier,
     onMedia: Boolean = false,
+    stateDescription: String? = null,
 ) {
     val colors = MumcordTheme.colors
     val fill = if (onMedia) colors.mediaText else colors.accent
@@ -115,6 +119,7 @@ fun MumcordSlider(
             .height(MumcordSize.touchVisual)
             .semantics {
                 this.contentDescription = contentDescription
+                if (stateDescription != null) this.stateDescription = stateDescription
                 progressBarRangeInfo = ProgressBarRangeInfo(fraction, 0f..1f)
                 setProgress { target ->
                     onChange(target.coerceIn(0f, 1f))

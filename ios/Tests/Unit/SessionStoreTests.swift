@@ -25,6 +25,7 @@ final class SessionStoreTests: XCTestCase {
         state.identities = box.engines.last?.savedIdentities()
         state.themes = box.engines.last?.themeSettings()
         state.builtInThemes = box.engines.last?.builtInThemes() ?? []
+        state.contentFilter = box.engines.last?.contentFilter()
         return state
     }
 

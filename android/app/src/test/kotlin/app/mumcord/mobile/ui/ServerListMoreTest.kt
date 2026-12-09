@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 package app.mumcord.mobile.ui
 
+import app.mumcord.mobile.bridge.NoiseSuppression
 import app.mumcord.mobile.bridge.ServerState
 import app.mumcord.mobile.session.FakeEngine
 import app.mumcord.mobile.session.SessionRepository
@@ -96,12 +97,15 @@ class ServerListMoreTest {
         val viewModel = viewModel()
         viewModel.openMore()
         viewModel.more.openSettings()
+        // What the app does while the settings are on screen.
+        backgroundScope.launch { viewModel.voiceQuality.watch() }
         runCurrent()
 
         val settings = checkNotNull(viewModel.moreUi?.settings)
         assertFalse("The level only moves while the voice runs", settings.connected)
         assertFalse("The outputs are only known while the voice runs", settings.hasEarpiece)
-        assertEquals("Read from the engine", false, settings.noiseSuppression)
+        assertEquals("Read from the engine", NoiseSuppression.STANDARD, settings.voiceQuality?.noiseSuppression)
+        assertNull("No server: nothing is being sent", settings.voiceQuality?.sendingNowKbps)
 
         viewModel.more.changeMobile { it.copy(idleDisconnect = true) }
         runCurrent()

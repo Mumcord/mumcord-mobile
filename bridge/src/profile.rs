@@ -43,6 +43,7 @@ impl MumcordEngine {
             Ok(profile(engine.person_profile(server, session).await?))
         })
         .await
+        .map(|value| self.filter.mask(value))
     }
 
     /// Saves the user's comment on the connected server; blank removes it. `text` is plain

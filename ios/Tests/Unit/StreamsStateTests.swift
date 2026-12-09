@@ -160,4 +160,28 @@ final class StreamsStateTests: XCTestCase {
             CGRect(x: 0, y: 0, width: 10, height: 10)
         )
     }
+
+    func testALetGoMiniWindowSnapsToTheCornerOfTheHalfItsMiddleIsIn() {
+        XCTAssertEqual(nearestCorner(x: 10, y: 10, width: 400, height: 800), .topLeading)
+        XCTAssertEqual(nearestCorner(x: 390, y: 399, width: 400, height: 800), .topTrailing)
+        XCTAssertEqual(nearestCorner(x: 199, y: 401, width: 400, height: 800), .bottomLeading)
+        XCTAssertEqual(nearestCorner(x: 200, y: 400, width: 400, height: 800), .bottomTrailing)
+        // Dragged beyond the edge, it still lands in the nearest corner.
+        XCTAssertEqual(nearestCorner(x: -50, y: -80, width: 400, height: 800), .topLeading)
+    }
+
+    func testTheCornerOfTheMiniWindowStaysWhenStreamsOpenCloseAndEnd() {
+        var moved = StreamsLocal(open: OpenStream(key: key, view: .mini))
+        moved.miniCorner = .topLeading
+        let state = streamsUiState(
+            streams: [stream],
+            names: { _ in "Mira" },
+            local: moved,
+            autoplay: false,
+            directConnectionsQuestion: false
+        )
+        XCTAssertEqual(state.miniCorner, .topLeading)
+        XCTAssertEqual(moved.pruned([]).miniCorner, .topLeading)
+        XCTAssertEqual(StreamsLocal().miniCorner, .bottomTrailing)
+    }
 }

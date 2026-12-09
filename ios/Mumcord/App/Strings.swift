@@ -515,6 +515,30 @@ enum Strings {
     static var settingsSenderOnly: String { text("settings_sender_only") }
     static var settingsNotifyNote: String { text("settings_notify_note") }
     static var settingsSectionChat: String { text("settings_section_chat") }
+    // The content filter (FR-5.151, FR-5.152).
+    static var contentFilterHide: String { text("content_filter_hide") }
+    static var contentFilterHideSub: String { text("content_filter_hide_sub") }
+    static var contentFilterOwnWords: String { text("content_filter_own_words") }
+    static func contentFilterOwnWordsCount(_ p1: Int) -> String {
+        plural("content_filter_own_words_count", count: p1, p1)
+    }
+    static var contentFilterOwnWordsBack: String { text("content_filter_own_words_back") }
+    static var contentFilterAddLabel: String { text("content_filter_add_label") }
+    static var contentFilterAddPlaceholder: String { text("content_filter_add_placeholder") }
+    static var contentFilterAdd: String { text("content_filter_add") }
+    static var contentFilterRefused: String { text("content_filter_refused") }
+    static var contentFilterNote: String { text("content_filter_note") }
+    static var contentFilterEmpty: String { text("content_filter_empty") }
+    static func contentFilterRemove(_ p1: String) -> String { format("content_filter_remove", p1) }
+    static var contentFilterImport: String { text("content_filter_import") }
+    static var contentFilterImportTitle: String { text("content_filter_import_title") }
+    static func contentFilterImportMessage(_ p1: Int) -> String {
+        plural("content_filter_import_message", count: p1, p1)
+    }
+    static func contentFilterImportConfirm(_ p1: Int) -> String {
+        plural("content_filter_import_confirm", count: p1, p1)
+    }
+    static var contentFilterImportNone: String { text("content_filter_import_none") }
     static var settingsHistory: String { text("settings_history") }
     static var settingsHistoryNever: String { text("settings_history_never") }
     static func settingsHistoryDays(_ p1: Int) -> String {
@@ -681,6 +705,10 @@ enum Strings {
     static var streamRotatePortrait: String { text("stream_rotate_portrait") }
     static var streamStop: String { text("stream_stop") }
     static var streamExpand: String { text("stream_expand") }
+    static var streamMoveTopLeft: String { text("stream_move_top_left") }
+    static var streamMoveTopRight: String { text("stream_move_top_right") }
+    static var streamMoveBottomLeft: String { text("stream_move_bottom_left") }
+    static var streamMoveBottomRight: String { text("stream_move_bottom_right") }
     static var streamLeaveFullScreen: String { text("stream_leave_full_screen") }
     static func streamChatStrip(_ p1: String) -> String { format("stream_chat_strip", p1) }
     static var streamChatStripOpen: String { text("stream_chat_strip_open") }
@@ -993,6 +1021,160 @@ enum Strings {
     static var fileNoViewer: String { text("file_no_viewer") }
     static var fileSaved: String { text("file_saved") }
     static var fileNotSaved: String { text("file_not_saved") }
+
+    // MARK: Reactions and the emoji picker (FR-5.122, FR-5.123)
+
+    static var reactionsReact: String { text("reactions_react") }
+    static var reactionsQuickRow: String { text("reactions_quick_row") }
+    static var reactionsMore: String { text("reactions_more") }
+    static var reactionsView: String { text("reactions_view") }
+    static var reactionsTitle: String { text("reactions_title") }
+    static var reactionsYou: String { text("reactions_you") }
+    static func reactionsFromHistory(_ p1: String) -> String { format("reactions_from_history", p1) }
+    static func reactionsFromHistoryMany(_ p1: String) -> String { format("reactions_from_history_many", p1) }
+    static var reactionsNotConnected: String { text("reactions_not_connected") }
+    static var reactionsMessageFull: String { text("reactions_message_full") }
+    static var reactionsPersonFull: String { text("reactions_person_full") }
+    static func reactionsShowMore(_ p1: Int) -> String { format("reactions_show_more", p1) }
+    static var reactionsShowFewer: String { text("reactions_show_fewer") }
+    static var reactionsAdded: String { text("reactions_added") }
+    static var reactionsRemoved: String { text("reactions_removed") }
+    static var reactionsFailed: String { text("reactions_failed") }
+    static var reactionsAddOwn: String { text("reactions_add_own") }
+    static var reactionsRemoveOwn: String { text("reactions_remove_own") }
+    static var emojiSearch: String { text("emoji_search") }
+    static var emojiSearchResults: String { text("emoji_search_results") }
+    static var emojiNoResults: String { text("emoji_no_results") }
+    static var emojiSkinTone: String { text("emoji_skin_tone") }
+    static var emojiNoSkinTone: String { text("emoji_no_skin_tone") }
+    static var emojiCategoryRecent: String { text("emoji_category_recent") }
+    static var emojiCategorySmileys: String { text("emoji_category_smileys") }
+    static var emojiCategoryPeople: String { text("emoji_category_people") }
+    static var emojiCategoryAnimals: String { text("emoji_category_animals") }
+    static var emojiCategoryFood: String { text("emoji_category_food") }
+    static var emojiCategoryActivities: String { text("emoji_category_activities") }
+    static var emojiCategoryTravel: String { text("emoji_category_travel") }
+    static var emojiCategoryObjects: String { text("emoji_category_objects") }
+    static var emojiCategorySymbols: String { text("emoji_category_symbols") }
+    static var emojiCategoryFlags: String { text("emoji_category_flags") }
+    static func reactionsChip(_ p1: String, _ p2: Int) -> String { plural("reactions_chip", count: p2, p1, p2) }
+    static func reactionsChipOwn(_ p1: String, _ p2: Int) -> String { plural("reactions_chip_own", count: p2, p1, p2) }
+
+    static var reportAction: String { text("report_action") }
+    static func reportPersonTitle(_ p1: String) -> String { format("report_person_title", p1) }
+    static var reportMessageTitle: String { text("report_message_title") }
+    static var reportReason: String { text("report_reason") }
+    static var reportReasonSpam: String { text("report_reason_spam") }
+    static var reportReasonHarassment: String { text("report_reason_harassment") }
+    static var reportReasonHate: String { text("report_reason_hate") }
+    static var reportReasonSexual: String { text("report_reason_sexual") }
+    static var reportReasonViolence: String { text("report_reason_violence") }
+    static var reportReasonOther: String { text("report_reason_other") }
+    static var reportComment: String { text("report_comment") }
+    static func reportCommentCount(_ p1: Int, _ p2: Int) -> String { format("report_comment_count", p1, p2) }
+    static var reportEmail: String { text("report_email") }
+    static var reportEmailHint: String { text("report_email_hint") }
+    static var reportEmailInvalid: String { text("report_email_invalid") }
+    static var reportNote: String { text("report_note") }
+    static var reportReview: String { text("report_review") }
+    static var reportPreviewTitle: String { text("report_preview_title") }
+    static var reportPreviewLead: String { text("report_preview_lead") }
+    static var reportSend: String { text("report_send") }
+    static var reportSending: String { text("report_sending") }
+    static var reportFieldReason: String { text("report_field_reason") }
+    static var reportFieldComment: String { text("report_field_comment") }
+    static var reportFieldEmail: String { text("report_field_email") }
+    static var reportFieldServer: String { text("report_field_server") }
+    static var reportFieldServerName: String { text("report_field_server_name") }
+    static var reportFieldChannel: String { text("report_field_channel") }
+    static var reportFieldPerson: String { text("report_field_person") }
+    static var reportFieldCertHash: String { text("report_field_cert_hash") }
+    static var reportFieldRegistered: String { text("report_field_registered") }
+    static var reportFieldPersonComment: String { text("report_field_person_comment") }
+    static var reportFieldMessage: String { text("report_field_message") }
+    static var reportFieldSentAt: String { text("report_field_sent_at") }
+    static var reportFieldChat: String { text("report_field_chat") }
+    static var reportFieldTruncated: String { text("report_field_truncated") }
+    static var reportFieldApp: String { text("report_field_app") }
+    static var reportFieldPlatform: String { text("report_field_platform") }
+    static var reportValueYes: String { text("report_value_yes") }
+    static var reportValueNo: String { text("report_value_no") }
+    static var reportValueEmpty: String { text("report_value_empty") }
+    static var reportChatChannel: String { text("report_chat_channel") }
+    static var reportChatPrivate: String { text("report_chat_private") }
+    static var reportRateLimited: String { text("report_rate_limited") }
+    static var reportNotSent: String { text("report_not_sent") }
+    static var reportRefused: String { text("report_refused") }
+    static var reportTooLarge: String { text("report_too_large") }
+    static var reportSentTitle: String { text("report_sent_title") }
+    static func reportSentNumber(_ p1: String) -> String { format("report_sent_number", p1) }
+    static var reportSentAnswer: String { text("report_sent_answer") }
+    static func reportBlocking(_ p1: String) -> String { format("report_blocking", p1) }
+    static func reportBlocked(_ p1: String) -> String { format("report_blocked", p1) }
+    static var reportUndoBlock: String { text("report_undo_block") }
+    static func reportUnblocked(_ p1: String) -> String { format("report_unblocked", p1) }
+    static func reportNotBlocked(_ p1: String) -> String { format("report_not_blocked", p1) }
+    static var aboutReportAbuse: String { text("about_report_abuse") }
+    static var aboutReportAbuseSub: String { text("about_report_abuse_sub") }
+    static var aboutPrivacyReports: String { text("about_privacy_reports") }
+    // Voice quality (mobile issues #48, #49).
+    static var noiseLight: String { text("noise_light") }
+    static var noiseLightSub: String { text("noise_light_sub") }
+    static var noiseStandard: String { text("noise_standard") }
+    static var noiseStandardSub: String { text("noise_standard_sub") }
+    static var noiseDefault: String { text("noise_default") }
+    static var noiseAdvanced: String { text("noise_advanced") }
+    static var noiseAdvancedSub: String { text("noise_advanced_sub") }
+    static var noiseOff: String { text("noise_off") }
+    static var noiseOffSub: String { text("noise_off_sub") }
+    static var qualityBeta: String { text("quality_beta") }
+    static var qualityBitrate: String { text("quality_bitrate") }
+    static func qualityKbps(_ p1: Int) -> String { format("quality_kbps", p1) }
+    static var qualityMax: String { text("quality_max") }
+    static func qualityBitrateMaxKnown(_ p1: Int) -> String { format("quality_bitrate_max_known", p1) }
+    static var qualityBitrateMaxUnknown: String { text("quality_bitrate_max_unknown") }
+    static var qualitySendingNow: String { text("quality_sending_now") }
+    static var qualityMusic: String { text("quality_music") }
+    static var qualityMusicSub: String { text("quality_music_sub") }
+    static var qualityLowLatency: String { text("quality_low_latency") }
+    static var qualityLowLatencySub: String { text("quality_low_latency_sub") }
+    static var qualityWarningSpeaker: String { text("quality_warning_speaker") }
+    static var qualityWarningMobileData: String { text("quality_warning_mobile_data") }
+    static var qualityTitle: String { text("quality_title") }
+    static func qualityStatus(_ p1: String, _ p2: String) -> String { format("quality_status", p1, p2) }
+    static func qualityPingMs(_ p1: Int) -> String { format("quality_ping_ms", p1) }
+    static var qualityNone: String { text("quality_none") }
+    static func qualityLossPercent(_ p1: String) -> String { format("quality_loss_percent", p1) }
+    static var qualityPanelMusicSub: String { text("quality_panel_music_sub") }
+    static var qualityPanelLowLatencySub: String { text("quality_panel_low_latency_sub") }
+    static var qualityMusicIncluded: String { text("quality_music_included") }
+    static func qualityChannelProfile(_ p1: String) -> String { format("quality_channel_profile", p1) }
+    static var qualityBandwidth: String { text("quality_bandwidth") }
+    static func qualityBandwidthShare(_ p1: Int) -> String { format("quality_bandwidth_share", p1) }
+    static func qualityBandwidthOf(_ p1: Int, _ p2: Int) -> String { format("quality_bandwidth_of", p1, p2) }
+    static func qualityBandwidthNoLimit(_ p1: Int) -> String { format("quality_bandwidth_no_limit", p1) }
+    static var qualityVoiceSettings: String { text("quality_voice_settings") }
+    static func qualityOpen(_ p1: String) -> String { format("quality_open", p1) }
+    static var channelAudioOpen: String { text("channel_audio_open") }
+    static var channelAudioTitle: String { text("channel_audio_title") }
+    static var channelAudioPresetVoice: String { text("channel_audio_preset_voice") }
+    static var channelAudioPresetVoiceSub: String { text("channel_audio_preset_voice_sub") }
+    static var channelAudioPresetMusic: String { text("channel_audio_preset_music") }
+    static func channelAudioPresetMusicSub(_ p1: Int) -> String { format("channel_audio_preset_music_sub", p1) }
+    static var channelAudioPresetJam: String { text("channel_audio_preset_jam") }
+    static var channelAudioPresetJamSub: String { text("channel_audio_preset_jam_sub") }
+    static var channelAudioMusicSub: String { text("channel_audio_music_sub") }
+    static var channelAudioLowLatencySub: String { text("channel_audio_low_latency_sub") }
+    static var channelAudioOn: String { text("channel_audio_on") }
+    static var channelAudioOff: String { text("channel_audio_off") }
+    static func channelAudioFollow(_ p1: String) -> String { format("channel_audio_follow", p1) }
+    static func channelAudioFollows(_ p1: String) -> String { format("channel_audio_follows", p1) }
+    static var channelAudioBitrate: String { text("channel_audio_bitrate") }
+    static func channelAudioServerLimit(_ p1: Int) -> String { format("channel_audio_server_limit", p1) }
+    static var channelAudioNoServerLimit: String { text("channel_audio_no_server_limit") }
+    static var channelAudioNote: String { text("channel_audio_note") }
+    static var channelAudioRemove: String { text("channel_audio_remove") }
+    static var channelAudioSave: String { text("channel_audio_save") }
 
     private static func text(_ key: String) -> String {
         NSLocalizedString(key, comment: "")

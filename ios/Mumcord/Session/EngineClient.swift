@@ -68,6 +68,9 @@ protocol EngineClient: AnyObject, Sendable {
     func deleteMessage(chat: ChatId, messageId: String) async throws -> ChatMessage
     func retryMessageChange(chat: ChatId, messageId: String) async throws -> ChatMessage
     func discardMessageChange(chat: ChatId, messageId: String) async throws -> ChatMessage
+    func reactToMessage(messageId: String, emoji: String, add: Bool) async throws -> [Reaction]
+    func emojiPicks(language: String) async throws -> EmojiPicks
+    func searchEmoji(query: String, language: String, limit: UInt32) async throws -> [EmojiInfo]
     func chatImage(chat: ChatId, messageId: String, imageId: String) async throws -> ImageData
     func loadRemoteImage(url: String, loadMedia: Bool) async throws -> ImageData?
     func linkPreview(url: String, loadMedia: Bool) async throws -> LinkPreview?
@@ -95,6 +98,14 @@ protocol EngineClient: AnyObject, Sendable {
     /// The settings shared with the desktop's settings model (notifications, chat history).
     func appSettings() -> AppSettings
     func setAppSettings(settings: AppSettings) async throws
+    /// "Hide offensive words" and the own words (FR-5.151, FR-5.152). The bridge masks what it
+    /// hands out; a change arrives as `ContentFilterChanged`. Saving returns the cleaned settings
+    /// and throws `InvalidInput` for a word it refuses.
+    func contentFilter() -> ContentFilterSettings
+    func setContentFilter(settings: ContentFilterSettings) async throws -> ContentFilterSettings
+    /// The language the app shows; its built-in word list joins the English one.
+    func setContentFilterLanguage(language: String)
+    func contentFilterStandardWords() -> [String]
     /// Profiles (FR-5.80): the comment and avatar of a person on the connected server, and
     /// editing the own ones there. A change arrives as `ProfileChanged`.
     func personProfile(session: UInt32) async throws -> Profile
@@ -118,7 +129,16 @@ protocol EngineClient: AnyObject, Sendable {
 
     /// The voice settings as they apply now; they have no event of their own.
     func voiceSettings() async throws -> VoiceSettings
-    func setNoiseSuppression(on: Bool) async throws
+    func setNoiseSuppression(level: NoiseSuppression) async throws
+    /// Bitrate, Music quality or low-latency mode in the global settings.
+    func setVoiceQuality(change: VoiceQualityChange) async throws
+    /// The same, but into the channel profile in effect when it sets that value (the panel).
+    func adjustVoiceQuality(change: VoiceQualityChange) async throws
+    /// The audio profile saved for a channel of the server shown, nil when it has none.
+    func channelAudioProfile(channelId: UInt32) async throws -> ChannelAudioProfile?
+    func setChannelAudioProfile(channelId: UInt32, profile: ChannelAudioProfile?) async throws
+    /// Ping, loss, the bitrate sent now and the bandwidth; nil without voice on a server.
+    func voiceLink() async throws -> VoiceLink?
 
     /// Every identity, the default one first, as they are when asked; later changes arrive as
     /// events. Certificates and keys never leave the engine.

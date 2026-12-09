@@ -127,6 +127,12 @@ import UIKit
 ///                                    failure or an uncaught Objective-C exception, to try the
 ///                                    crash reports (AC-5.40)
 ///     -mumcordIdentities <preset>    put the identity screens into a state (`IdentitiesPreset`)
+///         report           "Report" is offered; the report service stands in and answers with
+///                          the number 7KQ2XD
+///         report-limited   with report: the service answers that there were too many reports
+///         report-offline   with report: the first report is not sent, as without a network
+///     -mumcordReportURL <address>    reports go to this address (http or https) instead of the
+///                                    stand-in, e.g. a local copy of the report service
 ///     -mumcordSplitWidth <points>    in portrait the app gets only this width of the screen, as
 ///                                    in a narrow Split View on an iPad; in landscape the whole
 ///                                    screen. Turning the iPad then resizes the app's window
@@ -243,14 +249,35 @@ struct AppDebugLaunch {
             if options.contains("level") {
                 engine.levelOnConnect = 60
             }
+            if options.contains("skin-tone-3") {
+                engine.storedAppSettings.emojiSkinTone = 3
+            }
+            if options.contains("content-filter") {
+                engine.storedContentFilter = ContentFilterSettings(enabled: true, ownWords: ["Brokkoli", "Montag", "spoiler alert"])
+            }
+            if options.contains("standard-words") {
+                // Stands in for the built-in lists "Import standard list" offers, as many as
+                // English and German have together.
+                engine.builtInWords = (1...412).map { "word\($0)" }
+            }
+            if options.contains("recent-emoji") {
+                engine.recentEmoji = ["🍕", "👍🏽", "🚀"]
+            }
             if options.contains("no-relay") {
                 engine.serverInfoPart.answer = mockupServerInfo(relay: noRelay)
             }
             if options.contains("chat") {
                 var messages = options.contains("chat-changes") ? ChatMockup.changes() : ChatMockup.messages()
+                if options.contains("chat-reactions") { messages = ChatMockup.reactions() }
                 if options.contains("chat-files") { messages = FilesMockup.cards() }
                 if options.contains("chat-file-risky") { messages.append(FilesMockup.risky()) }
                 if options.contains("chat-file-states") { messages = FilesMockup.states() }
+                if options.contains("chat-content-filter") {
+                    // As the bridge's built-in list would mask them (FR-5.151).
+                    messages = ChatMockup.offensive()
+                    engine.builtInWords = ["shit", "fuck", "Shithead"]
+                    engine.storedContentFilter = ContentFilterSettings(enabled: true, ownWords: [])
+                }
                 if options.contains("chat-misleading") {
                     var run = span("nordlicht.example")
                     run.link = ChatMockup.misleadingLink
@@ -576,7 +603,8 @@ extension AppDebugLaunch {
                     store: InMemoryUpdateStore(),
                     log: AppLog.write
                 )
-                : nil
+                : nil,
+            reportSender: reportSender
         )
         // The real settings app, so that a test sees the language row leave the app.
         model.more.openLanguageSettings = AppModel.openSystemSettings
@@ -610,6 +638,18 @@ extension AppDebugLaunch {
             return AppInfo(appVersion: build.appVersion, engineVersion: build.engineVersion, debuggable: true, testFlightURL: testFlight)
         }
         return AppInfo(appVersion: "0.2.0", engineVersion: build.engineVersion, debuggable: false, testFlightURL: testFlight)
+    }
+
+    /// Where reports go: the address of `-mumcordReportURL`, else the stand-in of the options;
+    /// without either the app offers no "Report".
+    private var reportSender: AbuseReportSender? {
+        if let url = debugReportURL() { return HTTPAbuseReportSender(url: url, log: AppLog.write) }
+        guard options.contains("report") else { return nil }
+        if options.contains("report-limited") { return FakeReportSender([.rateLimited(retryAfter: 30)]) }
+        if options.contains("report-offline") {
+            return FakeReportSender([.notSent, .sent(id: FakeReportSender.reportId)])
+        }
+        return FakeReportSender([.sent(id: FakeReportSender.reportId)])
     }
 
     /// The crash reports as the options describe them; none when they say nothing.
@@ -739,6 +779,19 @@ extension AppDebugLaunch {
             }
             if options.contains("chat-delete") {
                 chat.askDelete(ChatMockup.ownEditedId)
+            }
+            if options.contains("reactions-quick"), let won = chat.local.messages.first(where: { $0.id == "m1" }) {
+                chat.openActions(won)
+            }
+            if options.contains("reactions-picker") {
+                chat.openPicker("m4")
+            }
+            if options.contains("reactions-search") {
+                chat.openPicker("m4")
+                chat.searchEmoji("face")
+            }
+            if options.contains("reactions-who") {
+                chat.openReactions("m1")
             }
         }
     }

@@ -145,7 +145,8 @@ extension AppModel {
                 store: UserDefaultsUpdateStore(),
                 log: AppLog.write
             ),
-            botsSection: UserDefaultsBotsSectionStore()
+            botsSection: UserDefaultsBotsSectionStore(),
+            reportSender: reportSender()
         )
         model.more.openLanguageSettings = openSystemSettings
         notifier.onOpen { [weak model] key in
@@ -160,6 +161,15 @@ extension AppModel {
         )
         return model
     }()
+
+    /// Reports go to the address of the build configuration (FR-5.144); a debug build can name
+    /// another one with `-mumcordReportURL`.
+    static func reportSender() -> AbuseReportSender? {
+        #if DEBUG
+        if let url = debugReportURL() { return HTTPAbuseReportSender(url: url, log: AppLog.write) }
+        #endif
+        return ReportAddress.ofBuild().map { HTTPAbuseReportSender(url: $0, log: AppLog.write) }
+    }
 
     /// The app's page in the system settings: permissions and the app's language.
     static func openSystemSettings() {

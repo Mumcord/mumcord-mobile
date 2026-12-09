@@ -12,6 +12,8 @@ mod changes;
 mod content;
 mod images;
 mod previews;
+mod reactions;
+pub use reactions::{emoji_catalog, emoji_name, emoji_tone_names};
 mod typed;
 mod types;
 mod wire;
@@ -32,8 +34,10 @@ pub use types::{
     ContentBlock, Conversation, EditOffer, GifFavourite, ImageData, ImageRef, LinkKind,
     MentionCandidate, MessageContent, MessageRequest, MessageRequests, NotificationKind,
     PendingChange, PendingChangeKind, PendingChangeState, PrivateMessageRule,
-    PrivateMessageSettings, ReplyQuote, SafeLink, SentChatRequest, Span,
+    PrivateMessageSettings, Reaction, Reactor, ReplyQuote, SafeLink, SentChatRequest, Span,
 };
+// For the content filter, which masks the texts of a preview.
+pub(crate) use types::LinkPreview;
 
 use crate::events::{BridgeEvent, Connection, SharedConnection, lock};
 use changes::KnownMessages;
@@ -324,6 +328,8 @@ impl Draft {
             reply_key,
             dismissed_previews: view.dismissed_previews.clone(),
             file: view.file.as_ref().map(crate::files::file_card),
+            reactions: reactions::reactions(&view.reactions),
+            can_react: view.deleted_at.is_none() && view.id.parse::<i64>().is_ok(),
         };
         let mut state = lock(state);
         if message.deleted {
@@ -557,6 +563,7 @@ pub(crate) fn wants(event: &EngineEvent) -> bool {
             | EngineEvent::UserUpserted(_)
             | EngineEvent::MessageReceived(_)
             | EngineEvent::MessageChanged { .. }
+            | EngineEvent::ReactionsChanged { .. }
             | EngineEvent::UnreadChanged(_)
             | EngineEvent::PmRequestsChanged(_)
             | EngineEvent::BlockedUsersChanged(_)
@@ -653,6 +660,18 @@ pub(crate) async fn handle(
                 .into_iter()
                 .collect()
         }
+        EngineEvent::ReactionsChanged {
+            message_id,
+            reactions,
+            ..
+        } => {
+            // Remembered with the message, so a later edit of it keeps its chips.
+            lock(chat).known.set_reactions(&message_id, &reactions);
+            vec![BridgeEvent::ChatReactionsChanged {
+                message_id,
+                reactions: reactions::reactions(&reactions),
+            }]
+        }
         EngineEvent::UnreadChanged(unread) => {
             let id = chat_id(&unread.conversation);
             lock(chat).unread.insert(id.clone(), unread.count);
@@ -719,6 +738,8 @@ mod tests {
             reply_key: None,
             dismissed_previews: Vec::new(),
             file: None,
+            reactions: Vec::new(),
+            can_react: true,
         }
     }
 
@@ -909,6 +930,46 @@ mod tests {
         );
         // A message the app never got has nothing to replace.
         assert!(lock(&state).known.changed(&change("8", "x")).is_none());
+    }
+
+    #[test]
+    fn reactions_come_with_the_message_and_stay_through_an_edit() {
+        use mumcord_engine::react::{ReactionView, ReactorView};
+        let state = SharedChat::default();
+        let chip = |count| ReactionView {
+            emoji: "👍".into(),
+            count,
+            own: false,
+            reactors: vec![
+                ReactorView {
+                    name: "Maya".into(),
+                    own: false,
+                };
+                count as usize
+            ],
+            reporters: Vec::new(),
+        };
+        let mut reacted = view("7", false, "the crahs");
+        reacted.reactions = vec![chip(1)];
+        let message = shown(reacted, &state);
+        assert!(message.can_react);
+        assert_eq!(message.reactions.len(), 1);
+        assert_eq!(message.reactions[0].count, 1);
+        // A newer state of the chips is remembered, so an edit afterwards keeps them.
+        lock(&state).known.set_reactions("7", &[chip(2)]);
+        let edited = lock(&state)
+            .known
+            .changed(&change("7", "the crash"))
+            .expect("known message");
+        assert_eq!(shown(edited, &state).reactions[0].count, 2);
+        // Deleted, or shown but not stored: nothing to react to.
+        let deleted = MessageChange {
+            deleted_at: Some(9),
+            ..change("7", "")
+        };
+        let gone = lock(&state).known.changed(&deleted).expect("known message");
+        assert!(!shown(gone, &state).can_react);
+        assert!(!shown(view("tmp-1", false, "hi"), &state).can_react);
     }
 
     #[test]

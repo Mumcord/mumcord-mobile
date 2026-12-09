@@ -8,8 +8,10 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
@@ -63,7 +65,11 @@ import app.mumcord.mobile.TestSettings
 import app.mumcord.mobile.ui.chat.CHAT_EDIT_BAR_TEST_TAG
 import app.mumcord.mobile.ui.chat.CHAT_EDIT_CANCEL_TEST_TAG
 import app.mumcord.mobile.ui.chat.CHAT_EDIT_SAVE_TEST_TAG
+import app.mumcord.mobile.ui.chat.EMOJI_PICKER_SEARCH_TEST_TAG
 import app.mumcord.mobile.ui.chat.MESSAGE_ACTION_DELETE_TEST_TAG
+import app.mumcord.mobile.ui.chat.QUICK_REACTION_MORE_TEST_TAG
+import app.mumcord.mobile.ui.chat.QUICK_REACTION_TEST_TAG
+import app.mumcord.mobile.ui.chat.REACTION_CHIP_TEST_TAG
 import app.mumcord.mobile.ui.chat.MESSAGE_ACTION_EDIT_TEST_TAG
 import app.mumcord.mobile.ui.chat.MESSAGE_ACTION_REPLY_TEST_TAG
 import app.mumcord.mobile.ui.chat.MESSAGE_DELETE_CANCEL_TEST_TAG
@@ -239,6 +245,36 @@ class ChatUiFlowTest {
         await { own().size == 1 }
         assertEquals(ReplyQuote("Anna", "can you host the first round?"), own().single().content.reply)
         await { !shown(CHAT_REPLY_BAR_TEST_TAG) }
+    }
+
+    @Test
+    fun aReactionFromTheQuickRowShowsAChipThatATapTakesBack() {
+        openChat { it.messages[lobby] = mutableListOf(from("m1", "We won!")) }
+        compose.onNodeWithText("We won!").performTouchInput { longClick() }
+        await { shown(QUICK_REACTION_TEST_TAG) }
+        compose.onAllNodesWithTag(QUICK_REACTION_TEST_TAG)[0].performClick()
+        await { shown(REACTION_CHIP_TEST_TAG) }
+        compose.onNodeWithContentDescription("thumbs up, 1 reaction, including you").assertIsDisplayed()
+        assertEquals(Triple("m1", "👍", true), engine.reactCalls.single())
+
+        compose.onNodeWithTag(REACTION_CHIP_TEST_TAG).performClick()
+        await { !shown(REACTION_CHIP_TEST_TAG) }
+        assertEquals(Triple("m1", "👍", false), engine.reactCalls.last())
+    }
+
+    @Test
+    fun thePickerFindsAnEmojiByNameAndReactsWithIt() {
+        openChat { it.messages[lobby] = mutableListOf(from("m1", "Dinner?")) }
+        compose.onNodeWithContentDescription("Message actions").performClick()
+        await { shown(QUICK_REACTION_MORE_TEST_TAG) }
+        compose.onNodeWithTag(QUICK_REACTION_MORE_TEST_TAG).performClick()
+        await { shown(EMOJI_PICKER_SEARCH_TEST_TAG) }
+        // The tag sits on the field with its label; the text goes into the editable node in it.
+        compose.onNode(hasSetTextAction() and hasAnyAncestor(hasTestTag(EMOJI_PICKER_SEARCH_TEST_TAG))).performTextInput("pizza")
+        await { exists("🍕") }
+        compose.onNodeWithText("🍕").performClick()
+        await { shown(REACTION_CHIP_TEST_TAG) }
+        assertEquals(Triple("m1", "🍕", true), engine.reactCalls.single())
     }
 
     /** Sends [text] as the user, a moment ago, so it can still be edited. */

@@ -7,6 +7,7 @@ import app.mumcord.mobile.bridge.FileChipState
 import app.mumcord.mobile.bridge.FileSharingUnavailable
 import app.mumcord.mobile.bridge.ActivityEntry
 import app.mumcord.mobile.bridge.AppSettings
+import app.mumcord.mobile.bridge.ContentFilterSettings
 import app.mumcord.mobile.bridge.AudioEndpoints
 import app.mumcord.mobile.bridge.BanInput
 import app.mumcord.mobile.bridge.BanResult
@@ -54,6 +55,12 @@ import app.mumcord.mobile.bridge.ThemeTokens
 import app.mumcord.mobile.bridge.ThemeVariant
 import app.mumcord.mobile.bridge.EchoCancellation
 import app.mumcord.mobile.bridge.VoiceSettings
+import app.mumcord.mobile.bridge.ActiveAudioProfile
+import app.mumcord.mobile.bridge.ChannelAudioProfile
+import app.mumcord.mobile.bridge.NoiseSuppression
+import app.mumcord.mobile.bridge.VoiceLink
+import app.mumcord.mobile.bridge.VoiceQualityChange
+import app.mumcord.mobile.bridge.VoiceQualitySettings
 import app.mumcord.mobile.bridge.WhisperTarget
 import app.mumcord.mobile.bridge.ChannelPasswordState
 import app.mumcord.mobile.bridge.Person
@@ -85,6 +92,10 @@ import app.mumcord.mobile.bridge.PublicServer
 import app.mumcord.mobile.bridge.PublicServerPage
 import app.mumcord.mobile.bridge.PublicServerQuery
 import app.mumcord.mobile.bridge.TransferScan
+import app.mumcord.mobile.bridge.EmojiInfo
+import app.mumcord.mobile.bridge.EmojiPicks
+import app.mumcord.mobile.bridge.Reaction
+import app.mumcord.mobile.bridge.Reactor
 import app.mumcord.mobile.bridge.ServerState
 import app.mumcord.mobile.bridge.TalkMode
 import kotlinx.coroutines.CompletableDeferred
@@ -506,8 +517,31 @@ class FakeEngine(
         private set
 
     @Volatile
-    var noiseSuppression = false
+    var noiseSuppression = NoiseSuppression.STANDARD
         private set
+
+    /** Settings → Voice: Music quality, low-latency mode and the bitrate cap. */
+    @Volatile
+    var voiceQuality = VoiceQualitySettings(musicQuality = false, lowLatency = false, bitrateKbps = 96u)
+        private set
+
+    /** The highest bitrate of the server; null as without voice. */
+    @Volatile
+    var bitrateMaxKbps: UInt? = 128u
+
+    /** The audio profiles of the channels, saved by the sheet. */
+    val channelAudioProfiles = ConcurrentHashMap<UInt, ChannelAudioProfile>()
+
+    /** The live figures [voiceLink] answers with. */
+    @Volatile
+    var link: VoiceLink? = VoiceLink(
+        pingMs = 24u,
+        lossPermille = 0u,
+        sendBitrateKbps = 72u,
+        serverLimitKbps = 128u,
+        bandwidthKbps = 87u,
+        bandwidthPermille = 678u,
+    )
 
     @Volatile
     var autoGain = false
@@ -704,17 +738,67 @@ class FakeEngine(
         }
     }
 
-    override suspend fun voiceSettings(): VoiceSettings = VoiceSettings(
-        talkMode = talkMode,
-        noiseSuppression = noiseSuppression,
-        autoGain = autoGain,
-        echoCancellation = EchoCancellation.SYSTEM,
-        bitrateLimitKbps = bitrateLimitKbps,
-    )
-
-    override suspend fun setNoiseSuppression(on: Boolean) {
-        noiseSuppression = on
+    override suspend fun voiceSettings(): VoiceSettings {
+        val active = activeAudioProfile()
+        val effective = active?.profile?.let { profile ->
+            VoiceQualitySettings(
+                musicQuality = profile.musicQuality ?: voiceQuality.musicQuality,
+                lowLatency = profile.lowLatency ?: voiceQuality.lowLatency,
+                bitrateKbps = profile.bitrateKbps ?: voiceQuality.bitrateKbps,
+            )
+        } ?: voiceQuality
+        return VoiceSettings(
+            talkMode = talkMode,
+            noiseSuppression = noiseSuppression,
+            autoGain = autoGain,
+            echoCancellation = EchoCancellation.SYSTEM,
+            bitrateLimitKbps = bitrateLimitKbps,
+            quality = voiceQuality,
+            effectiveQuality = effective,
+            activeProfile = active,
+            bitrateMaxKbps = bitrateMaxKbps,
+        )
     }
+
+    /** The profile of the channel the user is in, as the engine applies it. */
+    private fun activeAudioProfile(): ActiveAudioProfile? {
+        val channel = people[server.selfSession]?.channelId ?: return null
+        return channelAudioProfiles[channel]?.let { ActiveAudioProfile(channel, it) }
+    }
+
+    override suspend fun setNoiseSuppression(level: NoiseSuppression) {
+        noiseSuppression = level
+    }
+
+    override suspend fun setVoiceQuality(change: VoiceQualityChange) {
+        voiceQuality = when (change) {
+            is VoiceQualityChange.Bitrate -> voiceQuality.copy(bitrateKbps = change.kbps)
+            is VoiceQualityChange.MusicQuality -> voiceQuality.copy(musicQuality = change.on)
+            is VoiceQualityChange.LowLatency -> voiceQuality.copy(lowLatency = change.on)
+        }
+    }
+
+    override suspend fun adjustVoiceQuality(change: VoiceQualityChange) {
+        val active = activeAudioProfile()
+        val profile = active?.profile
+        val routed = when {
+            profile == null -> null
+            change is VoiceQualityChange.Bitrate && profile.bitrateKbps != null -> profile.copy(bitrateKbps = change.kbps ?: 510u)
+            change is VoiceQualityChange.MusicQuality && profile.musicQuality != null -> profile.copy(musicQuality = change.on)
+            change is VoiceQualityChange.LowLatency && profile.lowLatency != null -> profile.copy(lowLatency = change.on)
+            else -> null
+        }
+        if (active != null && routed != null) channelAudioProfiles[active.channelId] = routed else setVoiceQuality(change)
+    }
+
+    override suspend fun channelAudioProfile(channelId: UInt): ChannelAudioProfile? = channelAudioProfiles[channelId]
+
+    override suspend fun setChannelAudioProfile(channelId: UInt, profile: ChannelAudioProfile?) {
+        if (profile == null) channelAudioProfiles.remove(channelId) else channelAudioProfiles[channelId] = profile
+        listener.onEvent(BridgeEvent.VoiceSettingsChanged)
+    }
+
+    override suspend fun voiceLink(): VoiceLink? = link
 
     override suspend fun setAutoGain(on: Boolean) {
         autoGain = on
@@ -764,7 +848,7 @@ class FakeEngine(
         val all = messages[chat].orEmpty().toList()
         val end = before?.let { id -> all.indexOfFirst { it.id == id }.takeIf { it >= 0 } } ?: all.size
         val start = maxOf(0, end - limit.toInt())
-        return ChatPage(messages = all.subList(start, end), hasMore = start > 0)
+        return ChatPage(messages = all.subList(start, end).map(::masked), hasMore = start > 0)
     }
 
     override suspend fun sendMessage(chat: ChatId, text: String, replyTo: ReplyQuote?): ChatMessage {
@@ -845,6 +929,47 @@ class FakeEngine(
         emit(BridgeEvent.ChatMessageChanged(message))
         return message
     }
+
+    // ----- reactions -----
+
+    /** The user's name in reactions. */
+    var reactorName = "Lea"
+
+    /** Set to make reacting fail. */
+    @Volatile
+    var reactFailure: BridgeException? = null
+
+    /** Every reaction command, as (message id, emoji, add). */
+    val reactCalls = CopyOnWriteArrayList<Triple<String, String, Boolean>>()
+
+    /** The quick row and "Recently used" the picker gets; the desktop's defaults to begin with. */
+    var emojiPicks = EmojiPicks(quick = FAKE_EMOJI.take(6), recent = emptyList())
+
+    override suspend fun reactToMessage(messageId: String, emoji: String, add: Boolean): List<Reaction> {
+        reactFailure?.let { throw it }
+        reactCalls += Triple(messageId, emoji, add)
+        val (chat, message) = messages.entries.firstNotNullOfOrNull { (chat, list) ->
+            list.firstOrNull { it.id == messageId }?.let { chat to it }
+        } ?: throw BridgeException.NotFound("unknown message")
+        val others = message.reactions.map { chip ->
+            if (chip.emoji != emoji || !chip.own) chip else chip.copy(count = chip.count - 1u, own = false, reactors = chip.reactors.filterNot { it.own })
+        }.filter { it.count > 0u }
+        val reactions = if (!add) {
+            others
+        } else if (others.any { it.emoji == emoji }) {
+            others.map { if (it.emoji == emoji) it.copy(count = it.count + 1u, own = true, reactors = listOf(Reactor(reactorName, true)) + it.reactors) else it }
+        } else {
+            others + Reaction(emoji, 1u, true, listOf(Reactor(reactorName, true)), emptyList())
+        }
+        messages[chat]?.replaceAll { if (it.id == messageId) it.copy(reactions = reactions) else it }
+        emit(BridgeEvent.ChatReactionsChanged(messageId, reactions))
+        return reactions
+    }
+
+    override suspend fun emojiPicks(language: String): EmojiPicks = emojiPicks
+
+    override suspend fun searchEmoji(query: String, language: String, limit: UInt): List<EmojiInfo> =
+        FAKE_EMOJI.filter { it.name.contains(query, ignoreCase = true) || it.shortcode.startsWith(query.lowercase()) }
 
     override suspend fun sendImage(chat: ChatId, bytes: ByteArray, mime: String): ChatMessage {
         sendFailure?.let { throw it }
@@ -1184,6 +1309,61 @@ class FakeEngine(
         appSettings = settings
         emit(BridgeEvent.AppSettingsChanged(settings))
     }
+
+    // ----- content filter -----
+
+    /** "Hide offensive words": off as after a fresh install. */
+    @Volatile
+    var contentFilter = ContentFilterSettings(enabled = false, ownWords = emptyList())
+
+    /** The languages the app named for the filter's built-in list, in order. */
+    val contentFilterLanguages = CopyOnWriteArrayList<String>()
+
+    override fun contentFilter(): ContentFilterSettings = contentFilter
+
+    /** Stands in for the bridge's built-in lists in use, offered by "Import standard list". */
+    @Volatile
+    var standardWords: List<String> = listOf("darn", "heck")
+
+    override fun contentFilterStandardWords(): List<String> {
+        val own = contentFilter.ownWords.map(String::lowercase).toSet()
+        return standardWords.filter { it.lowercase() !in own }
+    }
+
+    override suspend fun setContentFilter(settings: ContentFilterSettings): ContentFilterSettings {
+        if (settings.ownWords.any { it.isBlank() || it.none(Char::isLetterOrDigit) }) throw BridgeException.InvalidInput("not a word")
+        val saved = settings.copy(ownWords = settings.ownWords.map(String::trim).distinctBy(String::lowercase))
+        if (saved == contentFilter) return saved
+        contentFilter = saved
+        emit(BridgeEvent.ContentFilterChanged(saved, people.values.sortedBy { it.session }.map { it.copy(name = masked(it.name)) }, emptyList()))
+        return saved
+    }
+
+    override fun setContentFilterLanguage(language: String) {
+        contentFilterLanguages += language
+    }
+
+    /**
+     * [text] as the bridge shows it: like the real filter, the own words are masked as whole
+     * words (first letter, then asterisks) while the filter is on; the fake has no built-in list.
+     */
+    fun masked(text: String): String {
+        val filter = contentFilter
+        if (!filter.enabled) return text
+        return filter.ownWords.fold(text) { masked, word ->
+            Regex("(?<![\\p{L}\\p{N}])${Regex.escape(word)}(?![\\p{L}\\p{N}])", RegexOption.IGNORE_CASE)
+                .replace(masked) { it.value.take(1) + "*".repeat(it.value.length - 1) }
+        }
+    }
+
+    private fun masked(message: ChatMessage): ChatMessage = message.copy(
+        senderName = masked(message.senderName),
+        content = message.content.copy(
+            blocks = message.content.blocks.map { block ->
+                if (block is ContentBlock.Paragraph) ContentBlock.Paragraph(block.spans.map { it.copy(text = masked(it.text)) }) else block
+            },
+        ),
+    )
 
     // ----- themes -----
 

@@ -14,7 +14,12 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.dp
 import app.mumcord.mobile.bridge.BridgeEvent
 import app.mumcord.mobile.bridge.ConnectionState
+import app.mumcord.mobile.bridge.EchoCancellation
+import app.mumcord.mobile.bridge.NoiseSuppression
 import app.mumcord.mobile.bridge.TalkMode
+import app.mumcord.mobile.bridge.VoiceLink
+import app.mumcord.mobile.bridge.VoiceQualitySettings
+import app.mumcord.mobile.bridge.VoiceSettings
 import app.mumcord.mobile.bridge.WhisperTarget
 import app.mumcord.mobile.design.theme.MumcordTheme
 import app.mumcord.mobile.platform.call.AudioOutput
@@ -23,6 +28,7 @@ import app.mumcord.mobile.platform.call.OutputState
 import app.mumcord.mobile.session.FakeEngine
 import app.mumcord.mobile.session.MOCKUP_JONAS
 import app.mumcord.mobile.session.MOCKUP_LEA
+import app.mumcord.mobile.session.MOCKUP_MUSIC
 import app.mumcord.mobile.session.SessionRepository
 import app.mumcord.mobile.session.SessionState
 import app.mumcord.mobile.session.fold
@@ -34,7 +40,14 @@ import app.mumcord.mobile.ui.connected.ConnectedShell
 import app.mumcord.mobile.ui.connected.VOICE_HOLD_TEST_TAG
 import app.mumcord.mobile.ui.connected.VOICE_LEVEL_TEST_TAG
 import app.mumcord.mobile.ui.connected.VOICE_MUTE_TEST_TAG
+import app.mumcord.mobile.ui.connected.ChannelAudioPreset
+import app.mumcord.mobile.ui.connected.VoiceQualityController
+import app.mumcord.mobile.ui.connected.VoiceQualityLocal
+import app.mumcord.mobile.ui.connected.VoiceQualitySheet
+import app.mumcord.mobile.ui.connected.VoiceQualitySheetHost
+import app.mumcord.mobile.ui.connected.VoiceQualityUiState
 import app.mumcord.mobile.ui.connected.connectedUiState
+import app.mumcord.mobile.ui.connected.voiceQualityUiState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
@@ -76,6 +89,36 @@ class VoiceScreenshotTest {
     private val chatActions = screenshotChatController(repository, scope)
     private val messages = ScreenshotMessages(repository, actions, scope)
     private val more = ScreenshotMore(repository, actions, scope)
+    private val voiceQuality = VoiceQualityController(repository, scope)
+
+    /** The voice settings of mockups `24-voice-quality-panel` and `23-channel-audio`. */
+    private val mockupVoice = VoiceSettings(
+        talkMode = TalkMode.PUSH_TO_TALK,
+        noiseSuppression = NoiseSuppression.STANDARD,
+        autoGain = true,
+        echoCancellation = EchoCancellation.SYSTEM,
+        bitrateLimitKbps = null,
+        quality = VoiceQualitySettings(musicQuality = false, lowLatency = false, bitrateKbps = 96u),
+        effectiveQuality = VoiceQualitySettings(musicQuality = false, lowLatency = false, bitrateKbps = 96u),
+        activeProfile = null,
+        bitrateMaxKbps = 128u,
+    )
+    private val mockupLink = VoiceLink(
+        pingMs = 24u,
+        lossPermille = 0u,
+        sendBitrateKbps = 72u,
+        serverLimitKbps = 128u,
+        bandwidthKbps = 84u,
+        bandwidthPermille = 656u,
+    )
+
+    private fun quality(sheet: VoiceQualitySheet?, session: SessionState): VoiceQualityUiState = voiceQualityUiState(
+        VoiceQualityLocal(voice = mockupVoice, link = mockupLink, sheet = sheet),
+        session,
+        OutputState(),
+        onMobileData = false,
+        serverName = "Nordlicht",
+    )
 
     private fun session(talkMode: TalkMode, selfMuted: Boolean = false, selfTalking: Boolean = false): SessionState {
         val server = mockupVoiceServer()
@@ -101,6 +144,7 @@ class VoiceScreenshotTest {
         session: SessionState = session(TalkMode.PUSH_TO_TALK),
         output: OutputState = OutputState(),
         askOutput: Boolean = false,
+        quality: VoiceQualityUiState? = null,
     ) = composeRule.captureScreenshot("$name-${if (dark) "dark" else "light"}") {
         val state = checkNotNull(
             connectedUiState(session, local, "Nordlicht", output = output, askOutput = askOutput),
@@ -126,7 +170,10 @@ class VoiceScreenshotTest {
                     onIdentities = {},
                     topInsets = top,
                     bottomInsets = bottom,
+                    voicePingMs = quality?.pingMs,
+                    onVoiceQuality = quality?.let { {} },
                 )
+                quality?.let { VoiceQualitySheetHost(it, voiceQuality, top, bottom) }
                 state.sheet?.let {
                     ConnectedSheetHost(
                         it,
@@ -142,6 +189,27 @@ class VoiceScreenshotTest {
             }
         }
     }
+
+    // Mockup `24-voice-quality-panel` (mobile issue #48): the chip and the panel over the voice view.
+    private fun qualityPanel(dark: Boolean) {
+        val session = session(TalkMode.PUSH_TO_TALK)
+        capture("android-voice-quality-panel", dark, ConnectedLocal(voiceOpen = true), session, quality = quality(VoiceQualitySheet.Panel, session))
+    }
+
+    @Test fun qualityPanelDark() = qualityPanel(dark = true)
+
+    @Test fun qualityPanelLight() = qualityPanel(dark = false)
+
+    // Mockup `23-channel-audio`: the "Music" preset for the Music channel, nothing saved yet.
+    private fun channelAudio(dark: Boolean) {
+        val session = session(TalkMode.PUSH_TO_TALK)
+        val sheet = VoiceQualitySheet.ChannelAudio(MOCKUP_MUSIC, loaded = true, draft = ChannelAudioPreset.Music.profile)
+        capture("android-channel-audio", dark, ConnectedLocal(), session, quality = quality(sheet, session))
+    }
+
+    @Test fun channelAudioDark() = channelAudio(dark = true)
+
+    @Test fun channelAudioLight() = channelAudio(dark = false)
 
     private fun voiceBar(dark: Boolean, name: String = "android-channels-voice-bar") = capture(name, dark, ConnectedLocal())
 

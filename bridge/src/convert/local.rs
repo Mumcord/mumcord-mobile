@@ -75,6 +75,9 @@ pub(crate) fn store_mobile_settings(
     }
 }
 
+/// The darkest of the five skin tones; 0 is none.
+const MAX_SKIN_TONE: u8 = 5;
+
 pub(crate) fn app_settings(settings: &Settings) -> AppSettings {
     AppSettings {
         language: settings.language.clone(),
@@ -88,6 +91,7 @@ pub(crate) fn app_settings(settings: &Settings) -> AppSettings {
             Consent::Yes => DirectConnections::Allowed,
             Consent::No => DirectConnections::Refused,
         },
+        emoji_skin_tone: settings.emoji_skin_tone.min(MAX_SKIN_TONE),
     }
 }
 
@@ -98,6 +102,9 @@ pub(crate) fn store_app_settings(
     settings: AppSettings,
     mut saved: Settings,
 ) -> Result<Settings, BridgeError> {
+    if settings.emoji_skin_tone > MAX_SKIN_TONE {
+        return Err(BridgeError::invalid("unknown skin tone"));
+    }
     if let Some(language) = &settings.language
         && !LANGUAGES.contains(&language.as_str())
     {
@@ -113,6 +120,7 @@ pub(crate) fn store_app_settings(
         saved.notifications = NotificationMode::Both;
     }
     saved.sounds.mention_notify = settings.notify_mentions;
+    saved.emoji_skin_tone = settings.emoji_skin_tone;
     saved.allow_direct_connections = match settings.direct_connections {
         DirectConnections::Ask => Consent::Unset,
         DirectConnections::Allowed => Consent::Yes,
@@ -186,6 +194,7 @@ mod tests {
             notify_private_messages: false,
             notify_mentions: false,
             direct_connections: DirectConnections::Ask,
+            emoji_skin_tone: 0,
         }
     }
 
@@ -206,6 +215,7 @@ mod tests {
             },
             AppSettings {
                 direct_connections: DirectConnections::Refused,
+                emoji_skin_tone: 3,
                 ..app(None)
             },
             app(Some("tlh")),
@@ -240,6 +250,18 @@ mod tests {
         assert_eq!(off.notifications, NotificationMode::Off);
         let again = store_app_settings(on, off).expect("store");
         assert_eq!(again.notifications, NotificationMode::Both);
+    }
+
+    #[test]
+    fn unknown_skin_tones_are_refused() {
+        let refused = store_app_settings(
+            AppSettings {
+                emoji_skin_tone: 6,
+                ..app(None)
+            },
+            Settings::default(),
+        );
+        assert!(matches!(refused, Err(BridgeError::InvalidInput { .. })));
     }
 
     #[test]

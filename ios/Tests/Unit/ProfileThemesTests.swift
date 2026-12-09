@@ -221,9 +221,10 @@ final class ProfileThemesTests: XCTestCase {
 
         themes.applyPasted()
         await assertEventually { self.ui(model)?.themes?.sheet == nil }
-        let state = try XCTUnwrap(ui(model)?.themes)
-        XCTAssertEqual(state.custom.map(\.id), ["custom:1"])
-        XCTAssertEqual(state.appThemeId, "custom:1")
+        // The sheet closes when the import is saved; the themes follow as an event.
+        await assertEventually {
+            self.ui(model)?.themes?.custom.map(\.id) == ["custom:1"] && self.ui(model)?.themes?.appThemeId == "custom:1"
+        }
         await assertEventually { model.appTheme.shown?.dark.themeId == "custom:1" }
     }
 

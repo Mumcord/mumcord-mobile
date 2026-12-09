@@ -23,6 +23,10 @@ struct MoreTab: View {
                     if let settings = state.settings {
                         SettingsScreen(state: settings, actions: model.more, inputLevel: model.inputLevel)
                     }
+                case .ownWords:
+                    if let ownWords = state.ownWords {
+                        OwnWordsScreen(state: ownWords, actions: model.more)
+                    }
                 case .editProfile:
                     // Nil for the moment the profile is being read.
                     if let edit = state.profileEdit {
@@ -89,6 +93,8 @@ struct MoreOverlayHost: View {
             ThemesSheetHost(state: themes, actions: model.more.themes)
         } else if let settings = state?.settings, settings.sheet != nil {
             SettingsSheetHost(state: settings, actions: model.more)
+        } else if let count = state?.ownWords?.importCount {
+            ImportStandardWordsSheet(count: count, actions: model.more)
         } else if !fromServerList {
             MessagesOverlayHost(model: model)
         }

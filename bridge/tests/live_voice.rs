@@ -19,9 +19,10 @@ use std::time::{Duration, Instant};
 
 use common::{Counting, heap_calls};
 use mumcord_mobile::{
-    AudioConfig, AudioWanted, BridgeError, BridgeEvent, ConnectRequest, EchoCancellation,
-    EngineConfig, EngineListener, MumcordEngine, Person, SecureStorage, SecureStorageError,
-    TalkMode, WhisperTarget, mumcord_audio_capture_push_f32, mumcord_audio_capture_push_i16,
+    AudioConfig, AudioWanted, BridgeError, BridgeEvent, ChannelAudioProfile, ConnectRequest,
+    EchoCancellation, EngineConfig, EngineListener, MumcordEngine, NoiseSuppression, Person,
+    SecureStorage, SecureStorageError, TalkMode, VoiceLink, VoiceQualityChange, WhisperTarget,
+    mumcord_audio_capture_push_f32, mumcord_audio_capture_push_i16,
     mumcord_audio_playback_pull_f32, mumcord_audio_playback_pull_i16,
 };
 
@@ -277,6 +278,24 @@ impl Phone {
     }
 
     /// Waits for an event from `from` on that `pick` accepts.
+    /// Waits until the live figures of the voice connection pass `ok`.
+    fn wait_link(&self, what: &str, ok: impl Fn(&VoiceLink) -> bool) -> VoiceLink {
+        let deadline = Instant::now() + WAIT;
+        loop {
+            let link = block_on(self.engine.voice_link())
+                .expect("voice link")
+                .expect("connected");
+            if ok(&link) {
+                return link;
+            }
+            assert!(
+                Instant::now() < deadline,
+                "timed out waiting for {what}: {link:?}"
+            );
+            std::thread::sleep(Duration::from_millis(100));
+        }
+    }
+
     fn wait<T>(&self, from: usize, what: &str, pick: impl Fn(&BridgeEvent) -> Option<T>) -> T {
         let deadline = Instant::now() + WAIT;
         loop {
@@ -357,7 +376,8 @@ fn voice_between_phones_through_the_c_audio_functions() {
     let settings = block_on(talker.engine.voice_settings()).expect("settings");
     assert_eq!(settings.talk_mode, TalkMode::VoiceActivity);
     assert_eq!(settings.echo_cancellation, EchoCancellation::System);
-    assert!(settings.noise_suppression && settings.auto_gain);
+    assert_eq!(settings.noise_suppression, NoiseSuppression::Standard);
+    assert!(settings.auto_gain);
     assert_eq!(settings.bitrate_limit_kbps, None);
     let (own_mark, mark, from) = (talker.mark(), listener.mark(), listener.played());
     talker.audio.speaking.store(true, Ordering::Relaxed);
@@ -504,21 +524,96 @@ fn voice_between_phones_through_the_c_audio_functions() {
 
     // The switches of the voice settings.
     talker.engine.set_bitrate_limit_kbps(Some(MOBILE_DATA_KBPS));
-    block_on(talker.engine.set_noise_suppression(false)).expect("noise suppression");
+    block_on(talker.engine.set_noise_suppression(NoiseSuppression::Off))
+        .expect("noise suppression");
     block_on(talker.engine.set_auto_gain(false)).expect("automatic gain");
     let settings = block_on(talker.engine.voice_settings()).expect("settings");
     assert_eq!(settings.bitrate_limit_kbps, Some(MOBILE_DATA_KBPS));
     assert_eq!(settings.talk_mode, TalkMode::PushToTalk);
-    assert!(!settings.noise_suppression && !settings.auto_gain);
+    assert_eq!(settings.noise_suppression, NoiseSuppression::Off);
+    assert!(!settings.auto_gain);
     talker.engine.set_push_to_talk_pressed(true);
     listener.hears("limited bitrate, processing off");
     talker.engine.set_push_to_talk_pressed(false);
     talker.engine.set_bitrate_limit_kbps(None);
-    block_on(talker.engine.set_noise_suppression(true)).expect("noise suppression");
+    block_on(
+        talker
+            .engine
+            .set_noise_suppression(NoiseSuppression::Standard),
+    )
+    .expect("noise suppression");
     block_on(talker.engine.set_auto_gain(true)).expect("automatic gain");
     let settings = block_on(talker.engine.voice_settings()).expect("settings");
     assert_eq!(settings.bitrate_limit_kbps, None);
-    assert!(settings.noise_suppression && settings.auto_gain);
+    assert_eq!(settings.noise_suppression, NoiseSuppression::Standard);
+    assert!(settings.auto_gain);
+
+    // The own bitrate cap applies live, and a channel's audio profile wins over it while the
+    // user is in that channel (mobile issue #48).
+    let voice = block_on(talker.engine.voice_settings()).expect("settings");
+    let max = voice
+        .bitrate_max_kbps
+        .expect("the server's highest bitrate");
+    assert!(max > 24, "highest bitrate {max}");
+    assert_eq!(voice.quality.bitrate_kbps, Some(96));
+    block_on(
+        talker
+            .engine
+            .set_voice_quality(VoiceQualityChange::Bitrate { kbps: Some(24) }),
+    )
+    .expect("bitrate cap");
+    talker.engine.set_push_to_talk_pressed(true);
+    talker.wait_link("a sent bitrate within the cap", |link| {
+        (1..=24).contains(&link.send_bitrate_kbps)
+    });
+    listener.hears("bitrate capped at 24 kbit/s");
+    let mark = talker.mark();
+    let profile = ChannelAudioProfile {
+        bitrate_kbps: Some(64),
+        ..ChannelAudioProfile::default()
+    };
+    block_on(
+        talker
+            .engine
+            .set_channel_audio_profile(talker.lobby, Some(profile)),
+    )
+    .expect("channel profile");
+    talker.wait(mark, "the profile in effect", |e| {
+        matches!(e, BridgeEvent::VoiceSettingsChanged).then_some(())
+    });
+    let voice = block_on(talker.engine.voice_settings()).expect("settings");
+    assert_eq!(
+        voice.active_profile.map(|active| active.channel_id),
+        Some(talker.lobby)
+    );
+    assert_eq!(voice.quality.bitrate_kbps, Some(24), "the global cap stays");
+    assert_eq!(voice.effective_quality.bitrate_kbps, Some(64));
+    talker.wait_link("the profile's higher bitrate", |link| {
+        (25..=64).contains(&link.send_bitrate_kbps)
+    });
+    // The panel changes the value the profile sets in the profile.
+    block_on(
+        talker
+            .engine
+            .adjust_voice_quality(VoiceQualityChange::Bitrate { kbps: Some(32) }),
+    )
+    .expect("panel change");
+    let saved = block_on(talker.engine.channel_audio_profile(talker.lobby)).expect("profile");
+    assert_eq!(saved.and_then(|p| p.bitrate_kbps), Some(32));
+    talker.wait_link("the panel's bitrate", |link| {
+        (25..=32).contains(&link.send_bitrate_kbps)
+    });
+    listener.hears("bitrate of the channel profile");
+    talker.engine.set_push_to_talk_pressed(false);
+    block_on(talker.engine.set_channel_audio_profile(talker.lobby, None)).expect("remove");
+    block_on(
+        talker
+            .engine
+            .set_voice_quality(VoiceQualityChange::Bitrate { kbps: Some(96) }),
+    )
+    .expect("bitrate cap back");
+    let voice = block_on(talker.engine.voice_settings()).expect("settings");
+    assert_eq!(voice.active_profile, None);
 
     // A whisper stays with the person it was started for: when they leave the server it is
     // over, and nobody who comes later can hear it.

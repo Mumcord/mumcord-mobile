@@ -19,6 +19,7 @@ use crate::chat::{
     self, BlockedPerson, ChatId, ChatMessage, ChatNotification, MessageRequests, NotificationKind,
     SharedChat,
 };
+use crate::content_filter::SharedFilter;
 use crate::convert::{self, PersonFlags};
 use crate::files::{self, FileCard, FileChip, SharedCopies};
 use crate::server_info::{self, PersonConnection};
@@ -96,6 +97,13 @@ pub enum BridgeEvent {
     /// counts as a new message. Own changes arrive here too, besides the command's result.
     ChatMessageChanged {
         message: ChatMessage,
+    },
+    /// The reaction chips of a message changed, by anyone, the user's own reactions included:
+    /// replace [`ChatMessage::reactions`] of the message with this id. Never a notification
+    /// and never unread (FR-27.59).
+    ChatReactionsChanged {
+        message_id: String,
+        reactions: Vec<crate::Reaction>,
     },
     /// The unread count of a chat changed. The sums are the badges of the Chat tab (channels)
     /// and the Messages tab (people).
@@ -176,6 +184,21 @@ pub enum BridgeEvent {
     /// A chip of the message field changed: "Checking…", failed, or sent (then it leaves).
     FileChipChanged {
         chip: FileChip,
+    },
+    /// The voice settings changed without a command of the app: the server's highest bitrate,
+    /// the channel profile in effect (the user moved, or a profile was saved) or the profiles
+    /// of the channels. Read them again with
+    /// [`MumcordEngine::voice_settings`](crate::MumcordEngine::voice_settings) where they are
+    /// shown.
+    VoiceSettingsChanged,
+    /// The content filter changed ([`MumcordEngine::set_content_filter`](crate::MumcordEngine::set_content_filter)),
+    /// or the shown language changed its lists while it is on. `people` and `activity` replace
+    /// the people of the connection and its activity log, shown with the new filter. Read again
+    /// what is shown of chats, conversations, message requests, link previews and profiles.
+    ContentFilterChanged {
+        settings: crate::ContentFilterSettings,
+        people: Vec<Person>,
+        activity: Vec<ActivityEntry>,
     },
 }
 
@@ -339,8 +362,7 @@ impl Connection {
             .iter()
             .map(|channel| (channel.id, channel.name.clone()))
             .collect();
-        let mut people: Vec<Person> = self.people.values().map(|u| self.person(u)).collect();
-        people.sort_unstable_by_key(|person| person.session);
+        let people = self.people_now();
         ServerState {
             self_session: snapshot.self_session,
             channels: snapshot
@@ -350,6 +372,13 @@ impl Connection {
                 .collect(),
             people,
         }
+    }
+
+    /// The people of the server as last reported, by session.
+    pub(crate) fn people_now(&self) -> Vec<Person> {
+        let mut people: Vec<Person> = self.people.values().map(|u| self.person(u)).collect();
+        people.sort_unstable_by_key(|person| person.session);
+        people
     }
 
     /// The user's own session, once the server is synced.
@@ -483,6 +512,9 @@ pub(crate) fn translate(
             | EngineEvent::BlockedUsersChanged(_)
             // Chips belong to the message field, not to a server.
             | EngineEvent::FileChipChanged(_)
+            // The voice pipeline's maximum and profile belong to the one connection.
+            | EngineEvent::BitrateMaxChanged(_)
+            | EngineEvent::ActiveAudioProfileChanged(_)
     );
     if server != connection.server && !unnamed {
         return Vec::new();
@@ -662,6 +694,9 @@ fn apply(connection: &mut Connection, event: EngineEvent) -> Vec<BridgeEvent> {
         EngineEvent::FileChipChanged(chip) => one(BridgeEvent::FileChipChanged {
             chip: files::file_chip(&chip),
         }),
+        EngineEvent::BitrateMaxChanged(_)
+        | EngineEvent::ActiveAudioProfileChanged(_)
+        | EngineEvent::ChannelAudioProfilesChanged(_) => one(BridgeEvent::VoiceSettingsChanged),
         EngineEvent::DirectConsentRequired => {
             connection.direct_question = true;
             one(BridgeEvent::DirectConnectionsQuestion)
@@ -703,6 +738,20 @@ pub(crate) struct PumpState {
     pub(crate) streams: StreamParts,
     /// The copies of shared files, deleted when their share ends.
     pub(crate) copies: SharedCopies,
+    /// Masks every event on its way to the app.
+    pub(crate) filter: SharedFilter,
+}
+
+/// Hands the events to the app as the content filter shows them.
+struct Masking {
+    listener: Arc<dyn EngineListener>,
+    filter: SharedFilter,
+}
+
+impl Masking {
+    fn on_event(&self, event: BridgeEvent) {
+        self.listener.on_event(self.filter.mask(event));
+    }
 }
 
 /// Starts the bridge thread that delivers events to `listener` until `stop` is dropped or the
@@ -725,7 +774,9 @@ pub(crate) fn spawn_pump(
                 app,
                 streams: stream_parts,
                 copies,
+                filter,
             } = state;
+            let listener = Masking { listener, filter };
             // Only waits on channels, so it keeps working while the runtime shuts down.
             runtime.block_on(async {
                 loop {
@@ -1151,6 +1202,20 @@ mod tests {
         let mut mumcord = user(7);
         mumcord.mumcord_features = Some(Vec::new());
         assert!(person_of(&connection, EngineEvent::UserUpserted(mumcord)).uses_mumcord);
+    }
+
+    #[test]
+    fn a_person_carries_the_certificate_hash_and_registration_a_report_names() {
+        let connection = connected_to(1);
+        let guest = person_of(&connection, EngineEvent::UserUpserted(user(6)));
+        assert_eq!((guest.cert_hash, guest.registered), (None, false));
+        let mut member = with_cert(7, "0123456789abcdef0123456789abcdef01234567");
+        member.registered = true;
+        let member = person_of(&connection, EngineEvent::UserUpserted(member));
+        assert_eq!(
+            (member.cert_hash.as_deref(), member.registered),
+            (Some("0123456789abcdef0123456789abcdef01234567"), true)
+        );
     }
 
     #[test]
@@ -1623,6 +1688,7 @@ mod tests {
             notify_private_messages: private,
             notify_mentions: mentions,
             direct_connections: crate::DirectConnections::Ask,
+            emoji_skin_tone: 0,
         };
         let pm = notification(NotificationKind::PrivateMessage);
         let mention = notification(NotificationKind::Mention);

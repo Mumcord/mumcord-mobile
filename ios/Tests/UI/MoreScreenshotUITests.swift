@@ -27,13 +27,11 @@ final class MoreScreenshotUITests: XCTestCase {
         return app
     }
 
-    /// The settings on a phone with an earpiece, with noise suppression switched on and the
-    /// microphone at 60 %.
+    /// The settings on a phone with an earpiece and the microphone at 60 %.
     private func openSettings(theme: String) -> XCUIApplication {
         let app = openMore(",outputs,level", theme: theme)
         tapWhenReady(app.element("more-settings"))
-        let noise = app.switches.matching(identifier: "settings-noise-suppression").firstMatch
-        tapWhenReady(noise)
+        expectAppears(app.row("settings-noise-suppression", containing: "Standard"))
         expectAppears(app.element("settings-default-output"))
         return app
     }
@@ -95,16 +93,103 @@ final class MoreScreenshotUITests: XCTestCase {
     }
 
     /// After how many days chat history is deleted; it has no mockup.
+    /// The skin tone of emoji (FR-5.123), one choice for the whole app; it has no mockup.
+    private func skinToneSheet(theme: String) {
+        let app = openSettings(theme: theme)
+        let row = app.element("settings-skin-tone")
+        revealAboveTheVoiceBar(row, in: app)
+        row.tapCenter()
+        expectAppears(app.element("settings-option-5"))
+        capture(app, "settings-skin-tone-sheet", theme: theme)
+    }
+
     private func historySheet(theme: String) {
         let app = openSettings(theme: theme)
         let history = app.element("settings-history")
-        revealAboveTheVoiceBar(history, in: app)
+        revealByDragging(history, in: app)
         history.tapCenter()
         expectAppears(app.element("settings-option-4"))
         capture(app, "settings-history-sheet", theme: theme)
     }
 
+    /// Mockup `21-voice-quality`: the bitrate, Music quality and low-latency mode (mobile issue
+    /// #48), here with low-latency mode on, which warns on the phone's speaker.
+    private func voiceQuality(theme: String) {
+        let app = openSettings(theme: theme)
+        let lowLatency = app.switches.matching(identifier: "settings-low-latency").firstMatch
+        revealByDragging(lowLatency, in: app)
+        lowLatency.tapCenter()
+        expectAppears(app.element(containing: "Included while low-latency mode is on."))
+        capture(app, "settings-low-latency", theme: theme)
+    }
+
+    /// Mockup `22-noise-suppression` (mobile issue #49).
+    private func noiseSheet(theme: String) {
+        let app = openSettings(theme: theme)
+        tapWhenReady(app.element("settings-noise-suppression"))
+        expectAppears(app.element("settings-option-3"))
+        capture(app, "settings-noise-suppression-sheet", theme: theme)
+    }
+
+    // "Hide offensive words" and its own words (FR-5.151, FR-5.152); no mockup, as on Android.
+
+    /// The "Chat" section with the filter on and three own words.
+    private func contentFilter(theme: String) {
+        let app = openMore(",content-filter", theme: theme)
+        tapWhenReady(app.element("more-settings"))
+        let row = app.element("settings-own-words")
+        revealAboveTheVoiceBar(row, in: app)
+        expectAppears(app.row("settings-own-words", containing: "3 words"))
+        awaitStillScreen()
+        capture(app, "settings-content-filter", theme: theme)
+    }
+
+    private func openOwnWords(_ options: String, theme: String) -> XCUIApplication {
+        let app = openMore(options, theme: theme)
+        tapWhenReady(app.element("more-settings"))
+        let row = app.element("settings-own-words")
+        revealAboveTheVoiceBar(row, in: app)
+        row.tapCenter()
+        expectAppears(app.element("own-words"))
+        return app
+    }
+
+    private func ownWords(theme: String) {
+        let app = openOwnWords(",content-filter", theme: theme)
+        expectAppears(app.element("Remove spoiler alert"))
+        capture(app, "own-words", theme: theme)
+    }
+
+    private func ownWordsEmpty(theme: String) {
+        let app = openOwnWords("", theme: theme)
+        expectAppears(app.element("own-words-empty"))
+        capture(app, "own-words-empty", theme: theme)
+    }
+
+    private func ownWordsImport(theme: String) {
+        let app = openOwnWords(",content-filter,standard-words", theme: theme)
+        let button = app.element("own-words-import")
+        revealAboveTheVoiceBar(button, in: app)
+        button.tapCenter()
+        expectAppears(app.element("own-words-import-confirm"))
+        awaitStillScreen()
+        capture(app, "own-words-import", theme: theme)
+    }
+
+    private func ownWordsRefused(theme: String) {
+        let app = openOwnWords(",content-filter", theme: theme)
+        typeText("!!!", into: app.textFields.firstMatch)
+        tapWhenReady(app.element("own-words-add"))
+        expectAppears(app.element(containing: "This word cannot be added."))
+        capture(app, "own-words-refused", theme: theme)
+    }
+
     // MARK: Tests
+
+    func testVoiceQualityDark() { voiceQuality(theme: "dark") }
+    func testVoiceQualityLight() { voiceQuality(theme: "light") }
+    func testNoiseSheetDark() { noiseSheet(theme: "dark") }
+    func testNoiseSheetLight() { noiseSheet(theme: "light") }
 
     func testMoreDark() { more(theme: "dark") }
     func testMoreLight() { more(theme: "light") }
@@ -122,4 +207,16 @@ final class MoreScreenshotUITests: XCTestCase {
     func testTalkModeSheetLight() { talkModeSheet(theme: "light") }
     func testHistorySheetDark() { historySheet(theme: "dark") }
     func testHistorySheetLight() { historySheet(theme: "light") }
+    func testSkinToneSheetDark() { skinToneSheet(theme: "dark") }
+    func testSkinToneSheetLight() { skinToneSheet(theme: "light") }
+    func testContentFilterDark() { contentFilter(theme: "dark") }
+    func testContentFilterLight() { contentFilter(theme: "light") }
+    func testOwnWordsDark() { ownWords(theme: "dark") }
+    func testOwnWordsLight() { ownWords(theme: "light") }
+    func testOwnWordsEmptyDark() { ownWordsEmpty(theme: "dark") }
+    func testOwnWordsEmptyLight() { ownWordsEmpty(theme: "light") }
+    func testOwnWordsImportDark() { ownWordsImport(theme: "dark") }
+    func testOwnWordsImportLight() { ownWordsImport(theme: "light") }
+    func testOwnWordsRefusedDark() { ownWordsRefused(theme: "dark") }
+    func testOwnWordsRefusedLight() { ownWordsRefused(theme: "light") }
 }

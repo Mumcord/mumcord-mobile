@@ -23,6 +23,8 @@ final class AppModel {
     @ObservationIgnored let call: VoiceCall?
     /// The look at a server's address before its connection starts.
     @ObservationIgnored private var addressCheck: Task<Void, Never>?
+    /// The last command naming whose connection info is watched; the next one waits for it.
+    @ObservationIgnored var connectionWatch: Task<Void, Never>?
     /// The microphone level, 0 to 100. An object of its own: it changes up to 20 times a
     /// second, and only the level meter reads it.
     @ObservationIgnored let inputLevel = InputLevel()
@@ -40,6 +42,8 @@ final class AppModel {
     /// Crash reports (FR-5.103): the notice on the server list, the list under About and the
     /// upload sheet. Read only by the crash views.
     @ObservationIgnored let crashes: CrashController
+    /// Reporting a person or a message to the Mumcord team (FR-5.142 … FR-5.144).
+    @ObservationIgnored let report: ReportController
     /// About Mumcord, its licences and the update notice (FR-5.100, FR-5.102). Read only by
     /// their views.
     @ObservationIgnored let about: AboutController
@@ -67,6 +71,8 @@ final class AppModel {
     @ObservationIgnored let outputs: OutputAccess
     /// "Disconnect when alone": the notice after the app disconnected by itself.
     @ObservationIgnored let idle: IdleAccess?
+    /// Whether the phone is on mobile data, for the warning of low-latency mode.
+    @ObservationIgnored private let network: NetworkMonitor?
     /// The last connect, so "Try again" and the password retry keep a link's channel.
     @ObservationIgnored private var lastTarget: ConnectTarget?
     /// Whether "Bots on this server" is open, kept for the next connections.
@@ -107,7 +113,8 @@ final class AppModel {
         appInfo: AppInfo = AppInfo(appVersion: "0.0.0", engineVersion: "", debuggable: true),
         updates: UpdateChecker? = nil,
         notices: NoticesSource = BundledNotices(),
-        botsSection: BotsSectionStore = InMemoryBotsSectionStore()
+        botsSection: BotsSectionStore = InMemoryBotsSectionStore(),
+        reportSender: AbuseReportSender? = nil
     ) {
         self.botsSection = botsSection
         connectedLocal = ConnectedLocal(botsOpen: botsSection.open)
@@ -122,6 +129,7 @@ final class AppModel {
         let outputs = outputs ?? NoOutputs()
         self.outputs = outputs
         self.idle = idle
+        self.network = network
         outputNotice = outputs.notice
         let chatStore = ChatStore(session: store, mediaPolicy: mediaPolicy)
         self.chatStore = chatStore
@@ -130,6 +138,14 @@ final class AppModel {
         messages = MessagesController(store: store, chats: chatStore)
         more = MoreController(store: store, messageSettings: messageSettings, languages: languages)
         crashes = CrashController(source: crashSource, log: AppLog.write)
+        report = ReportController(
+            store: store,
+            chats: chatStore,
+            sender: reportSender,
+            client: ReportClient(version: appInfo.appVersion, osVersion: systemVersion())
+        )
+        chat.reports = report
+        conversation.reports = report
         about = AboutController(info: appInfo, updates: updates, store: store, notices: notices, log: AppLog.write)
         self.camera = camera
         self.qrSource = qrSource
@@ -182,6 +198,10 @@ final class AppModel {
         messages.showMessagesTab = { [weak self] in self?.showTab(.messages) }
         messages.dismissConnectedSheet = { [weak self] in self?.dismissSheet() }
         more.switchTalkMode = { [weak self] in self?.switchTalkMode($0) }
+        more.voiceQuality.onOpenVoiceSettings = { [weak self] in
+            self?.showTab(.more)
+            self?.more.openSettings()
+        }
         let levels = store.inputLevels()
         Task { [inputLevel] in
             for await percent in levels {
@@ -288,7 +308,21 @@ final class AppModel {
             session: session,
             serverName: local.activeServerName(session) ?? "",
             output: outputNotice.state,
-            fromServerList: local.moreOpen
+            fromServerList: local.moreOpen,
+            voiceQuality: voiceQualityUiState.settings
+        )
+    }
+
+    /// Voice quality (mobile issues #48, #49): the settings rows, the voice view's ping chip, the
+    /// panel and "Audio for this channel". Only their own views read it.
+    var voiceQualityUiState: VoiceQualityUiState {
+        Mumcord.voiceQualityUiState(
+            local: more.voiceQuality.local,
+            sheet: more.voiceQuality.sheet,
+            session: session,
+            output: outputNotice.state,
+            onMobileData: network?.status.metered == true,
+            serverName: local.activeServerName(session) ?? ""
         )
     }
 

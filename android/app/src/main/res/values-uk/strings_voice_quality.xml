@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- Written by scripts/translations.py from Mumcord 1420572d0528 (ui/src/locales/uk) and i18n/mobile/uk.json. Do not edit by hand. -->
+<resources>
+    <string name="noise_light">Легке</string>
+    <string name="noise_light_sub">Classic filter for steady noise. Lowest battery use.</string>
+    <string name="noise_standard">Стандартне</string>
+    <string name="noise_standard_sub">Removes most background noise.</string>
+    <string name="noise_default">Типова</string>
+    <string name="noise_advanced">Розширене (ШІ)</string>
+    <string name="noise_advanced_sub">Removes more noise. Uses about three times the processor and more battery, adds 10 ms delay.</string>
+    <string name="noise_off">Вимкнено</string>
+    <string name="noise_off_sub">Your microphone as it is. The phone\'s own echo cancellation stays on.</string>
+    <string name="quality_beta">Бета</string>
+    <string name="quality_bitrate">Бітрейт</string>
+    <string name="quality_kbps">%1$d кбіт/с</string>
+    <string name="quality_max">Макс.</string>
+    <string name="quality_bitrate_max_known">Максимум: %1$d кбіт/с. Втрати на з’єднанні все одно можуть його знизити.</string>
+    <string name="quality_bitrate_max_unknown">Максимум: залежить від сервера. Втрати на з’єднанні все одно можуть його знизити.</string>
+    <string name="quality_sending_now">Надсилається зараз</string>
+    <string name="quality_music">Музична якість</string>
+    <string name="quality_music_sub">Tunes the encoder for music and turns off noise suppression and automatic volume. Push-to-talk works best.</string>
+    <string name="quality_low_latency">Режим низької затримки</string>
+    <string name="quality_low_latency_sub">For playing music together in real time. Use headphones: echo cancellation is off.</string>
+    <string name="quality_warning_speaker">The phone\'s speaker is on: without echo cancellation the others hear themselves. Use headphones.</string>
+    <string name="quality_warning_mobile_data">On mobile data the voice may glitch.</string>
+    <string name="quality_title">Якість голосу</string>
+    <string name="quality_status">Пінг %1$s, втрати %2$s</string>
+    <string name="quality_ping_ms">%1$d мс</string>
+    <string name="quality_none">–</string>
+    <string name="quality_loss_percent">%1$s %%</string>
+    <string name="quality_panel_music_sub">Tunes the encoder for music. Push-to-talk works best.</string>
+    <string name="quality_panel_low_latency_sub">For playing music together in real time. Use headphones.</string>
+    <string name="quality_music_included">Увімкнено, поки діє режим низької затримки.</string>
+    <string name="quality_channel_profile">%1$s (профіль каналу)</string>
+    <string name="quality_bandwidth">Estimated bandwidth incl. headers</string>
+    <string name="quality_bandwidth_share">%1$d %% of the server limit</string>
+    <string name="quality_bandwidth_of">≈ %1$d з %2$d кбіт/с</string>
+    <string name="quality_bandwidth_no_limit">≈ %1$d кбіт/с</string>
+    <string name="quality_voice_settings">Voice settings</string>
+    <string name="quality_open">Voice quality, ping %1$s</string>
+    <string name="channel_audio_open">Audio for this channel…</string>
+    <string name="channel_audio_title">Аудіо для цього каналу</string>
+    <string name="channel_audio_preset_voice">Голос</string>
+    <string name="channel_audio_preset_voice_sub">Типові</string>
+    <string name="channel_audio_preset_music">Музика</string>
+    <string name="channel_audio_preset_music_sub">Якість + %1$d кбіт/с</string>
+    <string name="channel_audio_preset_jam">Джем</string>
+    <string name="channel_audio_preset_jam_sub">Низька затримка</string>
+    <string name="channel_audio_music_sub">Кодер налаштовано на музику; шумозаглушення вимкнено.</string>
+    <string name="channel_audio_low_latency_sub">Найменші пакети. Більше трафіку, менша стійкість.</string>
+    <string name="channel_audio_on">увімк.</string>
+    <string name="channel_audio_off">вимк.</string>
+    <string name="channel_audio_follow">Follow global setting (%1$s)</string>
+    <string name="channel_audio_follows">Follows global setting (%1$s)</string>
+    <string name="channel_audio_bitrate">Bitrate cap</string>
+    <string name="channel_audio_server_limit">Обмеження сервера %1$d кбіт/с</string>
+    <string name="channel_audio_no_server_limit">Без обмеження сервера</string>
+    <string name="channel_audio_note">Applies when you join this channel, only on this device. Other people are not affected.</string>
+    <string name="channel_audio_remove">Видалити профіль</string>
+    <string name="channel_audio_save">Зберегти</string>
+</resources>

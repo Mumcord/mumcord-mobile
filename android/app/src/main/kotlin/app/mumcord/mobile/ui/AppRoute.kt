@@ -49,6 +49,7 @@ import app.mumcord.mobile.ui.connected.ChatEnvironment
 import app.mumcord.mobile.ui.connected.ConnectedSheetHost
 import app.mumcord.mobile.ui.connected.ConnectedShell
 import app.mumcord.mobile.ui.connected.ConnectedTab
+import app.mumcord.mobile.ui.connected.ImportStandardWordsSheet
 import app.mumcord.mobile.ui.connected.MicrophoneNotice
 import app.mumcord.mobile.ui.connected.MicrophoneSystem
 import app.mumcord.mobile.ui.connected.MorePage
@@ -56,6 +57,8 @@ import app.mumcord.mobile.ui.connected.ServerListMoreScreen
 import app.mumcord.mobile.ui.connected.MoreUiState
 import app.mumcord.mobile.ui.connected.NotificationSystem
 import app.mumcord.mobile.ui.connected.SettingsSheetHost
+import app.mumcord.mobile.ui.connected.VoiceQualitySheetHost
+import app.mumcord.mobile.ui.connected.VoiceQualityUiState
 import app.mumcord.mobile.ui.connected.rememberMicrophoneSystem
 import app.mumcord.mobile.ui.connected.rememberNotificationSystem
 import app.mumcord.mobile.ui.crash.CrashClock
@@ -143,6 +146,7 @@ fun AppRoute(
     val messages by viewModel.messagesState.collectAsStateWithLifecycle()
     val conversation by viewModel.conversationState.collectAsStateWithLifecycle()
     val more by viewModel.moreState.collectAsStateWithLifecycle()
+    val voiceQuality by viewModel.voiceQualityState.collectAsStateWithLifecycle()
     val updateNotice by viewModel.updateNotice.collectAsStateWithLifecycle()
     val crash by viewModel.crashState.collectAsStateWithLifecycle()
     val cameraShare = viewModel.cameraShare?.let { controller ->
@@ -164,6 +168,10 @@ fun AppRoute(
     }
     // A finished backup goes to the share sheet once.
     // A theme to share goes to the share sheet once.
+    // The voice settings and the live figures are read while the settings or the voice view
+    // with its ping chip are on screen.
+    val showsVoiceQuality = more?.page == MorePage.Settings || uiState.connected?.voice?.open == true
+    if (showsVoiceQuality) LaunchedEffect(Unit) { viewModel.voiceQuality.watch() }
     val themesLocal by viewModel.more.themes.local.collectAsStateWithLifecycle()
     val themeShare = themesLocal.shareText
     val context = LocalContext.current
@@ -194,6 +202,7 @@ fun AppRoute(
             messages = messages,
             conversation = conversation,
             more = more,
+            voiceQuality = voiceQuality,
             updateNotice = updateNotice,
             crash = crash,
             avatarImages = avatarImages,
@@ -243,6 +252,7 @@ fun AppContent(
     messages: MessagesUiState? = null,
     conversation: ChatUiState? = null,
     more: MoreUiState? = null,
+    voiceQuality: VoiceQualityUiState = VoiceQualityUiState(),
     updateNotice: AvailableUpdate? = null,
     crash: CrashLocal = CrashLocal(),
     avatarImages: ChatImageSystem = ChatImageSystem(pickPhoto = {}, takePhoto = {}),
@@ -267,6 +277,7 @@ fun AppContent(
     // The More tab of a connection, or the server list's More screen without one.
     val onMoreTab = (uiState.connected?.tab == ConnectedTab.More || uiState.screen == AppScreen.More) && !covered
     val settingsSheet = more?.settings?.takeIf { it.sheet != null && onMoreTab }
+    val importWordsCount = more?.ownWords?.importCount?.takeIf { onMoreTab }
     val serverThemeSheet = uiState.form?.takeIf { it.themeSheet && uiState.screen == AppScreen.ServerForm }
     val profileSheet = more?.profileEdit?.takeIf { it.edit.sheet != null && onMoreTab }
     val themesSheet = more?.themes?.takeIf { it.sheet != null && onMoreTab }
@@ -281,7 +292,7 @@ fun AppContent(
     // The crash sheets were opened by the user on the server list or under About.
     val crashSheet = crash.upload != null || crash.confirm != null
     val sheetOpen = prompt != null || crashSheet || overlay != null || scanExplain || identitySheet != null ||
-        connectedSheet != null || messagesSheet != null || settingsSheet != null ||
+        connectedSheet != null || messagesSheet != null || settingsSheet != null || importWordsCount != null ||
         profileSheet != null || themesSheet != null || serverThemeSheet != null ||
         chatOverlay?.sheet != null || chatOverlay?.viewer != null
     Box(Modifier.fillMaxSize()) {
@@ -439,6 +450,8 @@ fun AppContent(
                         streams = streams,
                         streamActions = viewModel.streams,
                         camera = camera,
+                        voicePingMs = voiceQuality.pingMs,
+                        onVoiceQuality = viewModel.voiceQuality::openPanel,
                     )
                 }
             }
@@ -521,9 +534,13 @@ fun AppContent(
                 onMicrophoneNotNow = viewModel::microphoneNotNow,
                 onNotificationsContinue = notifications.ask,
                 onNotificationsNotNow = viewModel::notificationsNotNow,
+                onChannelAudio = viewModel.voiceQuality::openChannelAudio,
             )
+            voiceQuality.panel != null || voiceQuality.channelAudio != null ->
+                VoiceQualitySheetHost(voiceQuality, viewModel.voiceQuality, topInsets, bottomInsets)
             messagesSheet != null -> MessagesSheetHost(messagesSheet, viewModel.messages, topInsets, bottomInsets)
             settingsSheet != null -> SettingsSheetHost(settingsSheet, viewModel.more, topInsets, bottomInsets)
+            importWordsCount != null -> ImportStandardWordsSheet(importWordsCount, viewModel.more, topInsets, bottomInsets)
             profileSheet != null -> AvatarSourceSheet(
                 hasAvatar = profileSheet.hasAvatar,
                 onLibrary = avatarImages.pickPhoto,

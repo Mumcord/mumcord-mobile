@@ -4,8 +4,10 @@ package app.mumcord.mobile.ui.connected
 import app.mumcord.mobile.bridge.ActivityEntry
 import app.mumcord.mobile.bridge.ActivityKind
 import app.mumcord.mobile.bridge.BridgeEvent
+import app.mumcord.mobile.bridge.ContentFilterSettings
 import app.mumcord.mobile.bridge.DefaultOutput
 import app.mumcord.mobile.bridge.DirectConnections
+import app.mumcord.mobile.bridge.NoiseSuppression
 import app.mumcord.mobile.bridge.TalkMode
 import app.mumcord.mobile.session.AppLanguages
 import app.mumcord.mobile.session.FAKE_MOBILE_SETTINGS
@@ -16,6 +18,7 @@ import app.mumcord.mobile.session.IdleDisconnect
 import app.mumcord.mobile.session.IdleTimes
 import app.mumcord.mobile.session.MOCKUP_GAMING
 import app.mumcord.mobile.session.SessionRepository
+import app.mumcord.mobile.session.currentEmojiLanguage
 import app.mumcord.mobile.session.mockupVoiceServer
 import app.mumcord.mobile.session.savedServer
 import app.mumcord.mobile.ui.AppViewModel
@@ -117,6 +120,8 @@ class SettingsUiTest {
 
         viewModel.connected.selectTab(ConnectedTab.More)
         viewModel.more.openSettings()
+        // What the app does while the settings are on screen.
+        backgroundScope.launch { viewModel.voiceQuality.watch() }
         runCurrent()
 
         val settings = viewModel.settings!!
@@ -129,7 +134,7 @@ class SettingsUiTest {
         assertFalse("Show sender only", settings.senderOnly)
         assertNull("History is kept", settings.app.historyMaxAgeDays)
         assertEquals(TalkMode.VOICE_ACTIVITY, settings.talkMode)
-        assertEquals("Read from the engine", false, settings.noiseSuppression)
+        assertEquals("Read from the engine", NoiseSuppression.STANDARD, settings.voiceQuality?.noiseSuppression)
         assertFalse("This phone has no earpiece", settings.hasEarpiece)
 
         viewModel.more.back()
@@ -148,7 +153,7 @@ class SettingsUiTest {
         viewModel.more.changeMobile { it.copy(idleDisconnect = true) }
         viewModel.more.changeApp { it.copy(notifyPrivateMessages = false) }
         viewModel.more.changeApp { it.copy(notifyMentions = false) }
-        viewModel.more.setNoiseSuppression(true)
+        viewModel.more.selectNoiseSuppression(NoiseSuppression.ADVANCED)
         viewModel.more.setSenderOnly(true)
         runCurrent()
 
@@ -162,12 +167,12 @@ class SettingsUiTest {
         assertFalse(engine.appSettings.notifyPrivateMessages)
         assertFalse(engine.appSettings.notifyMentions)
         assertTrue("The other shared settings stay", engine.appSettings.linkPreviews)
-        assertTrue(engine.noiseSuppression)
+        assertEquals(NoiseSuppression.ADVANCED, engine.noiseSuppression)
         assertTrue(messageSettings.senderOnly.value)
         val shown = viewModel.settings!!
         assertEquals("The screen shows what was saved", expected, shown.mobile)
         assertEquals(engine.appSettings, shown.app)
-        assertEquals(true, shown.noiseSuppression)
+        assertEquals(NoiseSuppression.ADVANCED, shown.voiceQuality?.noiseSuppression)
         assertTrue(shown.senderOnly)
     }
 
@@ -374,5 +379,108 @@ class SettingsUiTest {
         runCurrent()
         assertEquals(2_048uL, viewModel.settings!!.previewCacheCleared)
         assertEquals(0uL, engine.previewCacheBytes)
+    }
+
+    // ----- content filter (FR-5.151, FR-5.152, AC-5.64) -----
+
+    @Test
+    fun hideOffensiveWordsIsOffAfterAFreshInstallAndSavedAtOnce() = runTest(dispatcher) {
+        val viewModel = connected()
+        viewModel.more.openSettings()
+        runCurrent()
+        assertEquals(ContentFilterSettings(enabled = false, ownWords = emptyList()), viewModel.settings!!.contentFilter)
+        assertEquals("The app names the language it shows", listOf(currentEmojiLanguage()), engine.contentFilterLanguages.distinct())
+
+        viewModel.more.setHideOffensiveWords(true)
+        runCurrent()
+        assertTrue(engine.contentFilter.enabled)
+        assertTrue(viewModel.settings!!.contentFilter.enabled)
+
+        viewModel.more.setHideOffensiveWords(false)
+        runCurrent()
+        assertFalse(engine.contentFilter.enabled)
+        assertFalse(viewModel.settings!!.contentFilter.enabled)
+    }
+
+    @Test
+    fun importingTheStandardListAsksWithTheCountAndSkipsOwnWords() = runTest(dispatcher) {
+        val viewModel = connected()
+        engine.standardWords = listOf("darn", "Heck", "blast")
+        engine.setContentFilter(ContentFilterSettings(enabled = true, ownWords = listOf("heck")))
+        viewModel.more.openSettings()
+        viewModel.more.openOwnWords()
+        runCurrent()
+        assertNull("Nothing asked yet", viewModel.moreState.value!!.ownWords!!.importCount)
+
+        viewModel.more.requestImportStandardWords()
+        runCurrent()
+        assertEquals("The own word is skipped", 2, viewModel.moreState.value!!.ownWords!!.importCount)
+        viewModel.more.cancelImportStandardWords()
+        runCurrent()
+        assertNull(viewModel.moreState.value!!.ownWords!!.importCount)
+        assertEquals(listOf("heck"), engine.contentFilter.ownWords)
+
+        viewModel.more.requestImportStandardWords()
+        runCurrent()
+        viewModel.more.confirmImportStandardWords()
+        runCurrent()
+        assertEquals(listOf("heck", "darn", "blast"), engine.contentFilter.ownWords)
+        assertEquals(listOf("heck", "darn", "blast"), viewModel.moreState.value!!.ownWords!!.words)
+        assertNull(viewModel.moreState.value!!.ownWords!!.importCount)
+
+        // Asked again, there is nothing left to add.
+        viewModel.more.requestImportStandardWords()
+        runCurrent()
+        assertEquals(0, viewModel.moreState.value!!.ownWords!!.importCount)
+        viewModel.more.confirmImportStandardWords()
+        runCurrent()
+        assertEquals(listOf("heck", "darn", "blast"), engine.contentFilter.ownWords)
+    }
+
+    @Test
+    fun ownWordsAreAddedRemovedAndAWordTheBridgeRefusesIsSaid() = runTest(dispatcher) {
+        val viewModel = connected()
+        viewModel.more.openSettings()
+        viewModel.more.openOwnWords()
+        runCurrent()
+        val empty = viewModel.moreState.value!!.ownWords!!
+        assertTrue(empty.words.isEmpty())
+        assertFalse("Nothing typed", empty.canAdd)
+
+        viewModel.more.changeWordDraft("  Brokkoli ")
+        runCurrent()
+        assertTrue(viewModel.moreState.value!!.ownWords!!.canAdd)
+        viewModel.more.addOwnWord()
+        viewModel.more.changeWordDraft("Zonk")
+        runCurrent()
+        viewModel.more.addOwnWord()
+        runCurrent()
+        assertEquals(listOf("Brokkoli", "Zonk"), engine.contentFilter.ownWords)
+        assertFalse("Added on their own, the filter stays off", engine.contentFilter.enabled)
+        val listed = viewModel.moreState.value!!.ownWords!!
+        assertEquals(listOf("Brokkoli", "Zonk"), listed.words)
+        assertEquals("The field is empty again", "", listed.draft)
+
+        viewModel.more.changeWordDraft("zonk")
+        runCurrent()
+        assertFalse("Already in the list", viewModel.moreState.value!!.ownWords!!.canAdd)
+
+        viewModel.more.changeWordDraft("!!!")
+        viewModel.more.addOwnWord()
+        runCurrent()
+        assertTrue(viewModel.moreState.value!!.ownWords!!.refused)
+        assertEquals("!!!", viewModel.moreState.value!!.ownWords!!.draft)
+        viewModel.more.changeWordDraft("!!")
+        runCurrent()
+        assertFalse("Typing again clears the error", viewModel.moreState.value!!.ownWords!!.refused)
+
+        viewModel.more.removeOwnWord("Brokkoli")
+        runCurrent()
+        assertEquals(listOf("Zonk"), engine.contentFilter.ownWords)
+
+        viewModel.more.back()
+        runCurrent()
+        assertEquals("Back to the settings", MorePage.Settings, viewModel.moreState.value!!.page)
+        assertEquals(listOf("Zonk"), viewModel.settings!!.contentFilter.ownWords)
     }
 }

@@ -91,6 +91,7 @@ impl MumcordEngine {
     /// New entries arrive as [`BridgeEvent::ActivityAdded`](crate::BridgeEvent::ActivityAdded).
     /// Names are the server's text and untrusted.
     pub fn activity_log(&self) -> Vec<ActivityEntry> {
-        lock(&self.connection).activity.newest_first()
+        let log = lock(&self.connection).activity.newest_first();
+        self.filter.mask(log)
     }
 }

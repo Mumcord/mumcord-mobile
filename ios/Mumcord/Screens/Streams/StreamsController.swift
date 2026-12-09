@@ -177,6 +177,13 @@ final class StreamsController {
         update(next)
     }
 
+    /// The mini window was dragged or moved with an accessibility action to `corner`.
+    func moveMiniWindow(_ corner: MiniCorner) {
+        var next = local
+        next.miniCorner = corner
+        update(next)
+    }
+
     /// The full screen's rotate button: landscape, or back to following the phone.
     func toggleLandscape() {
         var next = local

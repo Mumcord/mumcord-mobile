@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- Written by scripts/translations.py from Mumcord 1420572d0528 (ui/src/locales/nb) and i18n/mobile/nb.json. Do not edit by hand. -->
+<resources>
+    <string name="reactions_react">Legg til reaksjon</string>
+    <string name="reactions_quick_row">Hurtigreaksjoner</string>
+    <string name="reactions_more">Flere reaksjoner</string>
+    <string name="reactions_view">Se reaksjoner</string>
+    <string name="reactions_title">Reaksjoner</string>
+    <string name="reactions_you">Du</string>
+    <string name="reactions_from_history">Noen reaksjoner kommer fra historikken til %1$s.</string>
+    <string name="reactions_from_history_many">Noen reaksjoner kommer fra historikken til %1$s og andre.</string>
+    <string name="reactions_not_connected">Du er ikke tilkoblet.</string>
+    <string name="reactions_message_full">Denne meldingen har allerede 20 ulike reaksjoner.</string>
+    <string name="reactions_person_full">Du kan bruke opptil 10 ulike reaksjoner på én melding.</string>
+    <string name="reactions_show_more">Vis flere reaksjoner (%1$d)</string>
+    <string name="reactions_show_fewer">Vis færre</string>
+    <string name="reactions_added">Reaksjon lagt til</string>
+    <string name="reactions_removed">Reaksjon fjernet</string>
+    <string name="reactions_failed">Reaksjonen kunne ikke lagres.</string>
+    <string name="reactions_add_own">Add your reaction</string>
+    <string name="reactions_remove_own">Remove your reaction</string>
+    <plurals name="reactions_chip">
+        <item quantity="one">%1$s, %2$d reaction</item>
+        <item quantity="other">%1$s, %2$d reactions</item>
+    </plurals>
+    <plurals name="reactions_chip_own">
+        <item quantity="one">%1$s, %2$d reaction, including you</item>
+        <item quantity="other">%1$s, %2$d reactions, including you</item>
+    </plurals>
+    <string name="emoji_search">Søk etter emoji</string>
+    <string name="emoji_search_results">Søkeresultater</string>
+    <string name="emoji_no_results">Fant ingen emoji</string>
+    <string name="emoji_skin_tone">Hudfarge</string>
+    <string name="emoji_no_skin_tone">Ingen hudfarge</string>
+    <string name="emoji_category_recent">Nylig brukt</string>
+    <string name="emoji_category_smileys">Smilefjes og følelser</string>
+    <string name="emoji_category_people">Mennesker og kropp</string>
+    <string name="emoji_category_animals">Dyr og natur</string>
+    <string name="emoji_category_food">Mat og drikke</string>
+    <string name="emoji_category_activities">Aktiviteter</string>
+    <string name="emoji_category_travel">Reise og steder</string>
+    <string name="emoji_category_objects">Objekter</string>
+    <string name="emoji_category_symbols">Symboler</string>
+    <string name="emoji_category_flags">Flagg</string>
+</resources>

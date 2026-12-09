@@ -1,0 +1,48 @@
+# SPDX-License-Identifier: CC-BY-4.0
+# From the "List of Dirty, Naughty, Obscene, and Otherwise Bad Words" (LDNOOBW), file sv,
+# commit 5faf2ba42d7b1c0977169ec3611df25a3c08eb13 of
+# https://github.com/LDNOOBW/List-of-Dirty-Naughty-Obscene-and-Otherwise-Bad-Words
+# Changed: these comment lines added. One word or phrase per line.
+arsle
+brutta
+discofitta
+dra åt helvete
+fan
+fitta
+fittig
+för helvete
+helvete
+hård
+jävlar
+knulla
+kuk
+kuksås
+kötthuvud
+köttnacke
+moona
+moonade
+moonar
+moonat
+mutta
+nigger
+neger
+olla
+pippa
+pitt
+prutt
+pök
+runka
+röv
+rövhål
+rövknulla
+satan
+skita
+skit ner dig
+skäggbiff
+snedfitta
+snefitta
+stake
+subba
+sås
+sätta på
+tusan

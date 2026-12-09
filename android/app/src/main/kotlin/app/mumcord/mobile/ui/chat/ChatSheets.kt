@@ -119,6 +119,8 @@ fun ChatOverlays(
         )
         is ChatSheet.LinkWarning -> LinkWarningSheet(sheet, actions, topInsets, bottomInsets)
         is ChatSheet.MessageActions -> MessageActionsSheet(sheet, actions, topInsets, bottomInsets)
+        is ChatSheet.EmojiPicker -> EmojiPickerSheet(sheet, actions, topInsets, bottomInsets)
+        is ChatSheet.Reactions -> ReactionsSheet(sheet, actions, topInsets, bottomInsets)
         is ChatSheet.DeleteMessage -> DeleteMessageSheet(sheet, actions, topInsets, bottomInsets)
         null -> Unit
     }
@@ -294,10 +296,20 @@ private fun MessageActionsSheet(
     val message = sheet.message
     // The name is untrusted text and shown as plain characters.
     SheetOverlay(stringResource(R.string.chat_actions_title, message.senderName), actions::dismissSheet, topInsets, bottomInsets) {
+        if (sheet.quick.isNotEmpty()) QuickReactionRow(message.id, sheet.quick, actions)
         MumcordList(horizontalMargin = MumcordSpace.s1) {
+            if (message.reactions.isNotEmpty()) {
+                MumcordListRow(
+                    title = stringResource(R.string.reactions_view),
+                    icon = MumcordIcons.Smile,
+                    onClick = { actions.openReactions(message.id) },
+                    modifier = Modifier.testTag(MESSAGE_ACTION_VIEW_REACTIONS_TEST_TAG),
+                )
+            }
             MumcordListRow(
                 title = stringResource(R.string.chat_reply_action),
                 icon = MumcordIcons.Message,
+                divider = message.reactions.isNotEmpty(),
                 onClick = { actions.startReply(message) },
                 modifier = Modifier.testTag(MESSAGE_ACTION_REPLY_TEST_TAG),
             )

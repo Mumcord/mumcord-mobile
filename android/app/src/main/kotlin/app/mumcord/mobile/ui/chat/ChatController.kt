@@ -9,8 +9,12 @@ import app.mumcord.mobile.bridge.MentionCandidate
 import app.mumcord.mobile.bridge.SafeLink
 import app.mumcord.mobile.session.ChatRepository
 import app.mumcord.mobile.session.ConnectionError
+import app.mumcord.mobile.session.EmojiData
 import app.mumcord.mobile.session.Outcome
+import app.mumcord.mobile.session.currentEmojiLanguage
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -19,8 +23,10 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * What the user does in one chat: reading back, writing, replying, sending pictures and GIFs.
@@ -34,6 +40,8 @@ import kotlinx.coroutines.launch
  *   its text to the next person.
  * @param copier copies a file the user picked into the app, before it is shared.
  * @param mobileData whether the phone is on mobile data; downloads and shares then say so.
+ * @param emojiData the emoji of the picker and their names; [emojiDispatcher] reads them off
+ *   the main thread, in the [language] of the app (its desktop code).
  */
 class ChatController(
     private val chats: ChatRepository,
@@ -45,6 +53,9 @@ class ChatController(
     private val editWindowMs: () -> Long? = { null },
     private val copier: FileCopier = FileCopier { _, _ -> false },
     mobileData: Flow<Boolean> = flowOf(false),
+    private val emojiData: EmojiData = EmojiData.Bridge,
+    private val emojiDispatcher: CoroutineDispatcher = Dispatchers.Default,
+    private val language: () -> String = ::currentEmojiLanguage,
 ) {
     private val mutableLocal = MutableStateFlow(ChatLocal())
     val local: StateFlow<ChatLocal> = mutableLocal.asStateFlow()
@@ -53,6 +64,7 @@ class ChatController(
     private val resumed = MutableStateFlow(false)
     private var pageJob: Job? = null
     private var mentionJob: Job? = null
+    private var emojiSearchJob: Job? = null
     private var nextPendingId = 1L
     private var nextFileKey = 1L
 
@@ -65,6 +77,8 @@ class ChatController(
             }
         }
         scope.launch { chats.changed.collect { message -> mutableLocal.update { it.changed(message) } } }
+        // The bridge masks the messages with the changed content filter: read the chat again.
+        scope.launch { chats.contentFilterChanges.collect { mutableLocal.value.chat?.let(::open) } }
         scope.launch {
             combine(shown, resumed) { tab, front -> tab && front }.distinctUntilChanged().collect { visible ->
                 mutableLocal.update { it.copy(visible = visible) }
@@ -76,6 +90,15 @@ class ChatController(
         scope.launch { chats.fileCards.collect { card -> mutableLocal.update { it.fileCardChanged(card) } } }
         scope.launch { chats.fileChips.collect { chip -> mutableLocal.update { it.fileChipChanged(chip) } } }
         scope.launch { mobileData.distinctUntilChanged().collect { metered -> mutableLocal.update { it.copy(onMobileData = metered) } } }
+        scope.launch {
+            chats.reactions.collect { change -> mutableLocal.update { it.reactionsChanged(change.messageId, change.reactions) } }
+        }
+        // The chips are read out by the names of their emoji, in the app's language.
+        scope.launch {
+            mutableLocal.map { local -> local.messages.flatMapTo(HashSet()) { message -> message.reactions.map { it.emoji } } }
+                .distinctUntilChanged()
+                .collect(::nameEmoji)
+        }
     }
 
     private fun open(chat: ChatId?) {
@@ -432,6 +455,123 @@ class ChatController(
     fun openActions(message: ChatMessage) {
         if (!message.hasActions()) return
         mutableLocal.update { it.copy(actions = MessageActions(message.id, editAction(message, now(), editWindow(it)))) }
+        if (message.canReact) loadPicks()
+    }
+
+    // ----- reactions -----
+
+    private suspend fun names(emoji: Collection<String>, language: String): Map<String, String> =
+        withContext(emojiDispatcher) { emoji.associateWith { emojiData.name(it, language) } }
+
+    private suspend fun nameEmoji(emoji: Set<String>) {
+        val language = language()
+        val known = mutableLocal.value.emoji.takeIf { it.language == language }?.names.orEmpty()
+        val missing = emoji - known.keys
+        if (missing.isEmpty()) return
+        val found = names(missing, language)
+        mutableLocal.update { state ->
+            val before = state.emoji.takeIf { it.language == language }?.names.orEmpty()
+            state.copy(emoji = state.emoji.copy(language = language, names = before + found).forLanguage(language))
+        }
+    }
+
+    /** What the emoji state keeps of another language goes when the app's language changed. */
+    private fun EmojiLocal.forLanguage(language: String): EmojiLocal =
+        if (this.language == language) this else EmojiLocal(language = language, names = names)
+
+    /** Reads the quick row, "Recently used" and the names of the skin tones again. */
+    private fun loadPicks() {
+        val language = language()
+        scope.launch {
+            val picks = chats.emojiPicks(language) ?: return@launch
+            val toneNames = withContext(emojiDispatcher) { emojiData.toneNames(language) }
+            mutableLocal.update {
+                val emoji = it.emoji.copy(language = language).let { e -> if (it.emoji.language == language) e else e.copy(catalog = null) }
+                it.copy(emoji = emoji.copy(quick = picks.quick, recent = picks.recent, toneNames = toneNames))
+            }
+        }
+    }
+
+    /**
+     * Adds the user's reaction [emoji] (with its skin tone) to the message [messageId], or takes
+     * it back when it is there. Over a limit it says why instead (FR-27.43, FR-27.44).
+     */
+    fun react(messageId: String, emoji: String) {
+        val message = mutableLocal.value.messages.firstOrNull { it.id == messageId } ?: return
+        if (!message.canReact) return
+        val add = !message.reactedWith(emoji)
+        val block = if (add) reactionBlock(message.reactions, emoji) else null
+        if (block != null) {
+            val notice = if (block == ReactionBlock.MessageFull) ChatNotice.ReactionMessageFull else ChatNotice.ReactionPersonFull
+            mutableLocal.update { it.copy(notice = notice) }
+            return
+        }
+        mutableLocal.update { it.copy(actions = null, picker = null) }
+        scope.launch {
+            val result = chats.react(messageId, emoji, add)
+            mutableLocal.update {
+                when (result) {
+                    is Outcome.Ok -> it.reactionsChanged(messageId, result.value).copy(
+                        announcement = if (add) ChatAnnouncement.ReactionAdded else ChatAnnouncement.ReactionRemoved,
+                    )
+                    is Outcome.Failed -> it.copy(notice = ChatNotice.ReactionFailed)
+                }
+            }
+        }
+    }
+
+    /** "More" in the quick row or the "+" chip: the emoji picker for a reaction to [messageId]. */
+    fun openPicker(messageId: String) {
+        val message = mutableLocal.value.messages.firstOrNull { it.id == messageId } ?: return
+        if (!message.canReact) return
+        emojiSearchJob?.cancel()
+        mutableLocal.update { it.copy(actions = null, picker = EmojiPickerLocal(messageId)) }
+        loadPicks()
+        val language = language()
+        if (mutableLocal.value.emoji.let { it.catalog != null && it.language == language }) return
+        scope.launch {
+            val catalog = withContext(emojiDispatcher) { emojiData.catalog(language) }
+            mutableLocal.update { it.copy(emoji = it.emoji.forLanguage(language).copy(catalog = catalog)) }
+        }
+    }
+
+    /** The search field of the picker; an empty search shows the categories again. */
+    fun searchEmoji(query: String) {
+        val picker = mutableLocal.value.picker ?: return
+        emojiSearchJob?.cancel()
+        mutableLocal.update { it.copy(picker = picker.copy(query = query, results = null)) }
+        if (query.isBlank()) return
+        val language = language()
+        emojiSearchJob = scope.launch {
+            val results = chats.searchEmoji(query, language)
+            mutableLocal.update { state ->
+                val open = state.picker
+                if (open?.query == query) state.copy(picker = open.copy(results = results)) else state
+            }
+        }
+    }
+
+    /** The skin tone of every emoji, 0 (none) to 5; saved for the whole app. */
+    fun setSkinTone(tone: Int) {
+        scope.launch {
+            if (chats.setSkinTone(tone) is Outcome.Failed) mutableLocal.update { it.copy(notice = ChatNotice.ReactionFailed) }
+        }
+    }
+
+    /** "View reactions", or holding a chip: who reacted with which emoji. */
+    fun openReactions(messageId: String) =
+        mutableLocal.update { state ->
+            if (state.messages.any { it.id == messageId && it.reactions.isNotEmpty() }) {
+                state.copy(actions = null, reactionsOf = messageId)
+            } else {
+                state
+            }
+        }
+
+    /** "+N" and "Show fewer" under a message with more than ten chips. */
+    fun toggleChips(messageId: String) = mutableLocal.update {
+        val expanded = if (messageId in it.expandedChips) it.expandedChips - messageId else it.expandedChips + messageId
+        it.copy(expandedChips = expanded)
     }
 
     /** "Edit": the text of the message goes into the message field. */
@@ -606,6 +746,8 @@ class ChatController(
             sheet = null,
             linkWarning = null,
             actions = null,
+            picker = null,
+            reactionsOf = null,
             deleteAsk = it.deleteAsk.takeIf { _ -> it.deleting },
             downloadAsk = null,
             openAsk = null,

@@ -120,7 +120,18 @@ final class FakeEngine: EngineClient, @unchecked Sendable {
         notifyMentions: true,
         directConnections: .ask
     )
-    private var _noiseSuppression = false
+    private var _noiseSuppression = NoiseSuppression.standard
+    private var _voiceQuality = VoiceQualitySettings(musicQuality: false, lowLatency: false, bitrateKbps: 96)
+    private var _channelAudioProfiles: [UInt32: ChannelAudioProfile] = [:]
+    /// The figures of mockup `24-voice-quality-panel`: 24 ms, 72 of at most 128 kbit/s.
+    private var _link: VoiceLink? = VoiceLink(
+        pingMs: 24,
+        lossPermille: 0,
+        sendBitrateKbps: 72,
+        serverLimitKbps: 128,
+        bandwidthKbps: 87,
+        bandwidthPermille: 678
+    )
     private var _voiceSettingsFailure: BridgeError?
     private var _mobileSettingsSaveDelay: Duration?
     private var _mobileSettingsSaves = 0
@@ -822,13 +833,14 @@ final class FakeEngine: EngineClient, @unchecked Sendable {
     }
 
     func chatPage(chat: ChatId, before: String?, limit: UInt32) async throws -> ChatPage {
-        try locked {
+        let (page, hasMore) = try locked {
             if let failure = _pageFailure { throw failure }
             let all = _messages[chat] ?? []
             let end = before.flatMap { id in all.firstIndex { $0.id == id } } ?? all.count
             let start = max(0, end - Int(limit))
-            return ChatPage(messages: Array(all[start..<end]), hasMore: start > 0)
+            return (Array(all[start..<end]), start > 0)
         }
+        return ChatPage(messages: page.map(masked), hasMore: hasMore)
     }
 
     func sendMessage(chat: ChatId, text: String, replyTo: ReplyQuote?) async throws -> ChatMessage {
@@ -861,6 +873,64 @@ final class FakeEngine: EngineClient, @unchecked Sendable {
             return message
         }
         return changed(message)
+    }
+
+    // MARK: Reactions
+
+    /// The user's name in reactions.
+    var reactorName = "Lea"
+    private var _reactCalls: [(messageId: String, emoji: String, add: Bool)] = []
+    private var _recentEmoji: [String] = []
+
+    /// Every reaction command, in order.
+    var reactCalls: [(messageId: String, emoji: String, add: Bool)] { locked { _reactCalls } }
+
+    /// "Recently used" of the picker.
+    var recentEmoji: [String] {
+        get { locked { _recentEmoji } }
+        set { locked { _recentEmoji = newValue } }
+    }
+
+    func reactToMessage(messageId: String, emoji: String, add: Bool) async throws -> [Reaction] {
+        let reactions: [Reaction] = try locked {
+            _reactCalls.append((messageId, emoji, add))
+            guard let (chat, index) = _messages.lazy.compactMap({ chat, list in
+                list.firstIndex { $0.id == messageId }.map { (chat, $0) }
+            }).first else { throw BridgeError.NotFound(detail: "unknown message") }
+            var chips = _messages[chat]![index].reactions.compactMap { chip -> Reaction? in
+                guard chip.emoji == emoji, chip.own else { return chip }
+                var next = chip
+                next.count -= 1
+                next.own = false
+                next.reactors.removeAll(where: \.own)
+                return next.count > 0 ? next : nil
+            }
+            if add {
+                if let at = chips.firstIndex(where: { $0.emoji == emoji }) {
+                    chips[at].count += 1
+                    chips[at].own = true
+                    chips[at].reactors.insert(Reactor(name: reactorName, own: true), at: 0)
+                } else {
+                    chips.append(Reaction(emoji: emoji, count: 1, own: true, reactors: [Reactor(name: reactorName, own: true)], reporters: []))
+                }
+            }
+            _messages[chat]![index].reactions = chips
+            return chips
+        }
+        emit(.chatReactionsChanged(messageId: messageId, reactions: reactions))
+        return reactions
+    }
+
+    func emojiPicks(language: String) async throws -> EmojiPicks {
+        let all = emojiCatalog(language: language).sections.flatMap(\.emoji)
+        let find = { (emoji: String) in all.first { $0.emoji == emoji } }
+        return EmojiPicks(quick: ChatMockup.quickReactions.compactMap(find), recent: recentEmoji.compactMap(find))
+    }
+
+    /// A plain name search over the real emoji data; the engine ranks better.
+    func searchEmoji(query: String, language: String, limit: UInt32) async throws -> [EmojiInfo] {
+        let all = emojiCatalog(language: language).sections.flatMap(\.emoji)
+        return Array(all.filter { $0.name.localizedCaseInsensitiveContains(query) }.prefix(Int(limit)))
     }
 
     func deleteMessage(chat: ChatId, messageId: String) async throws -> ChatMessage {
@@ -1123,10 +1193,28 @@ final class FakeEngine: EngineClient, @unchecked Sendable {
         locked { _mobileSettingsSaves }
     }
 
-    /// Whether the engine has noise suppression switched on.
-    var noiseSuppression: Bool {
+    /// The engine's noise suppression level.
+    var noiseSuppression: NoiseSuppression {
         get { locked { _noiseSuppression } }
         set { locked { _noiseSuppression = newValue } }
+    }
+
+    /// The global bitrate, Music quality and low-latency mode.
+    var voiceQuality: VoiceQualitySettings {
+        get { locked { _voiceQuality } }
+        set { locked { _voiceQuality = newValue } }
+    }
+
+    /// The audio profiles saved for the channels, by channel.
+    var channelAudioProfiles: [UInt32: ChannelAudioProfile] {
+        get { locked { _channelAudioProfiles } }
+        set { locked { _channelAudioProfiles = newValue } }
+    }
+
+    /// The live figures `voiceLink` answers while connected.
+    var link: VoiceLink? {
+        get { locked { _link } }
+        set { locked { _link = newValue } }
     }
 
     /// While set, reading the voice settings and switching noise suppression fail with it.
@@ -1276,6 +1364,102 @@ final class FakeEngine: EngineClient, @unchecked Sendable {
         }
     }
 
+    // MARK: Content filter
+
+    private var _contentFilter = ContentFilterSettings(enabled: false, ownWords: [])
+    private var _contentFilterLanguages: [String] = []
+
+    private var _builtInWords: [String] = []
+
+    /// The languages the app named for the filter's built-in list, in order.
+    var contentFilterLanguages: [String] { locked { _contentFilterLanguages } }
+
+    /// The saved settings, set before the app starts.
+    var storedContentFilter: ContentFilterSettings {
+        get { locked { _contentFilter } }
+        set { locked { _contentFilter = newValue } }
+    }
+
+    /// Stands in for the bridge's built-in lists: masked like the own words while the filter is on.
+    var builtInWords: [String] {
+        get { locked { _builtInWords } }
+        set { locked { _builtInWords = newValue } }
+    }
+
+    func contentFilter() -> ContentFilterSettings {
+        locked { _contentFilter }
+    }
+
+    /// As the bridge: own words without a letter or digit are refused, repeats dropped, and a
+    /// change arrives as an event with the people as the new filter shows them.
+    func setContentFilter(settings: ContentFilterSettings) async throws -> ContentFilterSettings {
+        if settings.ownWords.contains(where: { !$0.contains(where: { $0.isLetter || $0.isNumber }) }) {
+            throw BridgeError.InvalidInput(detail: "not a word")
+        }
+        var seen = Set<String>()
+        let words = settings.ownWords.map { $0.trimmingCharacters(in: .whitespaces) }.filter { seen.insert($0.lowercased()).inserted }
+        let saved = ContentFilterSettings(enabled: settings.enabled, ownWords: words)
+        let people: [Person]? = locked {
+            guard _contentFilter != saved else { return nil }
+            _contentFilter = saved
+            return self.people.values.sorted { $0.session < $1.session }
+        }
+        guard let people else { return saved }
+        let shown = people.map { person in
+            var person = person
+            person.name = masked(person.name)
+            return person
+        }
+        emit(.contentFilterChanged(settings: saved, people: shown, activity: []))
+        return saved
+    }
+
+    func setContentFilterLanguage(language: String) {
+        locked { _contentFilterLanguages.append(language) }
+    }
+
+    /// Stands in for the bridge's built-in lists in use: "Import standard list" offers those that
+    /// are not own words yet.
+    func contentFilterStandardWords() -> [String] {
+        let (filter, builtIn) = locked { (_contentFilter, _builtInWords) }
+        let own = Set(filter.ownWords.map { $0.lowercased() })
+        return builtIn.filter { !own.contains($0.lowercased()) }
+    }
+
+    /// `text` as the bridge shows it: like the real filter, listed words are masked as whole
+    /// words (first letter, then asterisks) while the filter is on.
+    func masked(_ text: String) -> String {
+        let (filter, builtIn) = locked { (_contentFilter, _builtInWords) }
+        guard filter.enabled else { return text }
+        // Longer words first, so a phrase is masked before a word inside it.
+        let words = (builtIn + filter.ownWords).sorted { $0.count > $1.count }
+        return words.reduce(text) { text, word in
+            let pattern = "(?<![\\p{L}\\p{N}])\(NSRegularExpression.escapedPattern(for: word))(?![\\p{L}\\p{N}])"
+            guard let regex = try? NSRegularExpression(pattern: pattern, options: .caseInsensitive) else { return text }
+            var result = text
+            for match in regex.matches(in: text, range: NSRange(text.startIndex..., in: text)).reversed() {
+                guard let range = Range(match.range, in: result) else { continue }
+                let found = result[range]
+                result.replaceSubrange(range, with: String(found.prefix(1)) + String(repeating: "*", count: found.count - 1))
+            }
+            return result
+        }
+    }
+
+    private func masked(_ message: ChatMessage) -> ChatMessage {
+        var message = message
+        message.senderName = masked(message.senderName)
+        message.content.blocks = message.content.blocks.map { block in
+            guard case .paragraph(let spans) = block else { return block }
+            return .paragraph(spans: spans.map { span in
+                var span = span
+                span.text = masked(span.text)
+                return span
+            })
+        }
+        return message
+    }
+
     func appSettings() -> AppSettings {
         locked { _appSettings }
     }
@@ -1295,21 +1479,80 @@ final class FakeEngine: EngineClient, @unchecked Sendable {
     func voiceSettings() async throws -> VoiceSettings {
         try locked {
             if let failure = _voiceSettingsFailure { throw failure }
+            let active = activeAudioProfile()
             return VoiceSettings(
                 talkMode: _talkMode,
                 noiseSuppression: _noiseSuppression,
                 autoGain: true,
                 echoCancellation: .system,
-                bitrateLimitKbps: _bitrateLimits.last ?? nil
+                bitrateLimitKbps: _bitrateLimits.last ?? nil,
+                quality: _voiceQuality,
+                effectiveQuality: VoiceQualitySettings(
+                    musicQuality: active?.profile.musicQuality ?? _voiceQuality.musicQuality,
+                    lowLatency: active?.profile.lowLatency ?? _voiceQuality.lowLatency,
+                    bitrateKbps: active?.profile.bitrateKbps ?? _voiceQuality.bitrateKbps
+                ),
+                activeProfile: active,
+                bitrateMaxKbps: 128
             )
         }
     }
 
-    func setNoiseSuppression(on: Bool) async throws {
+    /// The profile of the user's channel, as the engine applies it on joining; call locked.
+    private func activeAudioProfile() -> ActiveAudioProfile? {
+        guard let channel = people[server.selfSession]?.channelId,
+              let profile = _channelAudioProfiles[channel] else { return nil }
+        return ActiveAudioProfile(channelId: channel, profile: profile)
+    }
+
+    func setNoiseSuppression(level: NoiseSuppression) async throws {
         try locked {
             if let failure = _voiceSettingsFailure { throw failure }
-            _noiseSuppression = on
+            _noiseSuppression = level
         }
+    }
+
+    func setVoiceQuality(change: VoiceQualityChange) async throws {
+        try locked {
+            if let failure = _voiceSettingsFailure { throw failure }
+            Self.apply(change, to: &_voiceQuality)
+        }
+    }
+
+    func adjustVoiceQuality(change: VoiceQualityChange) async throws {
+        try locked {
+            if let failure = _voiceSettingsFailure { throw failure }
+            guard let active = activeAudioProfile() else { return Self.apply(change, to: &_voiceQuality) }
+            var profile = active.profile
+            switch change {
+            case .bitrate(let kbps) where profile.bitrateKbps != nil: profile.bitrateKbps = kbps ?? 510
+            case .musicQuality(let on) where profile.musicQuality != nil: profile.musicQuality = on
+            case .lowLatency(let on) where profile.lowLatency != nil: profile.lowLatency = on
+            default: return Self.apply(change, to: &_voiceQuality)
+            }
+            _channelAudioProfiles[active.channelId] = profile
+        }
+    }
+
+    private static func apply(_ change: VoiceQualityChange, to quality: inout VoiceQualitySettings) {
+        switch change {
+        case .bitrate(let kbps): quality.bitrateKbps = kbps
+        case .musicQuality(let on): quality.musicQuality = on
+        case .lowLatency(let on): quality.lowLatency = on
+        }
+    }
+
+    func channelAudioProfile(channelId: UInt32) async throws -> ChannelAudioProfile? {
+        locked { _channelAudioProfiles[channelId] }
+    }
+
+    func setChannelAudioProfile(channelId: UInt32, profile: ChannelAudioProfile?) async throws {
+        locked { _channelAudioProfiles[channelId] = profile }
+        emit(.voiceSettingsChanged)
+    }
+
+    func voiceLink() async throws -> VoiceLink? {
+        locked { connection == .connected ? _link : nil }
     }
 
     func setBitrateLimitKbps(kbps: UInt32?) {

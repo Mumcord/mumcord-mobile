@@ -12,6 +12,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.espresso.Espresso
+import app.mumcord.mobile.bridge.NoiseSuppression
 import app.mumcord.mobile.bridge.TalkMode
 import app.mumcord.mobile.session.InMemoryMessageNotificationSettings
 import app.mumcord.mobile.design.theme.MumcordTheme
@@ -33,6 +34,8 @@ import app.mumcord.mobile.ui.connected.MicrophoneSystem
 import app.mumcord.mobile.ui.connected.SETTINGS_AUTOPLAY_TEST_TAG
 import app.mumcord.mobile.ui.connected.SETTINGS_HISTORY_TEST_TAG
 import app.mumcord.mobile.ui.connected.SETTINGS_LEVEL_TEST_TAG
+import app.mumcord.mobile.ui.connected.SETTINGS_LOW_LATENCY_TEST_TAG
+import app.mumcord.mobile.ui.connected.SETTINGS_MUSIC_TEST_TAG
 import app.mumcord.mobile.ui.connected.SETTINGS_NOISE_TEST_TAG
 import app.mumcord.mobile.ui.connected.SETTINGS_NOTIFY_MENTIONS_TEST_TAG
 import app.mumcord.mobile.ui.connected.SETTINGS_NOTIFY_PRIVATE_TEST_TAG
@@ -56,6 +59,15 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import app.mumcord.mobile.ui.connected.ownWordRemoveTestTag
+import androidx.compose.ui.test.hasSetTextAction
+import app.mumcord.mobile.ui.connected.OWN_WORDS_ADD_TEST_TAG
+import app.mumcord.mobile.ui.connected.OWN_WORDS_EMPTY_TEST_TAG
+import app.mumcord.mobile.ui.connected.SETTINGS_OWN_WORDS_TEST_TAG
+import app.mumcord.mobile.ui.connected.SETTINGS_HIDE_WORDS_TEST_TAG
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.performTextInput
 
 /**
  * The settings in the More tab (FR-5.100) and "disconnect when alone" (AC-5.30) on a
@@ -139,7 +151,12 @@ class SettingsUiFlowTest {
         compose.onNodeWithText("Voice activity").assertIsDisplayed()
         compose.onNodeWithTag(SETTINGS_LEVEL_TEST_TAG).assertIsDisplayed()
         await { shown(SETTINGS_NOISE_TEST_TAG) }
-        compose.onNodeWithTag(SETTINGS_NOISE_TEST_TAG).assertIsOff()
+        compose.onNodeWithText("Standard").assertIsDisplayed()
+        // The voice quality of mobile issue #48 with the desktop's defaults.
+        compose.onNodeWithText("96 kbit/s").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Maximum: 128 kbit/s. Loss on the connection can still lower it.").assertIsDisplayed()
+        compose.onNodeWithTag(SETTINGS_MUSIC_TEST_TAG).performScrollTo().assertIsOff()
+        compose.onNodeWithTag(SETTINGS_LOW_LATENCY_TEST_TAG).performScrollTo().assertIsOff()
         // The emulator's fake engine has no earpiece, so there is no default to choose.
         assertTrue(!shown(SETTINGS_OUTPUT_TEST_TAG))
         // Section headers are drawn in capitals; "Chat" is also the name of a tab.
@@ -159,7 +176,7 @@ class SettingsUiFlowTest {
         compose.onNodeWithTag(SETTINGS_NOTIFY_MENTIONS_TEST_TAG).assertIsOn()
         compose.onNodeWithTag(SETTINGS_SENDER_ONLY_TEST_TAG).assertIsOff()
 
-        tap(SETTINGS_NOISE_TEST_TAG)
+        tap(SETTINGS_MUSIC_TEST_TAG)
         tap(SETTINGS_AUTOPLAY_TEST_TAG)
         tap(SETTINGS_LOAD_MEDIA_TEST_TAG)
         tap(SETTINGS_REDUCED_VOICE_TEST_TAG)
@@ -170,9 +187,9 @@ class SettingsUiFlowTest {
         await {
             engine.mobileSettings.run { mobileDataAutoplayStreams && !mobileDataLoadMedia && mobileDataReducedVoice } &&
                 engine.appSettings.run { !notifyPrivateMessages && !notifyMentions } &&
-                engine.noiseSuppression && messageSettings.senderOnly.value
+                engine.voiceQuality.musicQuality && messageSettings.senderOnly.value
         }
-        compose.onNodeWithTag(SETTINGS_NOISE_TEST_TAG).assertIsOn()
+        compose.onNodeWithTag(SETTINGS_MUSIC_TEST_TAG).assertIsOn()
         compose.onNodeWithTag(SETTINGS_AUTOPLAY_TEST_TAG).assertIsOn()
         compose.onNodeWithTag(SETTINGS_LOAD_MEDIA_TEST_TAG).assertIsOff()
         compose.onNodeWithTag(SETTINGS_REDUCED_VOICE_TEST_TAG).assertIsOn()
@@ -182,6 +199,31 @@ class SettingsUiFlowTest {
 
         compose.onNodeWithContentDescription("Back to More").performClick()
         await { shown(MORE_SETTINGS_TEST_TAG) }
+    }
+
+    // The content filter (FR-5.151, FR-5.152, AC-5.64): off by default, the switch and the own words.
+    @Test
+    fun hideOffensiveWordsIsOffByDefaultAndOwnWordsAreAddedAndRemoved() {
+        connect()
+        openSettings()
+
+        compose.onNodeWithTag(SETTINGS_HIDE_WORDS_TEST_TAG).performScrollTo().assertIsOff()
+        tap(SETTINGS_HIDE_WORDS_TEST_TAG)
+        await { engine.contentFilter.enabled }
+        compose.onNodeWithTag(SETTINGS_HIDE_WORDS_TEST_TAG).assertIsOn()
+
+        tap(SETTINGS_OWN_WORDS_TEST_TAG)
+        compose.onNodeWithTag(OWN_WORDS_EMPTY_TEST_TAG).assertIsDisplayed()
+        compose.onNodeWithTag(OWN_WORDS_ADD_TEST_TAG).assertIsNotEnabled()
+        compose.onNode(hasSetTextAction()).performTextInput("Brokkoli")
+        compose.onNodeWithTag(OWN_WORDS_ADD_TEST_TAG).assertIsEnabled().performClick()
+        await { engine.contentFilter.ownWords == listOf("Brokkoli") }
+        compose.onNodeWithText("Brokkoli").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Remove Brokkoli").assertIsDisplayed()
+
+        compose.onNodeWithTag(ownWordRemoveTestTag("Brokkoli")).performClick()
+        await { engine.contentFilter.ownWords.isEmpty() }
+        compose.onNodeWithTag(OWN_WORDS_EMPTY_TEST_TAG).assertIsDisplayed()
     }
 
     @Test
@@ -200,6 +242,13 @@ class SettingsUiFlowTest {
         compose.onNodeWithTag(settingsOptionTestTag(2)).assertIsDisplayed().performClick()
         await { engine.talkMode == TalkMode.CONTINUOUS && !shown(settingsOptionTestTag(2)) }
         compose.onNodeWithText("Always on").assertIsDisplayed()
+
+        // The noise suppression level (mobile issue #49): Advanced (AI) is the third choice.
+        tap(SETTINGS_NOISE_TEST_TAG)
+        compose.onNodeWithText("Removes most background noise.").assertIsDisplayed()
+        compose.onNodeWithTag(settingsOptionTestTag(2)).assertIsDisplayed().performClick()
+        await { engine.noiseSuppression == NoiseSuppression.ADVANCED && !shown(settingsOptionTestTag(2)) }
+        compose.onNodeWithText("Advanced (AI)").assertIsDisplayed()
 
         tap(SETTINGS_HISTORY_TEST_TAG)
         compose.onNodeWithText("Older messages are deleted from this phone automatically. The server is not affected.")

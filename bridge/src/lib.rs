@@ -25,6 +25,13 @@
 //! [`BridgeEvent::ChatMessageChanged`] and replaces the one with the same id: it carries when
 //! it was edited, whether it is deleted, and an own change that was not sent yet.
 //!
+//! Reactions follow the desktop's rules (Mumcord spec 27): a message carries its chips
+//! ([`ChatMessage::reactions`]), [`MumcordEngine::react_to_message`] adds or removes the user's
+//! own, and every change, whoever made it, arrives as [`BridgeEvent::ChatReactionsChanged`].
+//! The emoji picker reads the desktop's emoji list with names in every language
+//! ([`emoji_catalog`], [`MumcordEngine::search_emoji`], [`MumcordEngine::emoji_picks`]); the
+//! skin tone is [`AppSettings::emoji_skin_tone`].
+//!
 //! # Identities and the transfer from the desktop
 //!
 //! An identity is the certificate the user is known by on servers. Certificate and key live
@@ -54,6 +61,16 @@
 //! [`AppSettings`] (language, chat, the notification switches, direct connections) are the settings the phone shares
 //! with the desktop's settings model; changes arrive as [`BridgeEvent::AppSettingsChanged`]. A
 //! notification switched off there never arrives as [`BridgeEvent::ChatNotification`].
+//!
+//! # Content filter
+//!
+//! "Hide offensive words" ([`ContentFilterSettings`], [`MumcordEngine::set_content_filter`]) is
+//! off by default. While it is on, the bridge masks listed words (`f***`) in everything it hands
+//! out for reading: messages, previews, names, comments, the activity log and notifications,
+//! in events and in command results alike. Stored text stays unchanged, and what the user edits
+//! is never masked. The app tells the language it shows
+//! ([`MumcordEngine::set_content_filter_language`]); [`BridgeEvent::ContentFilterChanged`] says
+//! when shown text must be read again. Everything runs on the phone.
 //!
 //! # Profile, moderation and the activity log
 //!
@@ -184,8 +201,10 @@ mod android;
 mod audio_abi;
 mod camera_send;
 mod chat;
+mod content_filter;
 mod convert;
 mod crash;
+mod emoji;
 mod engine;
 mod error;
 mod events;
@@ -205,6 +224,7 @@ mod themes;
 mod transfer;
 mod types;
 mod video;
+mod voice_quality;
 
 pub use audio_abi::{
     mumcord_audio_capture_push_f32, mumcord_audio_capture_push_i16,
@@ -219,12 +239,15 @@ pub use chat::{
     ContentBlock, Conversation, EditOffer, GifFavourite, ImageData, ImageRef, LinkKind,
     MentionCandidate, MessageContent, MessageRequest, MessageRequests, NotificationKind,
     PendingChange, PendingChangeKind, PendingChangeState, PrivateMessageRule,
-    PrivateMessageSettings, ReplyQuote, SafeLink, SentChatRequest, Span,
+    PrivateMessageSettings, Reaction, Reactor, ReplyQuote, SafeLink, SentChatRequest, Span,
+    emoji_catalog, emoji_name, emoji_tone_names,
 };
+pub use content_filter::ContentFilterSettings;
 pub use crash::{
     CrashKind, CrashReport, crash_delete, crash_delete_all, crash_install, crash_list, crash_read,
     crash_record_foreign, crash_take_unseen, crash_upload_preview,
 };
+pub use emoji::{EmojiCatalog, EmojiCategory, EmojiInfo, EmojiPicks, EmojiSection};
 pub use engine::MumcordEngine;
 pub use error::BridgeError;
 pub use events::{BridgeEvent, EngineListener};
@@ -257,6 +280,11 @@ pub use types::{
 };
 pub use video::{
     MumcordVideoFrame, VideoSink, mumcord_video_frame_acquire, mumcord_video_frame_release,
+};
+
+pub use voice_quality::{
+    ActiveAudioProfile, ChannelAudioProfile, NoiseSuppression, VoiceLink, VoiceQualityChange,
+    VoiceQualitySettings,
 };
 
 uniffi::setup_scaffolding!();

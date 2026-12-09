@@ -484,5 +484,85 @@
             <string>%1$ld waiting</string>
         </dict>
     </dict>
+    <key>reactions_chip</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%3$#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>ld</string>
+            <key>one</key>
+            <string>%1$@, %2$ld reaction</string>
+            <key>other</key>
+            <string>%1$@, %2$ld reactions</string>
+        </dict>
+    </dict>
+    <key>reactions_chip_own</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%3$#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>ld</string>
+            <key>one</key>
+            <string>%1$@, %2$ld reaction, including you</string>
+            <key>other</key>
+            <string>%1$@, %2$ld reactions, including you</string>
+        </dict>
+    </dict>
+    <key>content_filter_own_words_count</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%2$#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>ld</string>
+            <key>one</key>
+            <string>%1$ld word</string>
+            <key>other</key>
+            <string>%1$ld words</string>
+        </dict>
+    </dict>
+    <key>content_filter_import_message</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%2$#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>ld</string>
+            <key>one</key>
+            <string>Adds %1$ld word of the built-in list (the app's language and English) to your own words, so you can see and change every word. Words you already have are skipped.</string>
+            <key>other</key>
+            <string>Adds %1$ld words of the built-in list (the app's language and English) to your own words, so you can see and change every word. Words you already have are skipped.</string>
+        </dict>
+    </dict>
+    <key>content_filter_import_confirm</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%2$#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>ld</string>
+            <key>one</key>
+            <string>Import %1$ld word</string>
+            <key>other</key>
+            <string>Import %1$ld words</string>
+        </dict>
+    </dict>
 </dict>
 </plist>

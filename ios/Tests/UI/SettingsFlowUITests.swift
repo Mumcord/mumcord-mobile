@@ -56,6 +56,38 @@ final class SettingsFlowUITests: XCTestCase {
         expectAppears(app.switches.matching(wanted).firstMatch, file: file, line: line)
     }
 
+    /// "Hide offensive words" is off after a fresh install and saved at once; own words are
+    /// added and removed, and a word the bridge refuses is said (FR-5.151, FR-5.152, AC-5.64).
+    func testHideOffensiveWordsAndOwnWords() {
+        let app = connect("voice-server")
+        openSettings(app)
+        let hide = toggle(app, "settings-hide-offensive-words")
+        revealByDragging(hide, in: app)
+        expect(app, "settings-hide-offensive-words", on: false)
+        hide.tapCenter()
+        expect(app, "settings-hide-offensive-words", on: true)
+
+        let ownWords = app.element("settings-own-words")
+        revealAboveTheVoiceBar(ownWords, in: app)
+        expectAppears(app.row("settings-own-words", containing: "0 words"))
+        ownWords.tapCenter()
+        expectAppears(app.element("own-words-empty"))
+        let field = app.textFields.firstMatch
+        typeText("Brokkoli\n", into: field)
+        expectAppears(app.element("Remove Brokkoli"))
+        expectGone(app.element("own-words-empty"))
+
+        tapWhenReady(app.element("Remove Brokkoli"))
+        expectAppears(app.element("own-words-empty"))
+
+        typeText("!!!", into: field)
+        tapWhenReady(app.element("own-words-add"))
+        expectAppears(app.element(containing: "This word cannot be added."))
+
+        tapWhenReady(app.element("Back to Settings"))
+        expect(app, "settings-hide-offensive-words", on: true)
+    }
+
     /// Every section is there, the switches show the defaults of the specification, are saved
     /// at once and are still set after the screen was closed and opened again.
     func testMoreLeadsToTheSettingsAndEverySwitchIsSaved() {
@@ -66,7 +98,9 @@ final class SettingsFlowUITests: XCTestCase {
         expectAppears(app.element(containing: "VOICE"))
         expectAppears(app.row("settings-talk-mode", containing: "Voice activity"))
         expectAppears(app.element("settings-input-level"))
-        expect(app, "settings-noise-suppression", on: false)
+        expectAppears(app.row("settings-noise-suppression", containing: "Standard"))
+        expect(app, "settings-music-quality", on: false)
+        expect(app, "settings-low-latency", on: false)
         // The fake phone has no earpiece, so there is no default to choose.
         XCTAssertFalse(app.element("settings-default-output").exists)
         expectAppears(app.element(containing: "MOBILE DATA"))
@@ -77,10 +111,12 @@ final class SettingsFlowUITests: XCTestCase {
         expect(app, "settings-reduced-voice", on: false)
         expect(app, "settings-idle-disconnect", on: false)
 
-        for id in ["settings-noise-suppression", "settings-autoplay-streams", "settings-load-media", "settings-reduced-voice", "settings-idle-disconnect"] {
+        // The voice section is long: the switches further down are brought above the voice bar.
+        for id in ["settings-music-quality", "settings-autoplay-streams", "settings-load-media", "settings-reduced-voice", "settings-idle-disconnect"] {
+            revealByDragging(toggle(app, id), in: app)
             toggle(app, id).tapCenter()
         }
-        expect(app, "settings-noise-suppression", on: true)
+        expect(app, "settings-music-quality", on: true)
         expect(app, "settings-autoplay-streams", on: true)
         expect(app, "settings-load-media", on: false)
         expect(app, "settings-reduced-voice", on: true)
@@ -104,7 +140,7 @@ final class SettingsFlowUITests: XCTestCase {
         tapWhenReady(app.element("Back to More"))
         expectAppears(app.element("more-disconnect"))
         openSettings(app)
-        expect(app, "settings-noise-suppression", on: true)
+        expect(app, "settings-music-quality", on: true)
         expect(app, "settings-autoplay-streams", on: true)
         expect(app, "settings-load-media", on: false)
         expect(app, "settings-reduced-voice", on: true)
@@ -143,7 +179,8 @@ final class SettingsFlowUITests: XCTestCase {
         expectGone(app.element("settings-option-2"))
         expectAppears(app.row("settings-default-output", containing: "Earpiece"))
 
-        revealAboveTheVoiceBar(app.element("settings-history"), in: app)
+        // The settings grew below the voice section: a swipe can fling the row under the app bar.
+        revealByDragging(app.element("settings-history"), in: app)
         tapWhenReady(app.element("settings-history"))
         expectAppears(app.element(containing: "Older messages are deleted from this phone automatically. The server is not affected."))
         for choice in ["Never", "7 days", "30 days", "90 days", "365 days"] {

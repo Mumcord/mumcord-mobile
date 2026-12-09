@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
@@ -56,7 +55,7 @@ import app.mumcord.mobile.ui.messages.MessagesController
 import app.mumcord.mobile.ui.messages.MessagesScreen
 import app.mumcord.mobile.ui.messages.MessagesUiState
 import app.mumcord.mobile.ui.streams.DirectConnectionsSheet
-import app.mumcord.mobile.ui.streams.MINI_WINDOW_MARGIN
+import app.mumcord.mobile.ui.streams.MiniWindowPlacement
 import app.mumcord.mobile.ui.streams.StreamColumn
 import app.mumcord.mobile.ui.streams.StreamFullScreen
 import app.mumcord.mobile.ui.streams.StreamMiniWindow
@@ -107,6 +106,8 @@ fun ConnectedShell(
     streams: StreamsUiState = StreamsUiState(),
     streamActions: StreamsController? = null,
     camera: CameraShareUi? = null,
+    voicePingMs: UInt? = null,
+    onVoiceQuality: (() -> Unit)? = null,
 ) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val twoColumns = connectedLayout(maxWidth, maxHeight) == ConnectedLayout.TwoColumns
@@ -116,7 +117,7 @@ fun ConnectedShell(
         ConnectedContent(
             state, actions, onDisconnect, onMicrophone, chat, chatBadge, chatActions, chatEnvironment, messages,
             messagesActions, conversation, conversationActions, more, moreActions, onNotificationSettings, onIdentities,
-            topInsets, bottomInsets, streams, streamActions, camera, twoColumns,
+            topInsets, bottomInsets, streams, streamActions, camera, twoColumns, voicePingMs, onVoiceQuality,
         )
         val cameraSheet = camera?.state?.sheet
         if (camera != null && cameraSheet != null) CameraShareSheet(cameraSheet, camera, topInsets, bottomInsets)
@@ -151,6 +152,8 @@ private fun ConnectedContent(
     streamActions: StreamsController?,
     camera: CameraShareUi?,
     twoColumns: Boolean,
+    voicePingMs: UInt?,
+    onVoiceQuality: (() -> Unit)?,
 ) {
     val opened = streams.opened.takeIf { streamActions != null }
     val streamView = streams.open?.view
@@ -190,7 +193,7 @@ private fun ConnectedContent(
     LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { actions.releaseHolds() }
     val voice = state.voice
     if (voice != null && voice.open) {
-        VoiceScreen(voice, state, actions, onDisconnect, onMicrophone, topInsets, bottomInsets, camera)
+        VoiceScreen(voice, state, actions, onDisconnect, onMicrophone, topInsets, bottomInsets, camera, voicePingMs, onVoiceQuality)
         return
     }
     // One screen of a tab; in two columns the right column shows Chat for Channels.
@@ -301,18 +304,18 @@ private fun ConnectedContent(
                         tabScreen(if (tab == ConnectedTab.Channels) ConnectedTab.Chat else tab)
                     }
                     if (opened != null && streamActions != null && !streamInColumn) {
-                        StreamMiniWindow(
-                            stream = opened,
-                            actions = streamActions,
-                            // Back in the right column of Channels, where the stream has its place.
-                            onExpand = {
-                                actions.selectTab(ConnectedTab.Channels)
-                                streamActions.expand()
-                            },
-                            modifier = Modifier
-                                .align(Alignment.BottomEnd)
-                                .padding(end = MINI_WINDOW_MARGIN, bottom = MINI_WINDOW_BOTTOM),
-                        )
+                        MiniWindowPlacement(streams.miniCorner, streamActions::moveMiniWindow, topInsets, bottom = MINI_WINDOW_BOTTOM) {
+                            StreamMiniWindow(
+                                stream = opened,
+                                actions = streamActions,
+                                // Back in the right column of Channels, where the stream has its place.
+                                onExpand = {
+                                    actions.selectTab(ConnectedTab.Channels)
+                                    streamActions.expand()
+                                },
+                                modifier = it,
+                            )
+                        }
                     }
                 }
             }
@@ -323,14 +326,10 @@ private fun ConnectedContent(
         Box(Modifier.weight(1f)) {
             tabScreen(tab)
             if (opened != null && streamActions != null) {
-                StreamMiniWindow(
-                    stream = opened,
-                    actions = streamActions,
-                    // Above the chat's input bar, which stays usable.
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(end = MINI_WINDOW_MARGIN, bottom = MINI_WINDOW_BOTTOM),
-                )
+                // Above the chat's input bar, which stays usable.
+                MiniWindowPlacement(streams.miniCorner, streamActions::moveMiniWindow, topInsets, bottom = MINI_WINDOW_BOTTOM) {
+                    StreamMiniWindow(stream = opened, actions = streamActions, modifier = it)
+                }
             }
         }
         bars()

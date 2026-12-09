@@ -85,6 +85,28 @@ final class SessionReducerTests: XCTestCase {
         XCTAssertEqual(state.fold(.mobileSettingsChanged(settings: settings)).mobileSettings, settings)
     }
 
+    /// A changed content filter brings the names and the log as the new filter shows them, and
+    /// counts the change so the chats are read again (FR-5.151).
+    func testAChangedContentFilterReplacesNamesAndTheLogAndIsCounted() {
+        let state = fold(connected)
+        XCTAssertNil(state.contentFilter)
+        let settings = ContentFilterSettings(enabled: true, ownWords: ["Me"])
+        let entry = ActivityEntry(id: 1, kind: .joined, session: 10, name: "M*", isSelf: true, channelId: 0, channelName: "Root", atMs: 1)
+        let next = state.fold(.contentFilterChanged(settings: settings, people: [person(10, "M*", channelId: 0)], activity: [entry]))
+        XCTAssertEqual(next.contentFilter, settings)
+        XCTAssertEqual(next.contentFilterChanges, 1)
+        XCTAssertEqual(names(next), ["Root", "M*", "Lobby"])
+        XCTAssertEqual(next.activity, [entry])
+    }
+
+    func testAContentFilterChangeWithoutAServerOnlyKeepsTheSettings() {
+        let settings = ContentFilterSettings(enabled: true, ownWords: [])
+        let next = SessionState().fold(.contentFilterChanged(settings: settings, people: [], activity: []))
+        XCTAssertEqual(next.contentFilter, settings)
+        XCTAssertNil(next.server)
+        XCTAssertEqual(next.activity, [])
+    }
+
     private func activity(_ id: UInt64, _ kind: ActivityKind = .joined) -> BridgeEvent {
         .activityAdded(entry: ActivityEntry(
             id: id,

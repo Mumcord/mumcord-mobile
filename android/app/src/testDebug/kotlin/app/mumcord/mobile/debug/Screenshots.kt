@@ -2,6 +2,9 @@
 
 package app.mumcord.mobile.debug
 
+import app.mumcord.mobile.bridge.NoiseSuppression
+import app.mumcord.mobile.ui.connected.VoiceQualityUi
+import app.mumcord.mobile.ui.connected.bitrateSlider
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -136,6 +139,17 @@ class ScreenshotMessages(repository: SessionRepository, connected: ConnectedCont
 /** The versions the screenshots show: the mockup's app version and an engine pin. */
 val SCREENSHOT_APP_INFO = AppInfo(appVersion = "0.8.0", engineVersion = "0.8.0 (6d2ac79e)", debuggable = false)
 
+/** The voice settings of mockup `21-voice-quality`: 96 of at most 128 kbit/s, 72 sent now. */
+val SCREENSHOT_VOICE_QUALITY = VoiceQualityUi(
+    noiseSuppression = NoiseSuppression.STANDARD,
+    bitrate = bitrateSlider(96u, 128u),
+    musicQuality = false,
+    lowLatency = false,
+    sendingNowKbps = 72u,
+    warnSpeaker = false,
+    warnMobileData = false,
+)
+
 /** The More tab for screenshots: its actions are never called, its state is made from what a test passes. */
 class ScreenshotMore(repository: SessionRepository, connected: ConnectedController, scope: CoroutineScope) {
     val actions = MoreController(
@@ -154,5 +168,8 @@ class ScreenshotMore(repository: SessionRepository, connected: ConnectedControll
         extras: MoreExtras = MoreExtras(),
         languageChoice: Boolean = false,
         fromServerList: Boolean = false,
-    ): MoreUiState = checkNotNull(moreUiState(session, local, "Nordlicht", output, senderOnly, extras, languageChoice, fromServerList))
+        voiceQuality: VoiceQualityUi? = SCREENSHOT_VOICE_QUALITY,
+    ): MoreUiState = checkNotNull(
+        moreUiState(session, local, "Nordlicht", output, senderOnly, extras, languageChoice, fromServerList, voiceQuality),
+    )
 }

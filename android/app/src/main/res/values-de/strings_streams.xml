@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Written by scripts/translations.py from Mumcord e7749000c062 (ui/src/locales/de) and i18n/mobile/de.json. Do not edit by hand. -->
+<!-- Written by scripts/translations.py from Mumcord 1420572d0528 (ui/src/locales/de) and i18n/mobile/de.json. Do not edit by hand. -->
 <resources>
     <string name="stream_title_screen">Bildschirm von %1$s</string>
     <string name="stream_title_camera">Kamera von %1$s</string>
@@ -25,6 +25,10 @@
     <string name="stream_rotate_portrait">Zurück ins Hochformat</string>
     <string name="stream_stop">Zuschauen beenden</string>
     <string name="stream_expand">Vollbild öffnen</string>
+    <string name="stream_move_top_left">Nach oben links verschieben</string>
+    <string name="stream_move_top_right">Nach oben rechts verschieben</string>
+    <string name="stream_move_bottom_left">Nach unten links verschieben</string>
+    <string name="stream_move_bottom_right">Nach unten rechts verschieben</string>
     <string name="stream_leave_full_screen">Vollbild verlassen</string>
     <string name="stream_chat_strip">Chat in %1$s</string>
     <string name="stream_chat_strip_open">Ganzen Chat zeigen</string>

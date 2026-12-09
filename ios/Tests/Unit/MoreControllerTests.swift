@@ -39,6 +39,13 @@ final class MoreControllerTests: XCTestCase {
         model.moreUiState?.settings
     }
 
+    /// What the settings screen does while it is shown: reads the voice settings. Cancelled at
+    /// the end of the test.
+    private func watchVoiceQuality(_ model: AppModel) {
+        let watching = Task { await model.more.voiceQuality.watch() }
+        addTeardownBlock { watching.cancel() }
+    }
+
     private func activity(_ id: UInt64, isSelf: Bool = false) -> BridgeEvent {
         .activityAdded(entry: ActivityEntry(
             id: id,
@@ -60,7 +67,8 @@ final class MoreControllerTests: XCTestCase {
 
         model.selectTab(.more)
         model.more.openSettings()
-        await assertEventually { self.settings(model)?.noiseSuppression != nil }
+        watchVoiceQuality(model)
+        await assertEventually { self.settings(model)?.voiceQuality != nil }
 
         let shown = try XCTUnwrap(settings(model))
         XCTAssertFalse(shown.mobile.mobileDataAutoplayStreams, "Start streams automatically")
@@ -72,7 +80,8 @@ final class MoreControllerTests: XCTestCase {
         XCTAssertFalse(shown.senderOnly, "Show sender only")
         XCTAssertNil(shown.app.historyMaxAgeDays, "history is kept")
         XCTAssertEqual(shown.talkMode, .voiceActivity)
-        XCTAssertEqual(shown.noiseSuppression, false, "read from the engine")
+        XCTAssertEqual(shown.voiceQuality?.noiseSuppression, .standard, "read from the engine")
+        XCTAssertEqual(shown.voiceQuality?.bitrate, bitrateSlider(cap: 96, serverMaxKbps: 128), "96 kbit/s by default")
         XCTAssertFalse(shown.hasEarpiece, "this phone has no earpiece")
 
         model.more.back()
@@ -84,6 +93,7 @@ final class MoreControllerTests: XCTestCase {
         let model = await makeConnected()
         let before = engine.storedMobileSettings
         model.more.openSettings()
+        watchVoiceQuality(model)
 
         model.more.changeMobile { $0.mobileDataAutoplayStreams = true }
         model.more.changeMobile { $0.mobileDataLoadMedia = false }
@@ -91,7 +101,7 @@ final class MoreControllerTests: XCTestCase {
         model.more.changeMobile { $0.idleDisconnect = true }
         model.more.changeApp { $0.notifyPrivateMessages = false }
         model.more.changeApp { $0.notifyMentions = false }
-        model.more.setNoiseSuppression(true)
+        model.more.selectNoiseSuppression(.advanced)
         model.more.setSenderOnly(true)
 
         var expected = before
@@ -101,7 +111,7 @@ final class MoreControllerTests: XCTestCase {
         expected.idleDisconnect = true
         await assertEventually {
             self.engine.storedMobileSettings == expected && !self.engine.storedAppSettings.notifyMentions
-                && self.engine.noiseSuppression
+                && self.engine.noiseSuppression == .advanced
         }
         XCTAssertFalse(engine.storedAppSettings.notifyPrivateMessages)
         XCTAssertTrue(engine.storedAppSettings.linkPreviews, "the other shared settings stay")
@@ -110,7 +120,7 @@ final class MoreControllerTests: XCTestCase {
         await assertEventually { self.settings(model)?.senderOnly == true && self.settings(model)?.app == self.engine.storedAppSettings }
         let shown = try XCTUnwrap(settings(model))
         XCTAssertEqual(shown.mobile, expected, "the screen shows what was saved")
-        XCTAssertEqual(shown.noiseSuppression, true)
+        XCTAssertEqual(shown.voiceQuality?.noiseSuppression, .advanced)
     }
 
     /// "Show sender only" is saved by the notification settings, the other switches by the More
@@ -182,8 +192,8 @@ final class MoreControllerTests: XCTestCase {
     func testAChoiceFromASheetIsSavedAndClosesIt() async {
         let model = await makeConnected(outputs: [speaker, earpiece])
         model.more.openSettings()
-        await assertEventually { self.settings(model) != nil }
-        XCTAssertEqual(settings(model)?.hasEarpiece, true)
+        // The phone's outputs arrive on their own; the settings no longer wait for anything else.
+        await assertEventually { self.settings(model)?.hasEarpiece == true }
 
         model.more.openSheet(.talkMode)
         XCTAssertEqual(settings(model)?.sheet, .talkMode)
@@ -218,24 +228,26 @@ final class MoreControllerTests: XCTestCase {
         await assertEventually { self.engine.storedMobileSettings.defaultOutput == .earpiece }
     }
 
-    func testASwitchFlippedWhileTheVoiceSettingsAreReadWins() async {
+    func testALevelChosenWhileTheVoiceSettingsAreReadWins() async {
         let model = await makeConnected()
         model.more.openSettings()
-        model.more.setNoiseSuppression(true)
-        await assertEventually { self.engine.noiseSuppression }
-        XCTAssertEqual(model.more.local.noiseSuppression, true)
+        watchVoiceQuality(model)
+        model.more.selectNoiseSuppression(.off)
+        await assertEventually { self.engine.noiseSuppression == .off }
+        await assertEventually { self.settings(model)?.voiceQuality?.noiseSuppression == .off }
     }
 
-    func testNoiseSuppressionThatCannotBeSavedGoesBackAndIsReported() async {
+    func testANoiseSuppressionLevelThatCannotBeSavedIsReported() async {
         let model = await makeConnected()
         model.more.openSettings()
-        await assertEventually { model.more.local.noiseSuppression == false }
+        watchVoiceQuality(model)
+        await assertEventually { self.settings(model)?.voiceQuality != nil }
 
         engine.voiceSettingsFailure = .Internal(detail: "disk full")
-        model.more.setNoiseSuppression(true)
-        XCTAssertEqual(model.more.local.noiseSuppression, true, "shown at once")
-        await assertEventually { model.more.local.noiseSuppression == false && model.uiState.connected?.denied != nil }
-        XCTAssertFalse(engine.noiseSuppression)
+        model.more.selectNoiseSuppression(.light)
+        XCTAssertEqual(settings(model)?.voiceQuality?.noiseSuppression, .light, "shown at once")
+        await assertEventually { model.uiState.connected?.denied != nil }
+        XCTAssertEqual(engine.noiseSuppression, .standard)
     }
 
     func testAPhoneSettingThatCannotBeSavedStaysAsItWasAndIsReported() async {
@@ -274,12 +286,85 @@ final class MoreControllerTests: XCTestCase {
         XCTAssertFalse(engine.storedAppSettings.notifyMentions, "the next change is saved again")
     }
 
+    // MARK: Content filter
+
+    func testHideOffensiveWordsIsOffAfterAFreshInstallAndSavedAtOnce() async throws {
+        let model = await makeConnected()
+        model.more.openSettings()
+        await assertEventually { self.settings(model) != nil }
+        XCTAssertEqual(settings(model)?.contentFilter, ContentFilterSettings(enabled: false, ownWords: []))
+        XCTAssertEqual(engine.contentFilterLanguages, [currentEmojiLanguage()], "the shown language picks the built-in list")
+
+        model.more.setHideOffensiveWords(true)
+        await assertEventually { self.settings(model)?.contentFilter.enabled == true }
+        XCTAssertTrue(engine.storedContentFilter.enabled)
+    }
+
+    func testImportingTheStandardListAsksWithTheCountAndSkipsOwnWords() async throws {
+        let model = await makeConnected()
+        engine.builtInWords = ["darn", "Heck", "blast"]
+        _ = try await engine.setContentFilter(settings: ContentFilterSettings(enabled: true, ownWords: ["heck"]))
+        model.more.openSettings()
+        model.more.openOwnWords()
+        await assertEventually { model.moreUiState?.ownWords?.words == ["heck"] }
+        XCTAssertNil(model.moreUiState?.ownWords?.importCount, "nothing asked yet")
+
+        model.more.requestImportStandardWords()
+        await assertEventually { model.moreUiState?.ownWords?.importCount == 2 }
+        model.more.cancelImportStandardWords()
+        XCTAssertNil(model.moreUiState?.ownWords?.importCount)
+        XCTAssertEqual(engine.storedContentFilter.ownWords, ["heck"])
+
+        model.more.requestImportStandardWords()
+        await assertEventually { model.moreUiState?.ownWords?.importCount == 2 }
+        model.more.confirmImportStandardWords()
+        XCTAssertNil(model.moreUiState?.ownWords?.importCount)
+        await assertEventually { model.moreUiState?.ownWords?.words == ["heck", "darn", "blast"] }
+        XCTAssertEqual(engine.storedContentFilter.ownWords, ["heck", "darn", "blast"])
+
+        // Asked again, there is nothing left to add.
+        model.more.requestImportStandardWords()
+        await assertEventually { model.moreUiState?.ownWords?.importCount == 0 }
+    }
+
+    func testOwnWordsAreAddedRemovedAndAWordTheBridgeRefusesIsSaid() async throws {
+        let model = await makeConnected()
+        model.more.openSettings()
+        model.more.openOwnWords()
+        await assertEventually { model.moreUiState?.ownWords != nil }
+        XCTAssertEqual(model.moreUiState?.ownWords?.words, [])
+        XCTAssertEqual(model.moreUiState?.ownWords?.canAdd, false, "nothing typed")
+
+        model.more.changeWordDraft("  Brokkoli ")
+        XCTAssertEqual(model.moreUiState?.ownWords?.canAdd, true)
+        model.more.addOwnWord()
+        await assertEventually { model.moreUiState?.ownWords?.words == ["Brokkoli"] }
+        XCTAssertEqual(model.moreUiState?.ownWords?.draft, "", "the field is emptied")
+        model.more.changeWordDraft("brokkoli")
+        XCTAssertEqual(model.moreUiState?.ownWords?.canAdd, false, "already in the list")
+
+        model.more.changeWordDraft("!!!")
+        model.more.addOwnWord()
+        await assertEventually { model.moreUiState?.ownWords?.refused == true }
+        XCTAssertEqual(engine.storedContentFilter.ownWords, ["Brokkoli"])
+        model.more.changeWordDraft("!!")
+        XCTAssertEqual(model.moreUiState?.ownWords?.refused, false, "typing again clears the refusal")
+
+        model.more.removeOwnWord("Brokkoli")
+        await assertEventually { model.moreUiState?.ownWords?.words == [] }
+        XCTAssertEqual(engine.storedContentFilter.ownWords, [])
+
+        model.more.back()
+        XCTAssertEqual(model.moreUiState?.page, .settings, "back leads to the settings")
+    }
+
     func testVoiceSettingsThatCannotBeReadAreReportedAndTheRowStaysAway() async {
         let model = await makeConnected(configure: { $0.voiceSettingsFailure = .Internal(detail: "disk full") })
         model.more.openSettings()
+        watchVoiceQuality(model)
         await assertEventually { model.uiState.connected?.denied != nil }
         XCTAssertNotNil(settings(model), "the other settings are shown")
-        XCTAssertNil(settings(model)?.noiseSuppression)
+        XCTAssertNil(settings(model)?.voiceQuality)
     }
 
     func testBringingAnotherTabToTheFrontClosesTheSheet() async {
@@ -406,15 +491,16 @@ final class MoreControllerTests: XCTestCase {
         let model = await makeOnServerList()
         model.openMore()
         model.more.openSettings()
-        await assertEventually { self.settings(model)?.noiseSuppression != nil }
+        watchVoiceQuality(model)
+        await assertEventually { self.settings(model)?.voiceQuality != nil }
 
         model.more.changeMobile { $0.idleDisconnect = true }
         model.more.changeApp { $0.notifyMentions = false }
-        model.more.setNoiseSuppression(true)
+        model.more.selectNoiseSuppression(.off)
         model.more.selectTalkMode(.pushToTalk)
         await assertEventually {
             self.engine.storedMobileSettings.idleDisconnect && !self.engine.storedAppSettings.notifyMentions
-                && self.engine.noiseSuppression && model.uiState.session.talkMode == .pushToTalk
+                && self.engine.noiseSuppression == .off && model.uiState.session.talkMode == .pushToTalk
         }
         await assertEventually { self.settings(model)?.mobile.idleDisconnect == true }
         let shown = try XCTUnwrap(settings(model))

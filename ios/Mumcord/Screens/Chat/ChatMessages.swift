@@ -23,10 +23,10 @@ private extension View {
 }
 
 /// One message of somebody (or an own one that is out). Holding its text opens its actions
-/// (reply, and for an own one edit and delete); the small "more" button at its end does the
-/// same. A screen reader gets the message as one stop: who, when and what, with the same actions,
-/// opening its pictures and its links. A deleted message keeps its place with name and time and
-/// offers nothing.
+/// (reply, for an own one edit and delete, for one of somebody else report); the small "more"
+/// button at its end does the same. A screen reader gets the message as one stop: who, when and
+/// what, with the same actions, opening its pictures and its links. A deleted message keeps its
+/// place with name and time and offers nothing.
 struct MessageItem: View {
     let row: MessageRow
     let actions: ChatController
@@ -35,6 +35,19 @@ struct MessageItem: View {
     @Environment(\.mumcordTheme) private var theme
 
     var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            messageView
+            if let reactions = row.reactions {
+                // Under the text, in line with it; outside the message's one stop, so every chip
+                // can be reached and read on its own.
+                ReactionChips(messageId: row.message.id, row: reactions, actions: actions)
+                    .padding(.leading, MumcordSpace.s2 + MumcordAvatarSize.large.diameter + MumcordSpace.s3)
+                    .padding(.trailing, MumcordSpace.s2)
+            }
+        }
+    }
+
+    @ViewBuilder private var messageView: some View {
         let message = row.message
         let mentioned = message.mentionsMe && !message.own
         let time = clock.time(message.sentAtMs)
@@ -74,6 +87,12 @@ struct MessageItem: View {
         .accessibilityValue(mentioned ? Strings.chatMentionsYou : "")
         .accessibilityActions {
             // The titles are given as plain characters: a host name is untrusted text.
+            if row.canReact {
+                Button(action: { actions.openPicker(message.id) }, label: { Text(verbatim: Strings.reactionsReact) })
+            }
+            if !message.reactions.isEmpty, !message.deleted {
+                Button(action: { actions.openReactions(message.id) }, label: { Text(verbatim: Strings.reactionsView) })
+            }
             if message.hasActions {
                 Button(action: { actions.startReply(message) }, label: { Text(verbatim: Strings.chatReplyAction) })
             }
@@ -82,6 +101,9 @@ struct MessageItem: View {
             }
             if message.canDelete {
                 Button(action: { actions.askDelete(message.id) }, label: { Text(verbatim: Strings.chatDeleteAction) })
+            }
+            if actions.canReport(message) {
+                Button(action: { actions.report(message) }, label: { Text(verbatim: Strings.reportAction) })
             }
             if let pending = message.pendingChange {
                 if pending.state == .expired {

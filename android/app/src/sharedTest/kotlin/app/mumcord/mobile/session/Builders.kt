@@ -18,6 +18,8 @@ import app.mumcord.mobile.bridge.Conversation
 import app.mumcord.mobile.bridge.MessageContent
 import app.mumcord.mobile.bridge.MessageRequest
 import app.mumcord.mobile.bridge.PublicServer
+import app.mumcord.mobile.bridge.Reaction
+import app.mumcord.mobile.bridge.Reactor
 import app.mumcord.mobile.bridge.ReplyQuote
 import app.mumcord.mobile.bridge.Person
 import app.mumcord.mobile.bridge.PersonBot
@@ -141,6 +143,8 @@ fun chatMessage(
     replyKey: String? = null,
     dismissedPreviews: List<String> = emptyList(),
     file: FileCard? = null,
+    reactions: List<Reaction> = emptyList(),
+    canReact: Boolean = !deleted,
 ) = ChatMessage(
     id = id,
     chat = chat,
@@ -161,7 +165,19 @@ fun chatMessage(
     replyKey = replyKey,
     dismissedPreviews = dismissedPreviews,
     file = file,
+    reactions = reactions,
+    canReact = canReact,
 )
+
+/** A reaction chip: [count] people, the user among them when [own]. */
+fun reaction(emoji: String, count: Int = 1, own: Boolean = false, names: List<String> = List(count) { "Person ${it + 1}" }) =
+    Reaction(
+        emoji = emoji,
+        count = count.toUInt(),
+        own = own,
+        reactors = names.mapIndexed { index, name -> Reactor(name, own && index == 0) },
+        reporters = emptyList(),
+    )
 
 /** A shared file as a card shows it; by default one of somebody else that can be downloaded. */
 fun fileCard(

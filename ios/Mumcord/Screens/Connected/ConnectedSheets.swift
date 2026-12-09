@@ -199,6 +199,13 @@ private struct ChannelMenuSheet: View {
                     action: { actions.openWhisper(.channel(channelId: id)) }
                 )
                 .accessibilityIdentifier("channel-menu-shout")
+                MumcordListRow(
+                    title: Strings.channelAudioOpen,
+                    icon: MumcordIcons.headphones,
+                    divider: true,
+                    action: { actions.openChannelAudio(id) }
+                )
+                .accessibilityIdentifier("channel-menu-audio")
             }
         }
     }

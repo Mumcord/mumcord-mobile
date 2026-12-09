@@ -8,11 +8,17 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
 import androidx.test.espresso.Espresso
 import app.mumcord.mobile.bridge.StreamKind
 import app.mumcord.mobile.design.theme.MumcordTheme
@@ -47,6 +53,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.flowOf
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -152,10 +159,28 @@ class StreamsUiFlowTest {
         compose.onNodeWithTag(STREAM_COLLAPSE_TEST_TAG).performClick()
         await { shown(STREAM_MINI_WINDOW_TEST_TAG) }
 
+        // Dragged up and to the left, it snaps to the top left corner and does not open (#60).
+        val root = compose.onRoot().getBoundsInRoot()
+        compose.onNodeWithTag(STREAM_MINI_WINDOW_TEST_TAG).performTouchInput {
+            swipe(center, Offset(-width.toFloat(), -height * 4f), durationMillis = 400)
+        }
+        await { miniWindowBounds().let { (it.left + it.right) / 2 < root.right / 2 && (it.top + it.bottom) / 2 < root.bottom / 2 } }
+        assertFalse("a drag is no tap", shown(STREAM_FULL_SCREEN_TEST_TAG))
+        // TalkBack moves it with an action; a tap still opens it.
+        val actions = compose.onNodeWithTag(STREAM_MINI_WINDOW_TEST_TAG).fetchSemanticsNode().config[SemanticsActions.CustomActions]
+        compose.runOnIdle { actions.single { it.label == "Move to bottom right" }.action() }
+        await { miniWindowBounds().let { (it.left + it.right) / 2 > root.right / 2 && (it.top + it.bottom) / 2 > root.bottom / 2 } }
+        compose.onNodeWithTag(STREAM_MINI_WINDOW_TEST_TAG).performClick()
+        await { shown(STREAM_FULL_SCREEN_TEST_TAG) }
+        compose.onNodeWithTag(STREAM_COLLAPSE_TEST_TAG).performClick()
+        await { shown(STREAM_MINI_WINDOW_TEST_TAG) }
+
         compose.onNodeWithTag(STREAM_STOP_TEST_TAG).performClick()
         await { !shown(STREAM_MINI_WINDOW_TEST_TAG) && engine.stopCalls.toList() == listOf(MOCKUP_MIRA to StreamKind.SCREEN) }
         await { exists("Tap to watch") && pictures() == 0 }
     }
+
+    private fun miniWindowBounds() = compose.onNodeWithTag(STREAM_MINI_WINDOW_TEST_TAG).getBoundsInRoot()
 
     /** Waits until the picture on screen is red on the left and blue on the right. */
     private fun awaitColours() = await {

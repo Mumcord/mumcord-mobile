@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- Written by scripts/translations.py from Mumcord 1420572d0528 (ui/src/locales/zh-HK) and i18n/mobile/zh-HK.json. Do not edit by hand. -->
+<resources>
+    <string name="noise_light">輕度</string>
+    <string name="noise_light_sub">Classic filter for steady noise. Lowest battery use.</string>
+    <string name="noise_standard">標準</string>
+    <string name="noise_standard_sub">Removes most background noise.</string>
+    <string name="noise_default">預設</string>
+    <string name="noise_advanced">進階（AI）</string>
+    <string name="noise_advanced_sub">Removes more noise. Uses about three times the processor and more battery, adds 10 ms delay.</string>
+    <string name="noise_off">關閉</string>
+    <string name="noise_off_sub">Your microphone as it is. The phone\'s own echo cancellation stays on.</string>
+    <string name="quality_beta">Beta</string>
+    <string name="quality_bitrate">位元率</string>
+    <string name="quality_kbps">%1$d kbit/s</string>
+    <string name="quality_max">最高</string>
+    <string name="quality_bitrate_max_known">最高：%1$d kbit/s。連線上的遺失仍可能令位元率降低。</string>
+    <string name="quality_bitrate_max_unknown">最高：視乎伺服器。連線上的遺失仍可能令位元率降低。</string>
+    <string name="quality_sending_now">目前傳送</string>
+    <string name="quality_music">音樂質素</string>
+    <string name="quality_music_sub">Tunes the encoder for music and turns off noise suppression and automatic volume. Push-to-talk works best.</string>
+    <string name="quality_low_latency">低延遲模式</string>
+    <string name="quality_low_latency_sub">For playing music together in real time. Use headphones: echo cancellation is off.</string>
+    <string name="quality_warning_speaker">The phone\'s speaker is on: without echo cancellation the others hear themselves. Use headphones.</string>
+    <string name="quality_warning_mobile_data">On mobile data the voice may glitch.</string>
+    <string name="quality_title">語音質素</string>
+    <string name="quality_status">Ping %1$s，遺失 %2$s</string>
+    <string name="quality_ping_ms">%1$d ms</string>
+    <string name="quality_none">–</string>
+    <string name="quality_loss_percent">%1$s %%</string>
+    <string name="quality_panel_music_sub">Tunes the encoder for music. Push-to-talk works best.</string>
+    <string name="quality_panel_low_latency_sub">For playing music together in real time. Use headphones.</string>
+    <string name="quality_music_included">低延遲模式開啟時已包括在內。</string>
+    <string name="quality_channel_profile">%1$s（頻道設定檔）</string>
+    <string name="quality_bandwidth">Estimated bandwidth incl. headers</string>
+    <string name="quality_bandwidth_share">%1$d %% of the server limit</string>
+    <string name="quality_bandwidth_of">≈ %1$d / %2$d kbit/s</string>
+    <string name="quality_bandwidth_no_limit">≈ %1$d kbit/s</string>
+    <string name="quality_voice_settings">Voice settings</string>
+    <string name="quality_open">Voice quality, ping %1$s</string>
+    <string name="channel_audio_open">Audio for this channel…</string>
+    <string name="channel_audio_title">此頻道的音訊</string>
+    <string name="channel_audio_preset_voice">語音</string>
+    <string name="channel_audio_preset_voice_sub">預設值</string>
+    <string name="channel_audio_preset_music">音樂</string>
+    <string name="channel_audio_preset_music_sub">質素 + %1$d kbit/s</string>
+    <string name="channel_audio_preset_jam">合奏</string>
+    <string name="channel_audio_preset_jam_sub">低延遲</string>
+    <string name="channel_audio_music_sub">為音樂調校的編碼器；降噪已關閉。</string>
+    <string name="channel_audio_low_latency_sub">最小的封包。頻寬用量較多，穩定性較低。</string>
+    <string name="channel_audio_on">開</string>
+    <string name="channel_audio_off">關</string>
+    <string name="channel_audio_follow">Follow global setting (%1$s)</string>
+    <string name="channel_audio_follows">Follows global setting (%1$s)</string>
+    <string name="channel_audio_bitrate">Bitrate cap</string>
+    <string name="channel_audio_server_limit">伺服器上限 %1$d kbit/s</string>
+    <string name="channel_audio_no_server_limit">沒有伺服器上限</string>
+    <string name="channel_audio_note">Applies when you join this channel, only on this device. Other people are not affected.</string>
+    <string name="channel_audio_remove">移除設定檔</string>
+    <string name="channel_audio_save">儲存</string>
+</resources>

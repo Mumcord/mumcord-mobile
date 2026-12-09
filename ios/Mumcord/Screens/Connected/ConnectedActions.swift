@@ -18,6 +18,8 @@ struct ConnectedActions {
     let closeSearch: () -> Void
     let changeQuery: (String) -> Void
     let openPerson: (UInt32) -> Void
+    /// Opens the report of a person (FR-5.142); nil when the app cannot send reports.
+    let reportPerson: ((UInt32) -> Void)?
     let changeVolume: (Int) -> Void
     let setLocalMute: (Bool) -> Void
     let changePassword: (String) -> Void
@@ -46,6 +48,8 @@ struct ConnectedActions {
     let moderation: ModerationActions
     /// The microphone level; changes often, so only the level meter reads it.
     let inputLevel: InputLevel
+    /// "Audio for this channel…" in the channel menu (mobile issue #48).
+    let openChannelAudio: (UInt32) -> Void
 }
 
 /// What the moderation section of the person sheet and its steps can ask for.
@@ -69,6 +73,7 @@ struct ModerationActions {
 extension ConnectedActions {
     @MainActor
     init(model: AppModel) {
+        let reportPerson: ((UInt32) -> Void)? = model.report.available ? { model.reportPerson($0) } : nil
         self.init(
             selectTab: model.selectTab,
             toggleCollapsed: model.toggleCollapsed,
@@ -82,6 +87,7 @@ extension ConnectedActions {
             closeSearch: model.closeSearch,
             changeQuery: model.changeQuery,
             openPerson: model.openPerson,
+            reportPerson: reportPerson,
             changeVolume: model.changeVolume,
             setLocalMute: model.setLocalMute,
             changePassword: model.changeChannelPassword,
@@ -121,7 +127,8 @@ extension ConnectedActions {
                 confirmBan: model.confirmBan,
                 banAnyway: model.banAnyway
             ),
-            inputLevel: model.inputLevel
+            inputLevel: model.inputLevel,
+            openChannelAudio: model.openChannelAudio
         )
     }
 }

@@ -13,6 +13,7 @@ import app.mumcord.mobile.bridge.AppSettings
 import app.mumcord.mobile.bridge.DirectConnections
 import app.mumcord.mobile.bridge.BridgeEvent
 import app.mumcord.mobile.bridge.ConnectionState
+import app.mumcord.mobile.bridge.ContentFilterSettings
 import app.mumcord.mobile.bridge.TalkMode
 import app.mumcord.mobile.bridge.ThemeMode
 import app.mumcord.mobile.bridge.ThemeSettings
@@ -41,11 +42,15 @@ import app.mumcord.mobile.ui.connected.ConnectedController
 import app.mumcord.mobile.ui.connected.ConnectedLocal
 import app.mumcord.mobile.ui.connected.ConnectedShell
 import app.mumcord.mobile.ui.connected.ConnectedTab
+import app.mumcord.mobile.ui.connected.ImportStandardWordsSheet
 import app.mumcord.mobile.ui.connected.MoreExtras
 import app.mumcord.mobile.ui.connected.MoreLocal
 import app.mumcord.mobile.ui.connected.MorePage
+import app.mumcord.mobile.session.FakeEmojiData
 import app.mumcord.mobile.ui.connected.SettingsSheet
 import app.mumcord.mobile.ui.connected.ServerListMoreScreen
+import app.mumcord.mobile.ui.connected.VoiceQualityUi
+import app.mumcord.mobile.ui.connected.bitrateSlider
 import app.mumcord.mobile.ui.connected.SettingsSheetHost
 import app.mumcord.mobile.ui.connected.connectedUiState
 import app.mumcord.mobile.ui.profile.OwnProfile
@@ -187,10 +192,18 @@ class MoreScreenshotTest {
         about: AboutLocal = AboutLocal(SCREENSHOT_APP_INFO),
         crashes: CrashLocal = CrashLocal(),
         languageChoice: Boolean = false,
+        voiceQuality: VoiceQualityUi = SCREENSHOT_VOICE_QUALITY,
     ) =
         composeRule.captureScreenshot("$name-${if (dark) "dark" else "light"}") {
             val state = checkNotNull(connectedUiState(session, ConnectedLocal(tab = ConnectedTab.More), "Nordlicht"))
-            val moreState = more.state(session, local, output, extras = MoreExtras(profile = profile, about = about, crashes = crashes), languageChoice = languageChoice)
+            val moreState = more.state(
+                session,
+                local,
+                output,
+                extras = MoreExtras(profile = profile, about = about, crashes = crashes),
+                languageChoice = languageChoice,
+                voiceQuality = voiceQuality,
+            )
             MumcordTheme(darkTheme = dark) {
                 Box(Modifier.fillMaxSize()) {
                     ConnectedShell(
@@ -216,12 +229,13 @@ class MoreScreenshotTest {
                     moreState.settings?.takeIf { it.sheet != null }?.let {
                         SettingsSheetHost(it, more.actions, top, bottom)
                     }
+                    moreState.ownWords?.importCount?.let { ImportStandardWordsSheet(it, more.actions, top, bottom) }
                     CrashSheetHost(crashes, more.actions.crashes, top, bottom, CrashClock(screenshotChatEnvironment().clock))
                 }
             }
         }
 
-    private val settings = MoreLocal(page = MorePage.Settings, noiseSuppression = true)
+    private val settings = MoreLocal(page = MorePage.Settings)
 
     /** No server shown: the settings and the themes are read, nothing else. */
     private fun sessionWithoutServer(): SessionState =
@@ -303,11 +317,11 @@ class MoreScreenshotTest {
     // The longest of the shipped languages on the whole settings screen (FR-5.82).
     private fun settingsGerman(dark: Boolean) = capture("android-lang-de-settings", dark, settings, languageChoice = true)
 
-    @Config(qualifiers = "w390dp-h1850dp-xhdpi")
+    @Config(qualifiers = "w390dp-h2020dp-xhdpi")
     @Test
     fun languageRowDark() = languageRow(dark = true)
 
-    @Config(qualifiers = "w390dp-h1850dp-xhdpi")
+    @Config(qualifiers = "w390dp-h2020dp-xhdpi")
     @Test
     fun languageRowLight() = languageRow(dark = false)
 
@@ -315,13 +329,25 @@ class MoreScreenshotTest {
 
     @Test fun languageSheetLight() = languageSheet(dark = false)
 
-    @Config(qualifiers = "de-w390dp-h1850dp-xhdpi")
+    @Config(qualifiers = "de-w390dp-h2020dp-xhdpi")
     @Test
     fun settingsGermanDark() = settingsGerman(dark = true)
 
-    @Config(qualifiers = "de-w390dp-h1850dp-xhdpi")
+    @Config(qualifiers = "de-w390dp-h2020dp-xhdpi")
     @Test
     fun settingsGermanLight() = settingsGerman(dark = false)
+
+    // The skin tone of emoji (FR-5.123): one choice for the whole app. No mockup.
+    private fun skinToneSheet(dark: Boolean) = capture(
+        "android-settings-skin-tone-sheet",
+        dark,
+        settings.copy(sheet = SettingsSheet.SkinTone, toneNames = FakeEmojiData.toneNames("en")),
+        session().let { it.copy(appSettings = it.appSettings?.copy(emojiSkinTone = 3u)) },
+    )
+
+    @Test fun skinToneSheetDark() = skinToneSheet(dark = true)
+
+    @Test fun skinToneSheetLight() = skinToneSheet(dark = false)
 
     // The three talk modes of the settings (FR-5.20), "Always on" chosen (FR-5.120). No mockup.
     private fun talkModeSheet(dark: Boolean) = capture(
@@ -330,6 +356,37 @@ class MoreScreenshotTest {
         settings.copy(sheet = SettingsSheet.TalkMode),
         session().copy(talkMode = TalkMode.CONTINUOUS),
     )
+
+    // Low-latency mode on the phone's speaker and on mobile data, with Music quality included
+    // (mobile issue #48). No mockup for this state; scrolled to the voice quality rows.
+    private fun lowLatency(dark: Boolean) = capture(
+        "android-settings-low-latency",
+        dark,
+        settings,
+        voiceQuality = SCREENSHOT_VOICE_QUALITY.copy(
+            bitrate = bitrateSlider(null, 128u),
+            musicQuality = true,
+            lowLatency = true,
+            warnSpeaker = true,
+            warnMobileData = true,
+        ),
+    )
+
+    @Config(qualifiers = "w390dp-h2020dp-xhdpi")
+    @Test
+    fun lowLatencyDark() = lowLatency(dark = true)
+
+    @Config(qualifiers = "w390dp-h2020dp-xhdpi")
+    @Test
+    fun lowLatencyLight() = lowLatency(dark = false)
+
+    // Mockup `22-noise-suppression` (mobile issue #49).
+    private fun noiseSheet(dark: Boolean) =
+        capture("android-settings-noise-suppression-sheet", dark, settings.copy(sheet = SettingsSheet.NoiseSuppression))
+
+    @Test fun noiseSheetDark() = noiseSheet(dark = true)
+
+    @Test fun noiseSheetLight() = noiseSheet(dark = false)
 
     private fun historySheet(dark: Boolean) =
         capture("android-settings-history-sheet", dark, settings.copy(sheet = SettingsSheet.HistoryAge))
@@ -425,11 +482,11 @@ class MoreScreenshotTest {
     @Test fun settingsLight() = settings(dark = false)
 
     // Tall enough for every section at once.
-    @Config(qualifiers = "w390dp-h1850dp-xhdpi")
+    @Config(qualifiers = "w390dp-h2020dp-xhdpi")
     @Test
     fun settingsFullDark() = settingsFull(dark = true)
 
-    @Config(qualifiers = "w390dp-h1850dp-xhdpi")
+    @Config(qualifiers = "w390dp-h2020dp-xhdpi")
     @Test
     fun settingsFullLight() = settingsFull(dark = false)
 
@@ -440,6 +497,72 @@ class MoreScreenshotTest {
     @Test fun historySheetDark() = historySheet(dark = true)
 
     @Test fun historySheetLight() = historySheet(dark = false)
+
+    // ----- content filter (FR-5.151, FR-5.152); no mockup -----
+
+    private val ownWords = listOf("Brokkoli", "Montag", "spoiler alert")
+
+    private fun withFilter(enabled: Boolean, words: List<String> = ownWords): SessionState =
+        session().copy(contentFilter = ContentFilterSettings(enabled = enabled, ownWords = words))
+
+    // "Hide offensive words" on, with three own words: the whole settings screen.
+    private fun contentFilterOn(dark: Boolean) = capture("android-settings-content-filter", dark, settings, withFilter(enabled = true))
+
+    @Config(qualifiers = "w390dp-h2020dp-xhdpi")
+    @Test
+    fun contentFilterOnDark() = contentFilterOn(dark = true)
+
+    @Config(qualifiers = "w390dp-h2020dp-xhdpi")
+    @Test
+    fun contentFilterOnLight() = contentFilterOn(dark = false)
+
+    private fun ownWordsPage(dark: Boolean) =
+        capture("android-own-words", dark, MoreLocal(page = MorePage.OwnWords, wordDraft = "Dienstag"), withFilter(enabled = true))
+
+    @Test fun ownWordsDark() = ownWordsPage(dark = true)
+
+    @Test fun ownWordsLight() = ownWordsPage(dark = false)
+
+    private fun ownWordsEmpty(dark: Boolean) =
+        capture("android-own-words-empty", dark, MoreLocal(page = MorePage.OwnWords), withFilter(enabled = false, words = emptyList()))
+
+    @Test fun ownWordsEmptyDark() = ownWordsEmpty(dark = true)
+
+    @Test fun ownWordsEmptyLight() = ownWordsEmpty(dark = false)
+
+    private fun ownWordsRefused(dark: Boolean) = capture(
+        "android-own-words-refused",
+        dark,
+        MoreLocal(page = MorePage.OwnWords, wordDraft = "!!!", wordRefused = true),
+        withFilter(enabled = true),
+    )
+
+    // "Import standard list" asks to confirm with the number of words it adds.
+    private fun ownWordsImport(dark: Boolean) = capture(
+        "android-own-words-import",
+        dark,
+        MoreLocal(page = MorePage.OwnWords, importWords = List(412) { "word$it" }),
+        withFilter(enabled = true),
+    )
+
+    @Test fun ownWordsImportDark() = ownWordsImport(dark = true)
+
+    @Test fun ownWordsImportLight() = ownWordsImport(dark = false)
+
+    @Test fun ownWordsRefusedDark() = ownWordsRefused(dark = true)
+
+    @Test fun ownWordsRefusedLight() = ownWordsRefused(dark = false)
+
+    private fun ownWordsGerman(dark: Boolean) =
+        capture("android-lang-de-own-words", dark, MoreLocal(page = MorePage.OwnWords, wordDraft = "Dienstag"), withFilter(enabled = true))
+
+    @Config(qualifiers = "de-$PHONE_QUALIFIERS")
+    @Test
+    fun ownWordsGermanDark() = ownWordsGerman(dark = true)
+
+    @Config(qualifiers = "de-$PHONE_QUALIFIERS")
+    @Test
+    fun ownWordsGermanLight() = ownWordsGerman(dark = false)
 }
 
 private val SAMPLE_NOTICES = """

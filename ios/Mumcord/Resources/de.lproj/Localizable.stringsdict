@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Written by scripts/translations.py from Mumcord e7749000c062 (ui/src/locales/de), i18n/mobile/de.json and ios/Mumcord/Resources/en.lproj/Localizable.strings. Do not edit by hand. -->
+<!-- Written by scripts/translations.py from Mumcord 1420572d0528 (ui/src/locales/de), i18n/mobile/de.json and ios/Mumcord/Resources/en.lproj/Localizable.strings. Do not edit by hand. -->
 <plist version="1.0">
 <dict>
     <key>servers_online</key>
@@ -482,6 +482,86 @@
             <string>%1$ld wartet</string>
             <key>other</key>
             <string>%1$ld warten</string>
+        </dict>
+    </dict>
+    <key>reactions_chip</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%3$#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>ld</string>
+            <key>one</key>
+            <string>%1$@, %2$ld Reaktion</string>
+            <key>other</key>
+            <string>%1$@, %2$ld Reaktionen</string>
+        </dict>
+    </dict>
+    <key>reactions_chip_own</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%3$#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>ld</string>
+            <key>one</key>
+            <string>%1$@, %2$ld Reaktion, auch von dir</string>
+            <key>other</key>
+            <string>%1$@, %2$ld Reaktionen, auch von dir</string>
+        </dict>
+    </dict>
+    <key>content_filter_own_words_count</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%2$#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>ld</string>
+            <key>one</key>
+            <string>%1$ld Wort</string>
+            <key>other</key>
+            <string>%1$ld Wörter</string>
+        </dict>
+    </dict>
+    <key>content_filter_import_message</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%2$#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>ld</string>
+            <key>one</key>
+            <string>Fügt %1$ld Wort der eingebauten Liste (App-Sprache und Englisch) zu deinen eigenen Wörtern hinzu, damit du jedes Wort sehen und ändern kannst. Wörter, die du schon hast, werden übersprungen.</string>
+            <key>other</key>
+            <string>Fügt %1$ld Wörter der eingebauten Liste (App-Sprache und Englisch) zu deinen eigenen Wörtern hinzu, damit du jedes Wort sehen und ändern kannst. Wörter, die du schon hast, werden übersprungen.</string>
+        </dict>
+    </dict>
+    <key>content_filter_import_confirm</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%2$#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>ld</string>
+            <key>one</key>
+            <string>%1$ld Wort importieren</string>
+            <key>other</key>
+            <string>%1$ld Wörter importieren</string>
         </dict>
     </dict>
 </dict>

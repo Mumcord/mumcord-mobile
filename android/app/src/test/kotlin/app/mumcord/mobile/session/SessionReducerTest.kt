@@ -14,6 +14,7 @@ import app.mumcord.mobile.bridge.Identity
 import app.mumcord.mobile.bridge.MobileSettings
 import app.mumcord.mobile.bridge.CertificatePrompt
 import app.mumcord.mobile.bridge.ConnectionState
+import app.mumcord.mobile.bridge.ContentFilterSettings
 import app.mumcord.mobile.bridge.ServerState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -343,5 +344,29 @@ class SessionReducerTest {
             val decided = asked.fold(BridgeEvent.AppSettingsChanged(FAKE_APP_SETTINGS.copy(directConnections = decision)))
             assertFalse(decision.name, decided.directConnectionsQuestion)
         }
+    }
+
+    @Test
+    fun aChangedContentFilterShowsThePeopleAndTheLogAsTheBridgeMasksThemNow() {
+        val before = fold(*connected, BridgeEvent.PersonChanged(person(11u, "Zonk", channelId = 1u)), activity(1))
+        assertNull("Not read yet", before.contentFilter)
+        val on = ContentFilterSettings(enabled = true, ownWords = listOf("zonk"))
+        val masked = activity(1).entry.copy(name = "A***")
+        val after = before.fold(BridgeEvent.ContentFilterChanged(on, listOf(person(11u, "Z***", channelId = 1u)), listOf(masked)))
+
+        assertEquals(on, after.contentFilter)
+        assertEquals(before.contentFilterChanges + 1, after.contentFilterChanges)
+        assertEquals("Z***", after.server!!.people[11u]!!.name)
+        assertEquals("Others stay as they were", "Me", after.server!!.people[10u]!!.name)
+        assertEquals(listOf(masked), after.activity)
+    }
+
+    @Test
+    fun aContentFilterChangeWithoutAConnectionKeepsNoPeople() {
+        val on = ContentFilterSettings(enabled = true, ownWords = emptyList())
+        val state = SessionState().fold(BridgeEvent.ContentFilterChanged(on, emptyList(), emptyList()))
+        assertNull(state.server)
+        assertEquals(on, state.contentFilter)
+        assertEquals(1, state.contentFilterChanges)
     }
 }

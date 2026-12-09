@@ -35,6 +35,8 @@ struct VoiceScreen: View {
     let onLeave: () -> Void
     /// Sharing the own camera; nil where it cannot be shared.
     var camera: CameraShareController?
+    /// The ping chip that opens the voice quality panel (mockup `24-voice-quality-panel`).
+    var qualityChip: VoiceQualityChipHost?
     @Environment(\.mumcordTheme) private var theme
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -43,6 +45,7 @@ struct VoiceScreen: View {
         MumcordScreen {
             VStack(alignment: .leading, spacing: MumcordSpace.s3) {
                 CollapseHandle(onClose: actions.closeVoice)
+                    .overlay(alignment: .trailing) { qualityChip }
                 HStack(alignment: .top, spacing: MumcordSpace.s3) {
                     VStack(alignment: .leading, spacing: 0) {
                         // The mockup's title is one step larger than the app bar title.
@@ -63,7 +66,7 @@ struct VoiceScreen: View {
                             .layoutPriority(1)
                     }
                 }
-                VoiceTiles(rows: voice.tileRows)
+                VoiceTiles(rows: voice.tileRows, actions: actions)
                 ConnectedBanners(state: state, actions: actions, horizontalMargin: 0)
                 if let whisper = voice.whisper {
                     WhisperBar(whisper: whisper, onHeldChange: actions.setWhisperHeld, onClose: actions.closeWhisper)
@@ -134,9 +137,11 @@ private struct CollapseHandle: View {
     }
 }
 
-/// The people in rows of three, each row centred (`.vgrid`); it scrolls when there are many.
+/// The people in rows of three, each row centred (`.vgrid`); it scrolls when there are many. A
+/// tap or a long press on someone else opens their sheet, the person's menu (FR-5.142).
 private struct VoiceTiles: View {
     let rows: [[VoiceTile]]
+    let actions: ConnectedActions
 
     var body: some View {
         GeometryReader { geometry in
@@ -157,6 +162,7 @@ private struct VoiceTiles: View {
                                     badge: tile.badge.nameBadge
                                 )
                                 .frame(width: tileWidth)
+                                .modifier(TileActions(tile: tile, actions: actions))
                                 .accessibilityIdentifier("voice-tile")
                             }
                         }
@@ -168,6 +174,31 @@ private struct VoiceTiles: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
+
+/// Opens the person's sheet on a tap or a hold; VoiceOver also offers "Report". The own tile
+/// has no sheet.
+private struct TileActions: ViewModifier {
+    let tile: VoiceTile
+    let actions: ConnectedActions
+
+    func body(content: Content) -> some View {
+        if tile.isSelf {
+            content
+        } else {
+            content
+                .contentShape(Rectangle())
+                .onTapGesture { actions.openPerson(tile.session) }
+                .onHoldOpens { actions.openPerson(tile.session) }
+                .accessibilityAddTraits(.isButton)
+                .accessibilityAction(.default) { actions.openPerson(tile.session) }
+                .accessibilityActions {
+                    if let report = actions.reportPerson {
+                        Button(action: { report(tile.session) }, label: { Text(verbatim: Strings.reportAction) })
+                    }
+                }
+        }
     }
 }
 
@@ -260,5 +291,17 @@ private struct InputLevelMeter: View {
         .accessibilityLabel(Strings.voiceLevel)
         .accessibilityHint(hint)
         .accessibilityIdentifier("voice-level")
+    }
+}
+
+/// The ping chip of the voice view, with the model it reads; its own view, so that the ping,
+/// read every second, redraws only the chip. The voice settings and the ping are read while it
+/// is on screen.
+struct VoiceQualityChipHost: View {
+    let model: AppModel
+
+    var body: some View {
+        VoiceQualityChip(pingMs: model.voiceQualityUiState.pingMs, action: model.more.voiceQuality.openPanel)
+            .task { await model.more.voiceQuality.watch() }
     }
 }

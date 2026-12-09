@@ -518,6 +518,26 @@ class ChatScreenshotTest {
 
     @Test fun chatLight() = chat(dark = false)
 
+    // "Hide offensive words" on (FR-5.151): the messages and a name as the bridge masks them.
+    // No mockup.
+    private fun masked(dark: Boolean) = capture(
+        "android-chat-content-filter",
+        dark,
+        ChatLocal(
+            chat = lobby,
+            messages = listOf(
+                message("m1", "Anna", MOCKUP_ANNA, 42, "Evening all! Ready for tonight's session?"),
+                message("m2", "Ben", MOCKUP_BEN, 44, "Lost again, this map is s***. What the f***?"),
+                message("m3", "S*******", MOCKUP_JONAS, 45, "Calm down, it is only a game."),
+                chatMessage("m4", lobby, "Lea", own = true, sentAtMs = at(18, 47), content = messageContent("Rematch in five minutes?")),
+            ),
+        ),
+    )
+
+    @Test fun maskedDark() = masked(dark = true)
+
+    @Test fun maskedLight() = masked(dark = false)
+
     @Test fun gifFavouritesDark() = gifFavourites(dark = true)
 
     @Test fun gifFavouritesLight() = gifFavourites(dark = false)

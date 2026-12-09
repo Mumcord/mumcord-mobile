@@ -15,6 +15,8 @@ on:
       - "Cargo.lock"
       - "engine.lock.toml"
       - "rust-toolchain.toml"
+      - "scripts/emoji_data.py"
+      - "scripts/testenv.sh"
       - ".github/workflows/ci-rust.yml"
   push:
     branches: [main]
@@ -61,6 +63,12 @@ jobs:
 
       - name: Check formatting
         run: cargo fmt --all --check
+
+      # The bridge's emoji data must be the desktop's of the pinned engine commit.
+      - name: Check the emoji data
+        run: |
+          scripts/testenv.sh fetch
+          python3 -B scripts/emoji_data.py check
 
       - name: Lint
         run: cargo clippy --workspace --all-targets -- -D warnings

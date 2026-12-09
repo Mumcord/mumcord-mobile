@@ -83,9 +83,10 @@ die() { printf 'error: %s\n' "$*" >&2; exit 1; }
 # times to about nine minutes of tests each, so that a CI job (with about five minutes for the
 # runner, the simulator and the warm-up) stays under fifteen minutes; the longest first, so they
 # start first.
-TEST_GROUPS=(core themes-language settings-output identities-screens camera-streams moderation-screens
-  messages-screens messages-chat app-screens profile-screens voice-screens identities-accessibility
-  camera-screens moderation crash-reports about-update tablet)
+TEST_GROUPS=(core themes-language settings-screens settings-output identities-screens camera-streams moderation-screens
+  chat-screens messages-screens messages-flow chat-flow app-screens profile-screens voice-screens streams-screens
+  identities-accessibility camera-screens large-text-screens moderation crash-reports about-update report-flow
+  report-screens tablet)
 group_tests() {
   case "$1" in
     core)
@@ -93,31 +94,42 @@ group_tests() {
     themes-language)
       printf '%s\n' MumcordUITests/ProfileThemesFlowUITests MumcordUITests/LanguageFlowUITests \
         MumcordUITests/LanguageScreenshotUITests ;;
+    # The settings screenshots alone fill a group: the voice quality, reactions and content
+    # filter rows made the settings screens and their screenshot tests much longer.
+    settings-screens)
+      printf '%s\n' MumcordUITests/MoreScreenshotUITests ;;
     settings-output)
-      printf '%s\n' MumcordUITests/MoreScreenshotUITests MumcordUITests/SettingsFlowUITests \
-        MumcordUITests/OutputFlowUITests ;;
+      printf '%s\n' MumcordUITests/SettingsFlowUITests MumcordUITests/OutputFlowUITests ;;
     identities-screens)
       printf '%s\n' MumcordUITests/IdentitiesScreenshotUITests MumcordUITests/SessionEndedUITests ;;
     camera-streams)
       printf '%s\n' MumcordUITests/CameraShareFlowUITests MumcordUITests/StreamsFlowUITests \
         MumcordUITests/PublicServersFlowUITests ;;
     moderation-screens)
-      printf '%s\n' MumcordUITests/ModerationScreenshotUITests MumcordUITests/ChatScreenshotUITests ;;
+      printf '%s\n' MumcordUITests/ModerationScreenshotUITests ;;
+    chat-screens)
+      printf '%s\n' MumcordUITests/ChatScreenshotUITests ;;
     messages-screens)
       printf '%s\n' MumcordUITests/MessagesScreenshotUITests MumcordUITests/PublicServersScreenshotUITests ;;
-    messages-chat)
-      printf '%s\n' MumcordUITests/MessagesFlowUITests MumcordUITests/ChatFlowUITests ;;
+    messages-flow)
+      printf '%s\n' MumcordUITests/MessagesFlowUITests ;;
+    chat-flow)
+      printf '%s\n' MumcordUITests/ChatFlowUITests ;;
     app-screens)
       printf '%s\n' MumcordUITests/AppScreenshotUITests MumcordUITests/DesignReferenceUITests \
         MumcordUITests/LaunchUITests MumcordUITests/ServerListMoreScreenshotUITests ;;
     profile-screens)
       printf '%s\n' MumcordUITests/ProfileThemesScreenshotUITests MumcordUITests/PhoneScreenshotUITests ;;
     voice-screens)
-      printf '%s\n' MumcordUITests/VoiceScreenshotUITests MumcordUITests/StreamsScreenshotUITests ;;
+      printf '%s\n' MumcordUITests/VoiceScreenshotUITests ;;
+    streams-screens)
+      printf '%s\n' MumcordUITests/StreamsScreenshotUITests ;;
     identities-accessibility)
       printf '%s\n' MumcordUITests/IdentitiesFlowUITests MumcordUITests/AccessibilityUITests ;;
     camera-screens)
-      printf '%s\n' MumcordUITests/CameraShareScreenshotUITests MumcordUITests/LargeTextScreenshotUITests ;;
+      printf '%s\n' MumcordUITests/CameraShareScreenshotUITests ;;
+    large-text-screens)
+      printf '%s\n' MumcordUITests/LargeTextScreenshotUITests ;;
     moderation)
       printf '%s\n' MumcordUITests/ModerationFlowUITests MumcordUITests/ActivityFlowUITests \
         MumcordUITests/ServerListMoreFlowUITests ;;
@@ -126,6 +138,10 @@ group_tests() {
         MumcordUITests/ServerInfoFlowUITests MumcordUITests/ServerInfoScreenshotUITests ;;
     about-update)
       printf '%s\n' MumcordUITests/AboutFlowUITests MumcordUITests/AboutScreenshotUITests ;;
+    report-flow)
+      printf '%s\n' MumcordUITests/ReportFlowUITests ;;
+    report-screens)
+      printf '%s\n' MumcordUITests/ReportScreenshotUITests ;;
     tablet)
       printf '%s\n' MumcordUITests/TabletFlowUITests MumcordUITests/TabletScreenshotUITests \
         MumcordUITests/TabletAccessibilityUITests ;;
@@ -308,6 +324,12 @@ warm_up_app() {
   log "warning: the simulator was still slow after ${WARM_UP_ROUNDS} starts"
 }
 
+# A test that hangs (a wait that never ends, such as XCTest looking for an alert's button
+# forever) fails after seven minutes instead of holding its group until the job limit; the
+# longest tests take about three minutes on GitHub's runners.
+TEST_TIMEOUTS=(-test-timeouts-enabled YES -default-test-execution-time-allowance 420
+  -maximum-test-execution-time-allowance 420)
+
 test_group() {
   local group="$1" bundle="${BUILD_DIR}/TestResults-$1.xcresult" selection=() test
   while IFS= read -r test; do selection+=("-only-testing:${test}"); done < <(group_tests "${group}")
@@ -319,6 +341,7 @@ test_group() {
     -testProductsPath "${TEST_PRODUCTS}" \
     -destination "platform=iOS Simulator,id=${SIMULATOR_ID}" \
     -resultBundlePath "${bundle}" \
+    "${TEST_TIMEOUTS[@]}" \
     "${selection[@]}"
 }
 
@@ -346,6 +369,7 @@ retry_tests() {
       -testProductsPath "${TEST_PRODUCTS}" \
       -destination "platform=iOS Simulator,id=${SIMULATOR_ID}" \
       -resultBundlePath "${bundle}" \
+      "${TEST_TIMEOUTS[@]}" \
       "${selection[@]}" || status=1
   done
   return "${status}"

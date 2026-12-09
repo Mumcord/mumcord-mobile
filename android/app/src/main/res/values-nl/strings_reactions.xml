@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- Written by scripts/translations.py from Mumcord 1420572d0528 (ui/src/locales/nl) and i18n/mobile/nl.json. Do not edit by hand. -->
+<resources>
+    <string name="reactions_react">Reactie toevoegen</string>
+    <string name="reactions_quick_row">Snelle reacties</string>
+    <string name="reactions_more">Meer reacties</string>
+    <string name="reactions_view">Reacties bekijken</string>
+    <string name="reactions_title">Reacties</string>
+    <string name="reactions_you">Jij</string>
+    <string name="reactions_from_history">Sommige reacties komen uit de geschiedenis van %1$s.</string>
+    <string name="reactions_from_history_many">Sommige reacties komen uit de geschiedenis van %1$s en anderen.</string>
+    <string name="reactions_not_connected">Je bent niet verbonden.</string>
+    <string name="reactions_message_full">Dit bericht heeft al 20 verschillende reacties.</string>
+    <string name="reactions_person_full">Je kunt tot 10 verschillende reacties op één bericht gebruiken.</string>
+    <string name="reactions_show_more">Meer reacties tonen (%1$d)</string>
+    <string name="reactions_show_fewer">Minder tonen</string>
+    <string name="reactions_added">Reactie toegevoegd</string>
+    <string name="reactions_removed">Reactie verwijderd</string>
+    <string name="reactions_failed">De reactie kon niet worden opgeslagen.</string>
+    <string name="reactions_add_own">Add your reaction</string>
+    <string name="reactions_remove_own">Remove your reaction</string>
+    <plurals name="reactions_chip">
+        <item quantity="one">%1$s, %2$d reaction</item>
+        <item quantity="other">%1$s, %2$d reactions</item>
+    </plurals>
+    <plurals name="reactions_chip_own">
+        <item quantity="one">%1$s, %2$d reaction, including you</item>
+        <item quantity="other">%1$s, %2$d reactions, including you</item>
+    </plurals>
+    <string name="emoji_search">Emoji zoeken</string>
+    <string name="emoji_search_results">Zoekresultaten</string>
+    <string name="emoji_no_results">Geen emoji gevonden</string>
+    <string name="emoji_skin_tone">Huidskleur</string>
+    <string name="emoji_no_skin_tone">Geen huidskleur</string>
+    <string name="emoji_category_recent">Recent gebruikt</string>
+    <string name="emoji_category_smileys">Smileys en emoties</string>
+    <string name="emoji_category_people">Mensen en lichaam</string>
+    <string name="emoji_category_animals">Dieren en natuur</string>
+    <string name="emoji_category_food">Eten en drinken</string>
+    <string name="emoji_category_activities">Activiteiten</string>
+    <string name="emoji_category_travel">Reizen en plaatsen</string>
+    <string name="emoji_category_objects">Objecten</string>
+    <string name="emoji_category_symbols">Symbolen</string>
+    <string name="emoji_category_flags">Vlaggen</string>
+</resources>

@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- Written by scripts/translations.py from Mumcord 1420572d0528 (ui/src/locales/el) and i18n/mobile/el.json. Do not edit by hand. -->
+<resources>
+    <string name="reactions_react">Προσθήκη αντίδρασης</string>
+    <string name="reactions_quick_row">Γρήγορες αντιδράσεις</string>
+    <string name="reactions_more">Περισσότερες αντιδράσεις</string>
+    <string name="reactions_view">Προβολή αντιδράσεων</string>
+    <string name="reactions_title">Αντιδράσεις</string>
+    <string name="reactions_you">Εσύ</string>
+    <string name="reactions_from_history">Ορισμένες αντιδράσεις προέρχονται από το ιστορικό του %1$s.</string>
+    <string name="reactions_from_history_many">Ορισμένες αντιδράσεις προέρχονται από το ιστορικό του %1$s και άλλων.</string>
+    <string name="reactions_not_connected">Δεν είσαι συνδεδεμένος.</string>
+    <string name="reactions_message_full">Αυτό το μήνυμα έχει ήδη 20 διαφορετικές αντιδράσεις.</string>
+    <string name="reactions_person_full">Μπορείς να χρησιμοποιήσεις έως 10 διαφορετικές αντιδράσεις σε ένα μήνυμα.</string>
+    <string name="reactions_show_more">Εμφάνιση περισσότερων αντιδράσεων (%1$d)</string>
+    <string name="reactions_show_fewer">Εμφάνιση λιγότερων</string>
+    <string name="reactions_added">Η αντίδραση προστέθηκε</string>
+    <string name="reactions_removed">Η αντίδραση αφαιρέθηκε</string>
+    <string name="reactions_failed">Δεν ήταν δυνατή η αποθήκευση της αντίδρασης.</string>
+    <string name="reactions_add_own">Add your reaction</string>
+    <string name="reactions_remove_own">Remove your reaction</string>
+    <plurals name="reactions_chip">
+        <item quantity="one">%1$s, %2$d reaction</item>
+        <item quantity="other">%1$s, %2$d reactions</item>
+    </plurals>
+    <plurals name="reactions_chip_own">
+        <item quantity="one">%1$s, %2$d reaction, including you</item>
+        <item quantity="other">%1$s, %2$d reactions, including you</item>
+    </plurals>
+    <string name="emoji_search">Αναζήτηση emoji</string>
+    <string name="emoji_search_results">Αποτελέσματα αναζήτησης</string>
+    <string name="emoji_no_results">Δεν βρέθηκαν emoji</string>
+    <string name="emoji_skin_tone">Τόνος δέρματος</string>
+    <string name="emoji_no_skin_tone">Χωρίς τόνο δέρματος</string>
+    <string name="emoji_category_recent">Πρόσφατα</string>
+    <string name="emoji_category_smileys">Φατσούλες και συναισθήματα</string>
+    <string name="emoji_category_people">Άνθρωποι και σώμα</string>
+    <string name="emoji_category_animals">Ζώα και φύση</string>
+    <string name="emoji_category_food">Φαγητό και ποτό</string>
+    <string name="emoji_category_activities">Δραστηριότητες</string>
+    <string name="emoji_category_travel">Ταξίδια και μέρη</string>
+    <string name="emoji_category_objects">Αντικείμενα</string>
+    <string name="emoji_category_symbols">Σύμβολα</string>
+    <string name="emoji_category_flags">Σημαίες</string>
+</resources>

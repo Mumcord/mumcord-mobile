@@ -39,6 +39,12 @@ extension AppModel {
         connectedLocal.menuChannelId = channelId
     }
 
+    /// "Audio for this channel…" in place of the channel menu.
+    func openChannelAudio(_ channelId: UInt32) {
+        connectedLocal.menuChannelId = nil
+        more.voiceQuality.openChannelAudio(channelId)
+    }
+
     /// The server menu at the top of the Channels tab (decision D-19).
     func openServerMenu() {
         connectedLocal.serverMenuOpen = true
@@ -71,14 +77,24 @@ extension AppModel {
     func openConnectionInfo() {
         guard let session = connectedLocal.personSession, !connectedLocal.connectionInfoOpen else { return }
         connectedLocal.connectionInfoOpen = true
-        Task { await store.watchPersonConnection(session) }
+        watchConnection(session)
     }
 
     /// Closes the connection info, which stops asking the server for the person's figures.
     private func closeConnectionInfo() {
         guard connectedLocal.connectionInfoOpen else { return }
         connectedLocal.connectionInfoOpen = false
-        Task { await store.watchPersonConnection(nil) }
+        watchConnection(nil)
+    }
+
+    /// Names the watched person to the engine in the order asked: a close right after an open
+    /// must not overtake it, or the server would be asked on with nothing open.
+    private func watchConnection(_ session: UInt32?) {
+        let previous = connectionWatch
+        connectionWatch = Task { [store] in
+            await previous?.value
+            await store.watchPersonConnection(session)
+        }
     }
 
     func openSearch() {
@@ -149,6 +165,12 @@ extension AppModel {
     }
 
     /// Closes the person sheet and the moderation step that replaced it.
+    /// "Report" in the person sheet: the sheet closes and the report sheet opens (FR-5.142).
+    func reportPerson(_ session: UInt32) {
+        closePerson()
+        report.openPerson(session)
+    }
+
     func closePerson() {
         closeConnectionInfo()
         connectedLocal.personSession = nil

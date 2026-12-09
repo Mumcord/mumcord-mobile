@@ -92,12 +92,11 @@ final class MoreStateTests: XCTestCase {
         var local = MoreLocal()
         local.page = .settings
         local.sheet = .historyAge
-        local.noiseSuppression = true
         let settings = try XCTUnwrap(try XCTUnwrap(state(session(), local, senderOnly: true)).settings)
         XCTAssertEqual(settings.app, appSettings)
         XCTAssertTrue(settings.mobile.mobileDataLoadMedia)
         XCTAssertEqual(settings.talkMode, .voiceActivity)
-        XCTAssertEqual(settings.noiseSuppression, true)
+        XCTAssertNil(settings.voiceQuality, "read by the voice quality controller")
         XCTAssertTrue(settings.senderOnly)
         XCTAssertEqual(settings.sheet, .historyAge)
 

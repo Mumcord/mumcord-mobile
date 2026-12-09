@@ -83,7 +83,7 @@ final class SessionStore: @unchecked Sendable {
                 switch event {
                 case .inputLevelChanged(let percent):
                     self?.publishInputLevel(Int(percent))
-                case .chatMessageReceived, .chatMessageChanged, .chatUnreadChanged, .chatNotification,
+                case .chatMessageReceived, .chatMessageChanged, .chatReactionsChanged, .chatUnreadChanged, .chatNotification,
                      .messageRequestsChanged, .blockedPeopleChanged, .fileCardChanged, .fileChipChanged:
                     chatQueue.yield(event)
                 default:
@@ -226,6 +226,17 @@ final class SessionStore: @unchecked Sendable {
                     return next
                 }
             }
+            if case .ok(let filter) = await call("content filter", { $0.contentFilter() }) {
+                update { state in
+                    if state.contentFilter != nil { return state }
+                    var next = state
+                    next.contentFilter = filter
+                    return next
+                }
+            }
+            // iOS changes the app's language only with a new start, so naming it once is enough.
+            let language = currentEmojiLanguage()
+            _ = await call("content filter language") { $0.setContentFilterLanguage(language: language) }
         case .failed(let error):
             update { state in
                 var next = state
@@ -822,6 +833,16 @@ final class SessionStore: @unchecked Sendable {
         }
     }
 
+    /// The words of the content filter's built-in lists in use that are not own words yet.
+    func contentFilterStandardWords() async -> Outcome<[String]> {
+        await call("content filter standard words") { $0.contentFilterStandardWords() }
+    }
+
+    /// Saves "Hide offensive words" and the own words; the change arrives as an event.
+    func setContentFilter(_ settings: ContentFilterSettings) async -> Outcome<ContentFilterSettings> {
+        await call("save content filter") { try await $0.setContentFilter(settings: settings) }
+    }
+
     /// Reads the settings shared with the desktop (notifications, chat history), changes them
     /// and saves the result, as `updateMobileSettings` does for the phone settings.
     func updateAppSettings(_ change: @escaping @Sendable (inout AppSettings) -> Void) async -> Outcome<Void> {
@@ -871,9 +892,32 @@ final class SessionStore: @unchecked Sendable {
         await call("voice settings") { try await $0.voiceSettings() }.value
     }
 
-    /// Saves whether noise suppression runs; the engine applies it at once.
-    func setNoiseSuppression(_ on: Bool) async -> Outcome<Void> {
-        await call("set noise suppression") { try await $0.setNoiseSuppression(on: on) }
+    /// Saves the noise suppression level; the engine applies it at once.
+    func setNoiseSuppression(_ level: NoiseSuppression) async -> Outcome<Void> {
+        await call("set noise suppression") { try await $0.setNoiseSuppression(level: level) }
+    }
+
+    func setVoiceQuality(_ change: VoiceQualityChange) async -> Outcome<Void> {
+        await call("set voice quality") { try await $0.setVoiceQuality(change: change) }
+    }
+
+    func adjustVoiceQuality(_ change: VoiceQualityChange) async -> Outcome<Void> {
+        await call("adjust voice quality") { try await $0.adjustVoiceQuality(change: change) }
+    }
+
+    func channelAudioProfile(_ channelId: UInt32) async -> Outcome<ChannelAudioProfile?> {
+        await call("channel audio profile") { try await $0.channelAudioProfile(channelId: channelId) }
+    }
+
+    func setChannelAudioProfile(_ channelId: UInt32, _ profile: ChannelAudioProfile?) async -> Outcome<Void> {
+        await call("set channel audio profile") {
+            try await $0.setChannelAudioProfile(channelId: channelId, profile: profile)
+        }
+    }
+
+    /// The live figures of the voice; nil without voice on a server or when they cannot be read.
+    func voiceLink() async -> VoiceLink? {
+        await call("voice link") { try await $0.voiceLink() }.value ?? nil
     }
 
     /// Runs a command on the engine, creating it on first use. `name` is what the log calls it.

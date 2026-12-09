@@ -13,10 +13,10 @@ repository = "https://github.com/Mumcord/mumcord-mobile"
 [workspace.dependencies]
 # The pinned Mumcord engine. `rev` must be the reference in `engine.lock.toml`; the bridge's
 # build script fails when the two differ. Desktop-only parts stay off (`default-features = false`).
-mumcord-engine = { git = "https://github.com/Mumcord/mumcord", rev = "e7749000c062e32d2427bfda21163af67611ce8b", default-features = false }
-mumcord-camera = { git = "https://github.com/Mumcord/mumcord", rev = "e7749000c062e32d2427bfda21163af67611ce8b" }
-mumcord-audio = { git = "https://github.com/Mumcord/mumcord", rev = "e7749000c062e32d2427bfda21163af67611ce8b" }
-mumcord-store = { git = "https://github.com/Mumcord/mumcord", rev = "e7749000c062e32d2427bfda21163af67611ce8b" }
+mumcord-engine = { git = "https://github.com/Mumcord/mumcord", rev = "1420572d0528576ee56f17f8ee287bb3761d5fc2", default-features = false }
+mumcord-camera = { git = "https://github.com/Mumcord/mumcord", rev = "1420572d0528576ee56f17f8ee287bb3761d5fc2" }
+mumcord-audio = { git = "https://github.com/Mumcord/mumcord", rev = "1420572d0528576ee56f17f8ee287bb3761d5fc2" }
+mumcord-store = { git = "https://github.com/Mumcord/mumcord", rev = "1420572d0528576ee56f17f8ee287bb3761d5fc2" }
 
 # The phone libraries: optimising the whole program at once (link-time optimisation in one unit)
 # makes the engine library about 4 MB smaller. The speed level stays at the default (3): the voice

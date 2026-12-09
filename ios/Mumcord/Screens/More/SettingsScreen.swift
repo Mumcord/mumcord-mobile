@@ -9,7 +9,9 @@ private let settingsFigureSize: CGFloat = 30
 private let defaultOutputs: [DefaultOutput] = [.ask, .speaker, .earpiece]
 
 /// The settings (mockup `16-settings`, FR-5.100). Every switch is saved at once; the rows with a
-/// value open a sheet with the choices. Left out: echo cancellation (the phone's own voice
+/// value open a sheet with the choices. Noise suppression has levels and the voice section has
+/// the bitrate, Music quality and low-latency mode (mockups `21-voice-quality` and
+/// `22-noise-suppression`, mobile issues #48 and #49). Left out: echo cancellation (the phone's own voice
 /// processing does it, there is nothing to switch). The link preview rows of "Chat" are the
 /// desktop's (FR-5.141). About is in the More tab as in its mockup. Dark, light or system is
 /// chosen on the themes screen (mockup `19-themes`). The level meter, the "Chat", "Language" and
@@ -52,6 +54,14 @@ struct SettingsScreen: View {
                                 icon: MumcordIcons.trash,
                                 id: "settings-history"
                             ) { actions.openSheet(.historyAge) }
+                            SettingsValueRow(
+                                title: Strings.emojiSkinTone,
+                                value: skinToneSwatches[min(Int(state.app.emojiSkinTone), skinToneSwatches.count - 1)],
+                                icon: MumcordIcons.smile,
+                                id: "settings-skin-tone",
+                                divider: true
+                            ) { actions.openSheet(.skinTone) }
+                            contentFilter
                             linkPreviews
                         }
                         MumcordSectionHeader(title: Strings.settingsSectionLanguage)
@@ -102,15 +112,14 @@ struct SettingsScreen: View {
                 icon: MumcordIcons.mic,
                 id: "settings-talk-mode"
             ) { actions.openSheet(.talkMode) }
-            if let noiseSuppression = state.noiseSuppression {
-                SettingsSwitchRow(
+            if let quality = state.voiceQuality {
+                SettingsValueRow(
                     title: Strings.settingsNoiseSuppression,
+                    value: noiseSuppressionText(quality.noiseSuppression),
                     icon: MumcordIcons.activity,
-                    checked: noiseSuppression,
                     id: "settings-noise-suppression",
-                    divider: true,
-                    onCheckedChange: actions.setNoiseSuppression
-                )
+                    divider: true
+                ) { actions.openSheet(.noiseSuppression) }
             }
             // The level only moves while the voice runs: not on the server list's More screen.
             if state.connected {
@@ -135,7 +144,15 @@ struct SettingsScreen: View {
                     divider: true
                 ) { actions.openSheet(.defaultOutput) }
             }
+            if let quality = state.voiceQuality {
+                VoiceQualitySettingsRows(ui: quality, actions: actions.voiceQuality)
+            }
         }
+        // With the accessibility text sizes the stack squeezed the first rows below their texts'
+        // height, so they ran into each other: the list keeps the height its rows need.
+        .fixedSize(horizontal: false, vertical: true)
+        // The voice settings and the bitrate sent now are read while the settings show them.
+        .task { await actions.voiceQuality.watch() }
     }
 
     @ViewBuilder private var mobileData: some View {
@@ -162,6 +179,26 @@ struct SettingsScreen: View {
                 divider: true
             ) { on in actions.changeMobile { $0.mobileDataReducedVoice = on } }
         }
+    }
+
+    /// "Hide offensive words" and the own words (FR-5.151, FR-5.152); no mockup, worded as
+    /// on Android.
+    @ViewBuilder private var contentFilter: some View {
+        SettingsSwitchRow(
+            title: Strings.contentFilterHide,
+            subtitle: Strings.contentFilterHideSub,
+            icon: MumcordIcons.shield,
+            checked: state.contentFilter.enabled,
+            id: "settings-hide-offensive-words",
+            divider: true
+        ) { on in actions.setHideOffensiveWords(on) }
+        SettingsValueRow(
+            title: Strings.contentFilterOwnWords,
+            value: Strings.contentFilterOwnWordsCount(state.contentFilter.ownWords.count),
+            icon: MumcordIcons.list,
+            id: "settings-own-words",
+            divider: true
+        ) { actions.openOwnWords() }
     }
 
     /// "Show link previews and embeds", which also covers images and GIFs from web addresses,
@@ -287,6 +324,27 @@ struct SettingsSheetHost: View {
                 onSelect: { actions.selectHistoryAge(historyAgeDays[$0]) },
                 onDismiss: actions.closeSheet
             )
+        case .skinTone:
+            SettingsChoiceSheet(
+                title: Strings.emojiSkinTone,
+                options: skinToneSwatches.indices.map {
+                    SettingsChoice(
+                        title: "\(skinToneSwatches[$0])  \(skinToneName($0, toneNames: state.toneNames))",
+                        icon: MumcordIcons.smile,
+                        selected: $0 == Int(state.app.emojiSkinTone)
+                    )
+                },
+                onSelect: { actions.selectSkinTone($0) },
+                onDismiss: actions.closeSheet
+            )
+        case .noiseSuppression:
+            if let quality = state.voiceQuality {
+                NoiseSuppressionSheet(
+                    selected: quality.noiseSuppression,
+                    onSelect: actions.selectNoiseSuppression,
+                    onDismiss: actions.closeSheet
+                )
+            }
         case nil:
             EmptyView()
         }

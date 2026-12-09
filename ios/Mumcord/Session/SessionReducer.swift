@@ -106,7 +106,7 @@ extension SessionState {
             next.themes = settings
         // Messages, their changes and unread counts go to `ChatStore` and never reach this
         // state. The rest belongs to the Messages tab.
-        case .chatMessageReceived, .chatMessageChanged, .chatUnreadChanged, .chatNotification,
+        case .chatMessageReceived, .chatMessageChanged, .chatReactionsChanged, .chatUnreadChanged, .chatNotification,
              .messageRequestsChanged, .blockedPeopleChanged, .fileCardChanged, .fileChipChanged:
             break
         case .streamsChanged(let streams):
@@ -117,8 +117,20 @@ extension SessionState {
             next.ownCamera = camera
         case .serverInfoChanged:
             next.serverInfoChanges += 1
+        case .voiceSettingsChanged:
+            next.voiceSettingsChanges += 1
         case .personConnectionChanged(let info):
             next.personConnections[info.session] = info
+        // The bridge masks names with the new filter: the people and the log as it shows them now.
+        case .contentFilterChanged(let settings, let people, let activity):
+            next.contentFilter = settings
+            next.contentFilterChanges += 1
+            if let server {
+                var all = server.people
+                for person in people { all[person.session] = person }
+                next.server = server.with(people: all)
+                next.activity = Array(activity.prefix(maxActivity))
+            }
         }
         return next
     }

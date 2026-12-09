@@ -38,8 +38,25 @@ final class LanguageScreenshotUITests: XCTestCase {
     }
 
 
+    /// "Eigene Wörter" of the content filter (FR-5.152).
+    private func ownWords(theme: String) {
+        let app = launchApp("servers,voice-server,content-filter", theme: theme, locale: "de_DE", language: "de")
+        tapWhenReady(app.element("Mit Nordlicht verbinden"))
+        expectAppears(app.row("person-row", containing: "Jonas"))
+        tapWhenReady(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Mehr")).firstMatch)
+        tapWhenReady(app.element("more-settings"))
+        let row = app.element("settings-own-words")
+        revealAboveTheVoiceBar(row, in: app)
+        row.tapCenter()
+        expectAppears(app.element("own-words"))
+        expectAppears(app.element(containing: "Brokkoli"))
+        capture(app, "own-words", theme: theme)
+    }
+
     func testServerListDark() { serverList(theme: "dark") }
     func testServerListLight() { serverList(theme: "light") }
     func testSettingsDark() { settings(theme: "dark") }
     func testSettingsLight() { settings(theme: "light") }
+    func testOwnWordsDark() { ownWords(theme: "dark") }
+    func testOwnWordsLight() { ownWords(theme: "light") }
 }

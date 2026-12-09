@@ -88,6 +88,13 @@ extension XCTestCase {
         if accessibilityProbe { arguments += ["-mumcordAccessibilityProbe", "YES"] }
         arguments += extra
         app.launchArguments = arguments
+        // The app's sheets are modal for VoiceOver, so XCTest reads them as alerts. When a tap
+        // seemed to land outside one, its default handler looked for a button to close the
+        // "alert" and, on GitHub's runners, went on looking until the job limit. A sheet is no
+        // interruption: the handler claims it, so such a tap fails at once instead.
+        addUIInterruptionMonitor(withDescription: "Mumcord's own sheets") { element in
+            element.identifier == "mumcord-sheet"
+        }
         app.launch()
         // A cold simulator takes its time; nothing is tapped before the app is on screen.
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 120), "the app did not come on screen")
@@ -150,6 +157,24 @@ extension XCTestCase {
             awaitScrollEnd(of: element)
         }
         XCTFail("still below the voice bar after \(swipes) swipes: \(element)", file: file, line: line)
+    }
+
+    /// Brings an element between the app bar and the voice bar with short drags. A swipe can
+    /// fling a long list so far that the element ends up under the app bar, where a tap lands
+    /// on the status bar.
+    func revealByDragging(_ element: XCUIElement, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        expectAppears(element, file: file, line: line)
+        let bar = app.element("voice-bar")
+        var drags = 0
+        while drags < 10 {
+            let limit = bar.exists ? bar.frame.minY : app.frame.maxY
+            if !element.frame.isEmpty, element.frame.maxY <= limit { return }
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
+            start.press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4)))
+            drags += 1
+            awaitScrollEnd(of: element)
+        }
+        XCTFail("still below the voice bar after \(drags) drags: \(element)", file: file, line: line)
     }
 
     /// A list goes on moving for a moment after a swipe; a frame read or a tap during that moment
@@ -216,7 +241,12 @@ extension XCTestCase {
         }
         while app.keyboards.firstMatch.exists && attempts < 6 {
             guard let key = keys.map({ app.keyboards.buttons[$0] }).first(where: { $0.exists }) else { return }
-            key.tap()
+            // A tap on the app at the key's place: XCTest reads an open sheet as an alert (it is
+            // modal for VoiceOver), and a tap on the key element itself first runs the
+            // interruption handler, which taps the sheet's Cancel.
+            app.coordinate(withNormalizedOffset: .zero)
+                .withOffset(CGVector(dx: key.frame.midX, dy: key.frame.midY))
+                .tap()
             attempts += 1
             // The keyboard needs a moment to slide away; Next only moves it to the next field.
             _ = app.keyboards.firstMatch.waitForNonExistence(timeout: 1)

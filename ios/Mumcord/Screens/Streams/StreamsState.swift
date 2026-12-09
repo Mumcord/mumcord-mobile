@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import CoreGraphics
 import MumcordBridge
 
 /// One stream: a person's screen share or camera.
@@ -26,6 +27,26 @@ struct OpenStream: Equatable {
     var view: StreamView
 }
 
+/// The corner of the screen the mini window sits in (mobile issue #60).
+enum MiniCorner: CaseIterable, Equatable {
+    case topLeading
+    case topTrailing
+    case bottomLeading
+    case bottomTrailing
+
+    var top: Bool { self == .topLeading || self == .topTrailing }
+    var leading: Bool { self == .topLeading || self == .bottomLeading }
+}
+
+/// The corner nearest to where a dragged mini window was let go: the half of the space its
+/// middle is in, across and down. `x` and `y` are the middle of the window, measured from the
+/// leading and top edge of the space of `width` by `height`.
+func nearestCorner(x: CGFloat, y: CGFloat, width: CGFloat, height: CGFloat) -> MiniCorner {
+    let top = y < height / 2
+    let leading = x < width / 2
+    return MiniCorner.allCases.first { $0.top == top && $0.leading == leading } ?? .bottomTrailing
+}
+
 /// What the user did with the streams, besides what the engine knows.
 struct StreamsLocal: Equatable {
     /// The stream the user opened by tapping its tile, if any.
@@ -44,6 +65,8 @@ struct StreamsLocal: Equatable {
     var landscape = false
     /// Volumes moved on the slider and not yet reported back by the engine.
     var volumeDrafts: [StreamKey: Int] = [:]
+    /// Where the user moved the mini window to; it stays there while the app runs.
+    var miniCorner = MiniCorner.bottomTrailing
 }
 
 /// The streams that should be watched now. Nothing is fetched while the app is off screen: no
@@ -131,6 +154,7 @@ struct StreamsUiState: Equatable {
     var open: OpenStream?
     var landscape = false
     var directConnectionsQuestion = false
+    var miniCorner = MiniCorner.bottomTrailing
 
     /// The opened stream, while it still exists.
     var opened: StreamUi? {
@@ -168,7 +192,8 @@ func streamsUiState(
         streams: shown,
         open: local.open,
         landscape: local.landscape,
-        directConnectionsQuestion: directConnectionsQuestion
+        directConnectionsQuestion: directConnectionsQuestion,
+        miniCorner: local.miniCorner
     )
 }
 
