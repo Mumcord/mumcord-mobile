@@ -73,6 +73,13 @@ internal fun callNotification(
         .build()
 }
 
+/** The notification of a service that has no session to show and stops at once: only the app's name. */
+internal fun placeholderNotification(context: Context): Notification =
+    Notification.Builder(context, CHANNEL_ID)
+        .setSmallIcon(R.drawable.ic_call_session)
+        .setContentTitle(context.applicationInfo.loadLabel(context.packageManager))
+        .build()
+
 private fun button(context: Context, icon: Int, label: Int, action: String): Notification.Action =
     Notification.Action.Builder(Icon.createWithResource(context, icon), context.getString(label), action(context, action))
         .build()
