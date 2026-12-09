@@ -84,8 +84,9 @@ die() { printf 'error: %s\n' "$*" >&2; exit 1; }
 # runner, the simulator and the warm-up) stays under fifteen minutes; the longest first, so they
 # start first.
 TEST_GROUPS=(core themes-language settings-screens settings-output identities-screens camera-streams moderation-screens
-  chat-screens messages-screens messages-chat app-screens profile-screens voice-screens identities-accessibility
-  camera-screens moderation crash-reports about-update report tablet)
+  chat-screens messages-screens messages-flow chat-flow app-screens profile-screens voice-screens streams-screens
+  identities-accessibility camera-screens large-text-screens moderation crash-reports about-update report-flow
+  report-screens tablet)
 group_tests() {
   case "$1" in
     core)
@@ -110,19 +111,25 @@ group_tests() {
       printf '%s\n' MumcordUITests/ChatScreenshotUITests ;;
     messages-screens)
       printf '%s\n' MumcordUITests/MessagesScreenshotUITests MumcordUITests/PublicServersScreenshotUITests ;;
-    messages-chat)
-      printf '%s\n' MumcordUITests/MessagesFlowUITests MumcordUITests/ChatFlowUITests ;;
+    messages-flow)
+      printf '%s\n' MumcordUITests/MessagesFlowUITests ;;
+    chat-flow)
+      printf '%s\n' MumcordUITests/ChatFlowUITests ;;
     app-screens)
       printf '%s\n' MumcordUITests/AppScreenshotUITests MumcordUITests/DesignReferenceUITests \
         MumcordUITests/LaunchUITests MumcordUITests/ServerListMoreScreenshotUITests ;;
     profile-screens)
       printf '%s\n' MumcordUITests/ProfileThemesScreenshotUITests MumcordUITests/PhoneScreenshotUITests ;;
     voice-screens)
-      printf '%s\n' MumcordUITests/VoiceScreenshotUITests MumcordUITests/StreamsScreenshotUITests ;;
+      printf '%s\n' MumcordUITests/VoiceScreenshotUITests ;;
+    streams-screens)
+      printf '%s\n' MumcordUITests/StreamsScreenshotUITests ;;
     identities-accessibility)
       printf '%s\n' MumcordUITests/IdentitiesFlowUITests MumcordUITests/AccessibilityUITests ;;
     camera-screens)
-      printf '%s\n' MumcordUITests/CameraShareScreenshotUITests MumcordUITests/LargeTextScreenshotUITests ;;
+      printf '%s\n' MumcordUITests/CameraShareScreenshotUITests ;;
+    large-text-screens)
+      printf '%s\n' MumcordUITests/LargeTextScreenshotUITests ;;
     moderation)
       printf '%s\n' MumcordUITests/ModerationFlowUITests MumcordUITests/ActivityFlowUITests \
         MumcordUITests/ServerListMoreFlowUITests ;;
@@ -131,8 +138,10 @@ group_tests() {
         MumcordUITests/ServerInfoFlowUITests MumcordUITests/ServerInfoScreenshotUITests ;;
     about-update)
       printf '%s\n' MumcordUITests/AboutFlowUITests MumcordUITests/AboutScreenshotUITests ;;
-    report)
-      printf '%s\n' MumcordUITests/ReportFlowUITests MumcordUITests/ReportScreenshotUITests ;;
+    report-flow)
+      printf '%s\n' MumcordUITests/ReportFlowUITests ;;
+    report-screens)
+      printf '%s\n' MumcordUITests/ReportScreenshotUITests ;;
     tablet)
       printf '%s\n' MumcordUITests/TabletFlowUITests MumcordUITests/TabletScreenshotUITests \
         MumcordUITests/TabletAccessibilityUITests ;;

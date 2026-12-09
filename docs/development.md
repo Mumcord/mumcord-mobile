@@ -551,19 +551,23 @@ about nine minutes of tests each, so that no CI job takes more than about fiftee
 | `moderation-screens` | moderation screenshots |
 | `chat-screens` | chat screenshots |
 | `messages-screens` | messages screenshots, public server browser screenshots |
-| `messages-chat` | messages flow, chat flow |
+| `messages-flow` | messages flow |
+| `chat-flow` | chat flow, including reactions |
 | `app-screens` | app screenshots, design reference, launch test, the server list's settings icon screenshots |
 | `profile-screens` | profile and themes screenshots, phone screenshots |
-| `voice-screens` | voice screenshots, streams screenshots |
+| `voice-screens` | voice screenshots |
+| `streams-screens` | streams screenshots |
 | `identities-accessibility` | identities and "Scan from desktop app" flow, accessibility |
-| `camera-screens` | camera sharing screenshots, large text screenshots |
+| `camera-screens` | camera sharing screenshots |
+| `large-text-screens` | large text screenshots |
 | `moderation` | moderation flow, activity log flow, the server list's settings icon flow |
 | `crash-reports` | crash reports flow (two runs end the app on purpose) and its screenshots |
 | `about-update` | About and update notice flow and their screenshots |
-| `report` | reporting a person or a message: its flow and its screenshots |
+| `report-flow` | reporting a person or a message: its flow |
+| `report-screens` | reporting screenshots |
 | `tablet` | the two-column iPad layout: its flow, its screenshots and its accessibility, on an iPad simulator ("iPad Air 11-inch (M3)", the size of the tablet mockups, else the newest iPad; created when there is none) |
 
-The organisation runs five macOS jobs at a time, so the twenty groups run in about four rounds
+The organisation runs five macOS jobs at a time, so the twenty-four groups run in about five rounds
 after the build. Fewer, longer groups would end about as late (the same test minutes on the same
 five runners, and each group adds about five minutes of start-up), but report a failure later
 and make a rerun of a failed group cost more; more groups would only add start-up time.
