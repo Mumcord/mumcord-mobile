@@ -169,9 +169,8 @@ final class ReportFlowUITests: XCTestCase {
         tapRevealed(app.element("person-report"), in: app)
         tapRevealed(app.element("report-reason-spam"), in: app)
         reveal(app.input("Email (optional)"), in: app)
-        // Return closes the keyboard: XCTest reads the report sheet as an alert, so a tap on the
-        // keyboard's Done key runs the interruption handler, which taps the sheet's Cancel.
-        typeText("me@example\n", into: app.input("Email (optional)"))
+        typeText("me@example", into: app.input("Email (optional)"))
+        dismissKeyboard(in: app)
         tapRevealed(app.element("report-review"), in: app)
         expectAppears(app.element(containing: "Enter an email address such as name@example.org."))
         XCTAssertFalse(app.element("report-preview").exists)

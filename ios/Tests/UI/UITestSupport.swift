@@ -234,7 +234,12 @@ extension XCTestCase {
         }
         while app.keyboards.firstMatch.exists && attempts < 6 {
             guard let key = keys.map({ app.keyboards.buttons[$0] }).first(where: { $0.exists }) else { return }
-            key.tap()
+            // A tap on the app at the key's place: XCTest reads an open sheet as an alert (it is
+            // modal for VoiceOver), and a tap on the key element itself first runs the
+            // interruption handler, which taps the sheet's Cancel.
+            app.coordinate(withNormalizedOffset: .zero)
+                .withOffset(CGVector(dx: key.frame.midX, dy: key.frame.midY))
+                .tap()
             attempts += 1
             // The keyboard needs a moment to slide away; Next only moves it to the next field.
             _ = app.keyboards.firstMatch.waitForNonExistence(timeout: 1)
