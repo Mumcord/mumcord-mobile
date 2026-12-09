@@ -14,7 +14,7 @@
   "report_email": "E-Mail (optional)",
   "report_email_hint": "Wenn du eine Antwort möchtest.",
   "report_email_invalid": "Gib eine E-Mail-Adresse wie name@example.org ein.",
-  "report_note": "Dieser Server hat keine Meldestelle. Deine Meldung geht an das Mumcord-Team, nicht an den Betreiber des Servers. Wir können auf diesem Server nichts löschen, prüfen die Meldung aber innerhalb von 24 Stunden und wenden uns, wo möglich, an den Betreiber.",
+  "report_note": "Mumble-Server haben keine eingebaute Meldefunktion. Deine Meldung geht an das Mumcord-Team, nicht an den Betreiber des Servers. Wir können auf diesem Server nichts löschen, prüfen die Meldung aber innerhalb von 24 Stunden und wenden uns, wo möglich, an den Betreiber.",
   "report_review": "Meldung prüfen",
   "report_preview_title": "Meldung prüfen",
   "report_preview_lead": "Genau das geht über eine verschlüsselte Verbindung an das Mumcord-Team auf crash.mumcord.app. Nichts davon nennt dich, außer was du selbst geschrieben hast.",

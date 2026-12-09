@@ -37,7 +37,7 @@ final class ReportFlowUITests: XCTestCase {
             typeText(comment, into: app.input("Comment (optional)"))
             dismissKeyboard(in: app)
         }
-        expectAppears(app.element(containing: "This server has no report contact. Your report goes to the Mumcord team"))
+        expectAppears(app.element(containing: "Mumble servers have no built-in report function. Your report goes to the Mumcord team"))
         tapRevealed(app.element("report-review"), in: app)
         expectAppears(app.element("report-preview"))
     }

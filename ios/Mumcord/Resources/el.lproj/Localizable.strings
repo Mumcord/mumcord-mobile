@@ -913,7 +913,7 @@
 "report_email" = "Email (optional)";
 "report_email_hint" = "If you want an answer.";
 "report_email_invalid" = "Enter an email address such as name@example.org.";
-"report_note" = "This server has no report contact. Your report goes to the Mumcord team, not to the server's operator. We can't delete anything on this server, but we'll check it within 24 hours and contact the operator where possible.";
+"report_note" = "Mumble servers have no built-in report function. Your report goes to the Mumcord team, not to the server's operator. We can't delete anything on this server, but we'll check it within 24 hours and contact the operator where possible.";
 "report_review" = "Review report";
 "report_preview_title" = "Review report";
 "report_preview_lead" = "Exactly this goes to the Mumcord team at crash.mumcord.app over an encrypted connection. Nothing names you except what you typed yourself.";
