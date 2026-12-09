@@ -83,9 +83,9 @@ die() { printf 'error: %s\n' "$*" >&2; exit 1; }
 # times to about nine minutes of tests each, so that a CI job (with about five minutes for the
 # runner, the simulator and the warm-up) stays under fifteen minutes; the longest first, so they
 # start first.
-TEST_GROUPS=(core themes-language settings-output identities-screens camera-streams moderation-screens
+TEST_GROUPS=(core themes-language settings-screens settings-output identities-screens camera-streams moderation-screens
   messages-screens messages-chat app-screens profile-screens voice-screens identities-accessibility
-  camera-screens moderation crash-reports about-update tablet)
+  camera-screens moderation crash-reports about-update report tablet)
 group_tests() {
   case "$1" in
     core)
@@ -93,9 +93,12 @@ group_tests() {
     themes-language)
       printf '%s\n' MumcordUITests/ProfileThemesFlowUITests MumcordUITests/LanguageFlowUITests \
         MumcordUITests/LanguageScreenshotUITests ;;
+    # The settings screenshots alone fill a group: the voice quality, reactions and content
+    # filter rows made the settings screens and their screenshot tests much longer.
+    settings-screens)
+      printf '%s\n' MumcordUITests/MoreScreenshotUITests ;;
     settings-output)
-      printf '%s\n' MumcordUITests/MoreScreenshotUITests MumcordUITests/SettingsFlowUITests \
-        MumcordUITests/OutputFlowUITests ;;
+      printf '%s\n' MumcordUITests/SettingsFlowUITests MumcordUITests/OutputFlowUITests ;;
     identities-screens)
       printf '%s\n' MumcordUITests/IdentitiesScreenshotUITests MumcordUITests/SessionEndedUITests ;;
     camera-streams)
@@ -125,8 +128,9 @@ group_tests() {
       printf '%s\n' MumcordUITests/CrashFlowUITests MumcordUITests/CrashScreenshotUITests \
         MumcordUITests/ServerInfoFlowUITests MumcordUITests/ServerInfoScreenshotUITests ;;
     about-update)
-      printf '%s\n' MumcordUITests/AboutFlowUITests MumcordUITests/AboutScreenshotUITests \
-        MumcordUITests/ReportFlowUITests MumcordUITests/ReportScreenshotUITests ;;
+      printf '%s\n' MumcordUITests/AboutFlowUITests MumcordUITests/AboutScreenshotUITests ;;
+    report)
+      printf '%s\n' MumcordUITests/ReportFlowUITests MumcordUITests/ReportScreenshotUITests ;;
     tablet)
       printf '%s\n' MumcordUITests/TabletFlowUITests MumcordUITests/TabletScreenshotUITests \
         MumcordUITests/TabletAccessibilityUITests ;;

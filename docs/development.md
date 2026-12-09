@@ -544,7 +544,8 @@ about nine minutes of tests each, so that no CI job takes more than about fiftee
 | --- | --- |
 | `core` | all unit tests (`MumcordTests`), app flow, voice flow |
 | `themes-language` | profile and themes flow, the app in German (flow and screenshots) |
-| `settings-output` | More screenshots, settings and "disconnect when alone" flow, audio output flow |
+| `settings-screens` | More screenshots (settings, voice quality, reactions and content filter rows) |
+| `settings-output` | settings and "disconnect when alone" flow, audio output flow |
 | `identities-screens` | identities and "Scan from desktop app" screenshots, session-ended notice |
 | `camera-streams` | camera sharing flow, streams flow, public server browser flow |
 | `moderation-screens` | moderation screenshots, chat screenshots |
@@ -558,9 +559,10 @@ about nine minutes of tests each, so that no CI job takes more than about fiftee
 | `moderation` | moderation flow, activity log flow, the server list's settings icon flow |
 | `crash-reports` | crash reports flow (two runs end the app on purpose) and its screenshots |
 | `about-update` | About and update notice flow and their screenshots |
+| `report` | reporting a person or a message: its flow and its screenshots |
 | `tablet` | the two-column iPad layout: its flow, its screenshots and its accessibility, on an iPad simulator ("iPad Air 11-inch (M3)", the size of the tablet mockups, else the newest iPad; created when there is none) |
 
-The organisation runs five macOS jobs at a time, so the seventeen groups run in about four rounds
+The organisation runs five macOS jobs at a time, so the nineteen groups run in about four rounds
 after the build. Fewer, longer groups would end about as late (the same test minutes on the same
 five runners, and each group adds about five minutes of start-up), but report a failure later
 and make a rerun of a failed group cost more; more groups would only add start-up time.
