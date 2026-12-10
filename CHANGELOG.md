@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- Android: the app no longer crashes when a voice connection ends right after it started (ForegroundServiceDidNotStartInTimeException)
+
+## [0.2.0] - 2026-12-09
+
 ### Changed
 
 - Android and iOS: About Mumcord and the servers show the Mumcord engine as version 0.12.0; the engine code is the same as before, only its version number was still 0.11.0
@@ -41,7 +47,6 @@
 
 ### Fixed
 
-- Android: the app no longer crashes when a voice connection ends right after it started (ForegroundServiceDidNotStartInTimeException)
 - iOS: the return key (Done) of a comment field with several lines puts the keyboard away instead of adding a line, so the buttons the keyboard covered can be reached again; pasted text keeps its line breaks
 - iOS: while you share your camera and the app is in the background (or another sheet covers the camera), desktop viewers see that your camera is paused instead of a frozen picture, as on Android
 - Android and iOS: while you share your camera and the system takes it for a while (a phone call, another app that uses the camera), viewers see that your camera is paused instead of a frozen picture, and your own picture says "Paused", until the camera delivers pictures again; sharing stays on
